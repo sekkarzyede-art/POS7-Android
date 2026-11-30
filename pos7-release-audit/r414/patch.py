@@ -32,7 +32,7 @@ b="""  present(reportDocument,title);
  };"""
 replace(a,b)
 # Replace the popup creation only inside known report functions, preserving invoice/Bluetooth paths.
-starts=['function printCustomerViability()', 'function printStatement(', 'function printCashStatement()', 'function printAccountantReport()', 'function pos100PrintCurrentReport()', 'window.pos237PrintProducts=function', 'window.pos383PrintAccuracy=function', 'window.pos443PrintVoucherBook=function', 'window.pos7InvReportPrint=function', 'window.pos783PrintMenuReport=function', 'window.pos324Print=function', 'window.pos171PrintExpenses=function']
+starts=['window.printCustomerViability=function', 'window.pos234PrintCurrent=function', 'window.pos323PrintStatement=function', 'function printWindow(title,body)', 'function printCustomerViability()', 'function printStatement(', 'function printCashStatement()', 'function printAccountantReport()', 'function pos100PrintCurrentReport()', 'window.pos237PrintProducts=function', 'window.pos383PrintAccuracy=function', 'window.pos443PrintVoucherBook=function', 'window.pos7InvReportPrint=function', 'window.pos783PrintMenuReport=function', 'window.pos324Print=function', 'window.pos171PrintExpenses=function']
 for start in starts:
  i=s.index(start);m=re.search(r'window\.open\(([\'\"])\1,\s*([\'\"])_blank\2\)',s[i:]);assert m and m.start()<6000,start
  x=i+m.start();y=i+m.end();s=s[:x]+'window.pos414ReportWindow()'+s[y:]

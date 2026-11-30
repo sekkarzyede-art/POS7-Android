@@ -25,7 +25,7 @@ for(let i=0;i<4;i++){
 await page.evaluate(()=>{pos443OpenVoucherBook('payment');document.getElementById('pos742Product').value='صنف اختبار';pos742RunProductMovement(false)});assert(!(await page.locator('#pos443PaymentBook').isVisible()));
 await page.evaluate(()=>{pos443OpenVoucherBook('payment');pos486BackToReportChoices()});assert(await page.locator('#reportsHub').isVisible());assert.strictEqual(await page.evaluate(()=>pos443ActiveVoucherBook()),'');
 // Native print receives clean document; close restores underlying screen, even repeated close calls from old generators.
-const statement=html.slice(html.indexOf('function printStatement('),html.indexOf('async function shareStatementWhatsApp('));await page.evaluate(statement);
+const statement=html.slice(html.indexOf('function printStatement('),html.indexOf('async function shareStatementWhatsApp('));await page.addScriptTag({content:statement});
 await page.evaluate(()=>{document.getElementById('supplierStatement').innerHTML='<table><tr><td>supplier test 42</td><td><button>تسجيل دفعة</button></td></tr></table>';window.Pos7Android={printReportHtml:(doc,title)=>window.sentReport={doc,title}};printStatement('مورد','اختبار','supplierFrom','supplierTo','supplierStatement')});
 await page.waitForFunction(()=>!document.getElementById('pos396Print').disabled);assert.strictEqual(await page.locator('#pos396ReportPreview[open]').count(),1);assert(await page.locator('#pos396Close').isVisible());
 await page.locator('#pos396Print').click();const sent=await page.evaluate(()=>sentReport);assert(sent.doc.includes('supplier test 42'));assert(!/<script|<button/i.test(sent.doc));await page.locator('#pos396Close').click();assert.strictEqual(await page.locator('#pos396ReportPreview[open]').count(),0);
