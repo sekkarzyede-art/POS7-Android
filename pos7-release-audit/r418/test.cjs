@@ -11,7 +11,7 @@ for(const late of [false,true]){
  await p.route('**/*',r=>r.abort());
  const html=raw.replace('<head>','<head>'+startup).replace(marker,()=>late?delayed+marker:marker);
  await p.setContent(html,{waitUntil:'load',timeout:30000});
- await p.evaluate(()=>{document.querySelectorAll('.page.active').forEach(e=>e.classList.remove('active'));document.querySelector('#sales').classList.add('active')});
+ await p.evaluate(()=>{window.v250Login();if(document.documentElement.classList.contains('v250locked'))throw Error('Fixture login failed');window.openPage('sales');});
  const bar=p.locator('#r417Tools'),buttons=bar.locator('button');
  assert.equal(await buttons.count(),10,'actual APK markup must show ten circles even with late controls');
  assert.equal(await p.locator('#sales').evaluate(e=>e.classList.contains('r417-ready')),true);
