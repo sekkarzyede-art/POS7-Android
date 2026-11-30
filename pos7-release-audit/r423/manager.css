@@ -11,3 +11,9 @@
 #r423Dialog footer button{min-height:44px;flex:1;background:#176bce;color:white}
 #r423Dialog table{width:100%;border-collapse:collapse;font-size:13px}
 #r423Dialog td,#r423Dialog th{padding:7px;border-bottom:1px solid #d7e5f2;text-align:right}
+
+#r423CustomerSearch{width:100%;box-sizing:border-box;min-height:44px;padding:8px;font-size:17px}
+#r423Dialog .r423-customer-results{display:grid;gap:6px;max-height:240px;overflow:auto;margin:8px 0}
+#r423Dialog .r423-customer-results button{min-height:44px;text-align:right}
+#r423CustomerBalance{padding:12px;background:#edf5ff;border-radius:10px}
+#r423Dialog footer button:disabled{opacity:.45}

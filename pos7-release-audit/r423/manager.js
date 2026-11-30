@@ -60,11 +60,27 @@ function comparison(mode){
 function stockCard(){const x=inventory(),v=dialog('رأس مال المخزون');row(v.body,'قيمة المخزون بالتكلفة',money(x.cost));row(v.body,'قيمة البيع المتوقعة',money(x.sale));if(x.negative)el(v.body,'p','تنبيه: يوجد '+x.negative+' صنف بكمية سالبة؛ احتُسبت كما هي مسجلة.');}
 function capitalCard(){const x=capital(),v=dialog('صافي رأس مال المتجر');row(v.body,'المخزون بالتكلفة',money(x.stock));row(v.body,'السيولة (الصناديق والمحفظة المسجلة)',money(x.cash));row(v.body,'الذمم المدينة',money(x.receivable));row(v.body,'ناقص الالتزامات للأطراف',money(x.liabilities));row(v.body,'صافي رأس مال المتجر',money(x.net));el(v.body,'p','تقدير ضمن أرصدة الصناديق والعملاء والموردين والمخزون المسجلة فقط؛ ليس ميزانية شاملة للأصول والالتزامات الخارجية. سعر الصرف الحالي: '+rate().toLocaleString('en-US')+' ل.ل/$');}
 function dormantCard(){const x=dormant(),v=dialog('رأس مال البضاعة المجمدة');row(v.body,'قيمة البضاعة بالتكلفة',money(x.total));row(v.body,'عدد الأصناف',String(x.rows.length));el(v.body,'p','كمية موجبة ولم يجرِ عليها بيع منذ أكثر من 12 يومًا، أو لا يوجد بيع مسجل لها.');button(v.footer,'تفاصيل',()=>{if(!can())return;v.body.replaceChildren();row(v.body,'الإجمالي',money(x.total));const table=el(v.body,'table');const h=el(table,'thead'),tr=el(h,'tr');for(const k of ['الصنف','الكمية','القيمة','آخر بيع'])el(tr,'th',k);const body=el(table,'tbody');let offset=0;const more=button(v.footer,'عرض المزيد',draw);function draw(){for(const p of x.rows.slice(offset,offset+50)){const tr=el(body,'tr');for(const val of [p.name||p.barcode||'صنف',String(p.qty),money(p.value),p.last?date(new Date(p.last)):'لا يوجد بيع مسجل'])el(tr,'td',val);}offset+=50;more.hidden=offset>=x.rows.length;}draw();},{once:true});}
+function customerCard(){
+ if(!window.v250Can?.('customers'))return toast('لا توجد صلاحية للعملاء');
+ const v=dialog('رصيد عميل'),q=el(v.body,'input');q.id='r423CustomerSearch';q.type='search';q.placeholder='اكتب أول حرف من اسم العميل';q.setAttribute('aria-label',q.placeholder);q.autocomplete='off';
+ const results=el(v.body,'div');results.className='r423-customer-results';
+ const out=el(v.body,'div');out.id='r423CustomerBalance';out.setAttribute('role','status');out.hidden=true;
+ let selected=null;
+ const details=button(v.footer,'كشف الحساب',()=>{if(!selected||!window.v250Can?.('customers'))return;const name=selected;v.d.close();if(!window.pos423OpenNamedStatement(name))toast('تعذر فتح كشف الحساب');});details.disabled=true;
+ function reset(){selected=null;out.hidden=true;out.replaceChildren();details.disabled=true;results.replaceChildren();}
+ q.oninput=()=>{reset();if(!window.v250Can?.('customers')||!q.value.trim())return;
+  const names=window.POS7R369Inquiry.matches('customer',q.value).filter(name=>name!=='زبون نقدي');
+  if(!names.length)el(results,'p','لا توجد نتيجة');
+  for(const name of names)button(results,name,()=>{reset();if(!window.v250Can?.('customers'))return;try{const value=window.POS7R369Inquiry.balance('customer',name);selected=name;q.value=name;el(out,'h3',name);row(out,value>0?'لنا على العميل':value<0?'للعميل علينا':'لا ذمة',money(Math.abs(value)));out.hidden=false;details.disabled=false;}catch(e){toast(e.message);}});
+ };
+ q.focus();
+}
 function mount(){
  const card=$('r407Commands');if(!card||card.dataset.r423Ready)return;card.dataset.r423Ready='1';
  for(const id of ['profitDay','profitMonth','profitWholeYear'])card.querySelector('[data-command="'+id+'"]')?.remove();
- const defs=[['r423SalesDay','مبيعات اليوم','↗',()=>comparison('day')],['r423SalesMonth','مبيعات الشهر','▥',()=>comparison('month')],['r423Inventory','رأس مال المخزون','▣',stockCard],['r423Capital','صافي رأس مال المتجر','$',capitalCard],['r423Dormant','رأس مال البضاعة المجمدة','❄',dormantCard]];
- for(const [id,title,icon,run] of defs){const b=el(card,'button');b.type='button';b.dataset.command=id;b.dataset.r423Manager='1';b.title=title;b.setAttribute('aria-label',title);const c=el(b,'span');c.className='r407-circle';const art=el(c,'span',icon);art.className='r423-icon';el(c,'span',title).className='r423-icon-title';el(b,'span',title);b.onclick=()=>{if(!can())return toast('لا توجد صلاحية للتقارير');try{run()}catch(e){console.error('R423',e);toast('تعذر احتساب المؤشر: '+e.message)}};}
+ const defs=[['r423SalesDay','مبيعات اليوم','↗',()=>comparison('day')],['r423SalesMonth','مبيعات الشهر','▥',()=>comparison('month')],['r423Inventory','رأس مال المخزون','▣',stockCard],['r423Capital','صافي رأس مال المتجر','$',capitalCard],['r423Dormant','رأس مال البضاعة المجمدة','❄',dormantCard],['r423CustomerBalance','رصيد عميل','👤$',customerCard]];
+ const group=el(card,'div');group.id='r423ManagerRow';group.className='r407-row';group.setAttribute('aria-label','مؤشرات الإدارة');
+ for(const [id,title,icon,run] of defs){const b=el(group,'button');b.type='button';b.dataset.command=id;b.dataset.r423Manager='1';b.title=title;b.setAttribute('aria-label',title);const c=el(b,'span');c.className='r407-circle';const art=el(c,'span',icon);art.className='r423-icon';el(c,'span',title).className='r423-icon-title';el(b,'span',title);b.onclick=()=>{if(id==='r423CustomerBalance'?!window.v250Can?.('customers'):!can())return toast('لا توجد صلاحية لهذا الأمر');try{run()}catch(e){console.error('R423',e);toast('تعذر احتساب المؤشر: '+e.message)}};}
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
 })();

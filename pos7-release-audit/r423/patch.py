@@ -16,6 +16,20 @@ rep("function profitData(a,b){","window.pos423LegacyReturnProfitUSD=returnProfit
 # Share the corrected summary across the existing profit preview and detail.
 rep('function reportTotals(r){var sales=', 'function reportTotals(r){if(window.pos423SalesStats){const v=window.pos423SalesStats(r);return {sales:v.invoices,profit:v.gross,expenses:v.expenses,total:v.expense,net:v.net};}var sales=')
 rep('ربح فواتير البيع قبل المصروفات</span><b>', 'ربح المبيعات بعد الخصومات والمرتجعات وقبل المصروفات</span><b>')
+# Reuse the named customer ledger renderer, without invoking a second picker.
+rep("const previous=window.pos315Report;\nwindow.pos315Report=async function(type){if(type!=='statement')", """window.pos423OpenNamedStatement=function(name){
+ if(!window.v250Can?.('customers'))return false;
+ window.pos315OpenCustomerQueries();
+ if(!document.getElementById('pos315CustomerQueries')?.classList.contains('active'))return false;
+ const now=new Date(),y=now.getFullYear(),today=y+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
+ for(const [id,value] of [['pos315From',y+'-01-01'],['pos315To',today]]){
+  document.getElementById(id).value=value;
+  if(window.pos387PeriodValues)window.pos387PeriodValues[id]=value;
+ }
+ renderLedger(name,'pos315From','pos315To','pos315Result',true);return true;
+};
+const previous=window.pos315Report;
+window.pos315Report=async function(type){if(type!=='statement')""")
 d=Path(__file__).parent
 s+='\n<style id="pos7-r423-manager-style">\n'+(d/'manager.css').read_text()+'\n</style>\n<script id="pos7-r423-manager-kpis">\n'+(d/'manager.js').read_text()+'\n</script>\n'
 p.write_text(s)
