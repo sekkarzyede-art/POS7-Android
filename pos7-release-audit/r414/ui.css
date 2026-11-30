@@ -1,0 +1,20 @@
+/* R414: size tracks after subtracting the gap; prevent focused inputs from panning the whole pane. */
+#purchase>.sale-3070-layout{width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important;grid-template-columns:minmax(0,3fr) minmax(0,7fr)!important}
+#purchase .sale-invoice-pane,#purchase .sale-picker-pane{width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important}
+#purchase .sale-invoice-pane>*,#purchase .pos394-cart-area,#purchaseCart{min-width:0!important;max-width:100%!important;box-sizing:border-box!important;align-self:stretch}
+#purchase .purchase-table-head{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) 36px!important;gap:4px!important}
+#purchase .purchase-table-head>span{min-width:0;overflow-wrap:anywhere}
+#purchase .sale-invoice-toolbar{width:100%!important}
+#purchase .pos395-cart-label{overflow-wrap:anywhere}
+#purchase .sale-invoice-pane{container-type:inline-size}
+@container(max-width:700px){
+ #purchaseCart .purchase-row.pos7-v148-row{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #purchaseCart .purchase-row.pos7-v148-row .p-name{grid-column:1/-1!important}
+ #purchaseCart .purchase-row.pos7-v148-row .p-total{grid-column:1/2!important}
+ #purchaseCart .purchase-row.pos7-v148-row .pos7-purchase-remove{grid-column:2/3!important}
+}
+@media(max-width:699px) and (orientation:portrait){#purchase>.sale-3070-layout{grid-template-columns:minmax(0,1fr)!important}}
+#saleCalculatorModal .pos726-customer-save-row{flex-wrap:wrap!important}
+#saleCalculatorModal #pos414SaleBack{display:inline-flex!important;align-items:center;justify-content:center;min-height:44px;padding:8px 14px;margin:0;border:2px solid #17884a;border-radius:11px;background:#eef8f1;color:#145b36;font-weight:900;white-space:nowrap;position:static!important}
+#pos396ReportPreview .pos396-toolbar{flex:0 0 auto;position:relative;z-index:2;background:#fff}
+@media print{#pos414SaleBack,#pos396ReportPreview .pos396-toolbar{display:none!important}}
