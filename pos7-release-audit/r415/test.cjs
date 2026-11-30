@@ -15,7 +15,7 @@ const fs=require('fs'),assert=require('assert'),path=require('path'),{chromium}=
  const restore=h.match(/function restoreAuthorizedPage\(\)\{[^\n]+\}/)[0];
  assert(restore.includes('var page="home";')&&!restore.includes('localStorage.getItem'));
  const mockCard='<section id="r407Commands" dir="rtl"><div class="r407-row">'+ids.map(([id,label])=>'<button type="button" data-command="'+id+'"><span class="r407-circle"></span><span>'+label+'</span></button>').join('')+'</div></section>';
- const body=home.replace('</section>',mockCard+'</section>')+'<section id="purchase" class="page"></section><section id="other" class="page"></section><div class="bottom"></div>';
+ const body=home.replace('</section>',mockCard+'</section>')+'<section id="purchase" class="page"><input id="pSearch" aria-label="بحث صنف الشراء"></section><section id="other" class="page"></section><div class="bottom"></div>';
  const browser=await chromium.launch(),p=await browser.newPage({viewport:{width:960,height:800},hasTouch:true});
  await p.route('https://test.local/r413-icons/**',r=>r.fulfill({contentType:'image/webp',path:path.join(iconDir,path.basename(r.request().url()))}));
  await p.route('https://test.local/',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><html dir="rtl"><head><style>body{margin:0}.page{display:none}.page.active{display:block}.homeStatsHidden{display:none}.home-grid{display:grid;grid-template-columns:1fr 1fr}.home-tile{height:80px}</style></head><body>'+body+'</body></html>'}));
@@ -47,7 +47,7 @@ const fs=require('fs'),assert=require('assert'),path=require('path'),{chromium}=
  // Navigate from the original cards using the actual original base openPage, then return.
  await p.evaluate(()=>document.querySelector('[data-command="homeCards"]').click());
  await grid.locator('.home-tile').first().click();
- assert(await p.locator('#purchase').isVisible());assert(!(await card.isVisible()));
+ assert(await p.locator('#purchase.active').isVisible());assert(await p.locator('#pSearch').isVisible());assert(!(await card.isVisible()));
  await p.evaluate(()=>openPage('home'));assert(await card.isVisible());assert(!(await grid.isVisible()));assert.equal(await p.locator('#home').getAttribute('data-r415-view'),'commands');
  // On a fresh authenticated launch, ignore the old saved page but retain its persisted state.
  await p.evaluate(()=>{localStorage.setItem('POS7_ACTIVE_PAGE_V482','purchase');document.querySelector('[data-command="homeCards"]').click();restoreAuthorizedPage()});
