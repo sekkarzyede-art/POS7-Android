@@ -19,7 +19,7 @@ put("var fixedTitle='المتجر — مبيع جملة ومفرق';","var fixed
 put('<title>المتجر — v485.7.197</title>','<title>المتجر</title>')
 put("document.title='المتجر — v'+window.POS7_APP_VERSION;","document.title='المتجر';")
 # Local calendar date is the transaction date; true creation time remains separate.
-put('<head>','<head><script id="pos7-r416-date-helpers">\n'+(src/'dates.js').read_text()+'</script>')
+put('<head><script id="pos7-r314-boot-profiler">','<head><script id="pos7-r416-date-helpers">\n'+(src/'dates.js').read_text()+'</script><script id="pos7-r314-boot-profiler">')
 for rows,id in [('pos163PayRows','pos416CustomerDate'),('pos168SupplierPayRows','pos416SupplierDate')]:
  tag='<div id="'+rows+'"></div>'
  put(tag,'<label for="'+id+'">تاريخ السند</label><input type="date" id="'+id+'" value="\'+pos416Today()+\'" max="\'+pos416Today()+\'" required>'+tag)
@@ -54,7 +54,7 @@ put("+p.currency+'\\nالرصيد بعد العملية:", "+p.currency+'\\nتا
 put('const v=commit(p);if(!v){done=false;return}d.close();','const v=commit(p,selectedDay);if(!v){done=false;return}d.close();')
 # Existing debts-payment modal also receives the local-date field.
 put('<label>المبلغ<input id="pos318Amt"','<label>تاريخ السند<input id="pos416DebtDate" type="date" required></label><label>المبلغ<input id="pos318Amt"')
-put('let ref="RCV-"+String(Date.now()).slice(-6),date=new Date().toISOString();','const date=pos416ReadDate("pos416DebtDate");if(!date)return;let ref="RCV-"+String(Date.now()).slice(-6),createdAt=new Date().toISOString();')
+block('window.pos318Save=function(){','const prev=window.pos315Report;',lambda h:h.replace('let ref="RCV-"+String(Date.now()).slice(-6),date=new Date().toISOString();','const date=pos416ReadDate("pos416DebtDate");if(!date)return;let ref="RCV-"+String(Date.now()).slice(-6),createdAt=new Date().toISOString();',1))
 put('let rec={id:Date.now(),ref,date,customer:who,','let rec={id:Date.now(),ref,date,createdAt,customer:who,')
 # Reuse the proven printer code from Tab1, with one copy and paced report transport.
 put('function pos7SendNativeBluetooth(bytes,jobName){','function pos7SendNativeBluetooth(bytes,jobName,singleCopy){')
