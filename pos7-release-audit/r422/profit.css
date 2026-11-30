@@ -1,0 +1,5 @@
+#r407Commands .r422-month-title{position:absolute;left:14%;right:19%;top:11%;height:23%;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:1px 2px;background:#15558e;color:white;font-size:clamp(8px,1.05vw,13px);font-weight:800;line-height:1.12;text-align:center;direction:rtl;border-radius:3px;pointer-events:none}
+#r407Commands .r422-profit-overlay{display:none;position:absolute;inset:0;align-items:center;justify-content:center;padding:4px;box-sizing:border-box;background:#f0f7ffed;color:#0b633f;font-size:clamp(14px,2.15vw,28px);font-weight:850;line-height:1.1;text-align:center;overflow-wrap:anywhere;border:1px solid #aac9e6;border-radius:10px;pointer-events:none}
+#r407Commands button[data-r422-preview] .r422-profit-overlay{display:flex}
+#r407Commands button[data-r422-preview="loss"] .r422-profit-overlay{color:#b42318}
+#r407Commands button[data-r422-preview] .r422-month-title{visibility:hidden}
