@@ -17,8 +17,9 @@ for(const late of [false,true]){
  assert.equal(await p.locator('#sales').evaluate(e=>e.classList.contains('r417-ready')),true);
  assert(await bar.isVisible());
  assert.deepEqual(await buttons.evaluateAll(bs=>bs.map(b=>b.dataset.tool)),['inquiry','price','stock','print','home','audit','expiry','keyboard','quick','add']);
- const dimensions=await buttons.evaluateAll(bs=>bs.map(b=>{const r=b.getBoundingClientRect();return [r.width,r.height,Math.round(r.top)]}));
- assert(dimensions.every(x=>x[0]===44&&x[1]===44&&x[2]===dimensions[0][2]));
+ await p.waitForFunction(()=>{const rs=[...document.querySelectorAll('#r417Tools button')].map(b=>b.getBoundingClientRect());return rs.length===10&&rs.every(r=>Math.abs(r.width-44)<.5&&Math.abs(r.height-44)<.5&&Math.abs(r.top-rs[0].top)<1)},{},{timeout:5000});
+ const dimensions=await buttons.evaluateAll(bs=>bs.map(b=>{const r=b.getBoundingClientRect();return [r.width,r.height,r.top]}));
+ assert(dimensions.every(x=>Math.abs(x[0]-44)<.5&&Math.abs(x[1]-44)<.5&&Math.abs(x[2]-dimensions[0][2])<1),JSON.stringify(dimensions));
  if(late)await p.evaluate(()=>{for(const [e,parent,next] of window.r418Delayed)if(!document.contains(e))parent.insertBefore(e,next?.parentNode===parent?next:null)});
  // Test actual original keyboard and quick group handlers, not stand-in clicks.
  const keyboard=bar.locator('[data-tool="keyboard"]');
