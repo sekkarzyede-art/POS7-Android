@@ -1,0 +1,10 @@
+/* Preserve the exact five-column R412 geometry and native scrolling. */
+#r407Commands{touch-action:pan-y pinch-zoom;overflow:visible!important}
+#r407Commands .r407-row>button[data-command]{touch-action:pan-y pinch-zoom;contain:layout paint;transition:none!important;transform:none!important;-webkit-tap-highlight-color:transparent;user-select:none}
+#r407Commands .r407-row>button[data-command]>.r407-circle{background-image:none!important;overflow:hidden;position:relative}
+#r407Commands .r407-row>button[data-command]>.r407-circle>img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;user-select:none}
+#r407Commands .r407-row>button[data-command]>span:last-child{box-shadow:none!important}
+#r407Commands .r407-row>button[data-command]:active,
+#r407Commands .r407-row>button[data-command].r413-pressed{transform:none!important;background:#e1effc!important}
+#r407Commands .r407-row>button[data-command].r413-selected>span:last-child{background:#e1effc;color:#103e73;border-color:#4288c6;box-shadow:inset 0 0 0 1px #4288c6!important}
+#r407Commands .r407-row>button[data-command]:focus-visible>span:last-child{outline:2px solid #2379c2;outline-offset:-2px}
