@@ -1,0 +1,13 @@
+#r407Commands [data-r423-manager] .r407-circle{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#15558e;background:linear-gradient(145deg,#e5f1ff,#fff);border:1px solid #c5daee;overflow:hidden}
+#r407Commands .r423-icon{font-size:clamp(20px,4vw,48px);line-height:1;font-weight:900}
+#r407Commands .r423-icon-title{font-size:clamp(10px,1.5vw,18px);font-weight:800;text-align:center;line-height:1.2;padding:0 4px}
+#r423Dialog{box-sizing:border-box;width:min(94vw,860px);max-height:85vh;overflow:auto;border:1px solid #bed4eb;border-radius:14px;background:white;color:#153b66;padding:18px;font-family:inherit}
+#r423Dialog::backdrop{background:#10284477}
+#r423Dialog h3{margin:0 0 14px;color:#123b70}
+#r423Dialog .r423-row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center;padding:10px 8px;border-bottom:1px solid #d7e5f2}
+#r423Dialog .r423-row b{font-size:18px;color:#176bce}
+#r423Dialog p{font-size:13px;color:#4e6275}
+#r423Dialog footer{display:flex;gap:8px;margin-top:14px}
+#r423Dialog footer button{min-height:44px;flex:1;background:#176bce;color:white}
+#r423Dialog table{width:100%;border-collapse:collapse;font-size:13px}
+#r423Dialog td,#r423Dialog th{padding:7px;border-bottom:1px solid #d7e5f2;text-align:right}
