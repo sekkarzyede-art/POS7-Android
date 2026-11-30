@@ -28,7 +28,12 @@ const fs=require('fs'),assert=require('assert'),{chromium}=require('playwright')
  assert.equal(await p.locator('#pos7PurchaseInvoiceTotal').innerText(),'$10.00');
  await p.locator('#r419PurchaseCalc').click();await p.locator('#purchaseCalculatorModal').waitFor({state:'visible'});await summary.waitFor({state:'hidden'});
  await p.evaluate(()=>closePurchaseCalculator());await summary.waitFor({state:'visible'});
- await p.evaluate(()=>{purchaseCart=[];renderPurchaseCart();openPage('sales')});assert.equal(await p.locator('#r417Tools button').count(),10);
+ await p.evaluate(()=>window.openPage('sales'));
+ await p.locator('#pos187LeaveConfirm').waitFor({state:'visible'});
+ assert(await p.locator('#purchase.active').isVisible());
+ await p.locator('#pos187Discard').click();
+ await p.locator('#sales.active').waitFor({state:'visible'});
+ assert.equal(await p.locator('#r417Tools button').count(),10);
  await summary.waitFor({state:'hidden'});
  await b.close();console.log('PASS R419: actual authenticated purchase page, 3 circular double-tap tools, expanded cart, live totals, actionable bottom calculator and preserved sale tools.');
 })().catch(e=>{console.error(e);process.exit(1)});
