@@ -1,0 +1,166 @@
+
+<style id="pos404-debt-names-style">
+.pos404-print-actions{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.pos404-print-actions>button{flex:1;min-width:180px;width:auto!important;margin:0!important}
+#pos404NamesDialog{width:min(540px,94vw);max-height:90vh;box-sizing:border-box;border:1px solid #b7cdbd;border-radius:14px;padding:14px;color:#183047}
+#pos404NamesDialog::backdrop{background:#10271ba8}#pos404NamesDialog header{display:flex;gap:8px;align-items:center;flex-wrap:wrap}#pos404NamesDialog h3{flex:1;margin:0}#pos404NamesDialog ol{max-height:58vh;overflow:auto;padding-inline-start:32px}#pos404NamesDialog li{padding:9px 3px;border-bottom:1px solid #ddd;overflow-wrap:anywhere;color:#182d50}#pos404NamesDialog button{min-height:44px}
+</style>
+<script id="pos404-debt-names">
+(()=>{
+'use strict';
+function allowed(kind){if(!['customer','supplier'].includes(kind))return false;if(!window.v250Can?.(kind==='customer'?'customers':'suppliers')){toast('لا توجد صلاحية لعرض هذه القائمة');return false;}return true;}
+window.pos404DebtNameSnapshot=function(kind){
+ const customer=kind==='customer',party=kind,table=customer?'customers':'suppliers';
+ const names=new Set(Object.keys(state[table]||{}));
+ for(const key of customer?['sales','salesReturns','customerPayments']:['purchases','purchaseReturns','supplierPayments'])for(const row of state[key]||[])if(row?.[party])names.add(row[party]);
+ for(const row of state.openingBalanceEntries||[])if(row&&!row.cancelled&&row.partyType===kind)names.add(row.partyName);
+ const balance=customer?window.pos398CustomerStatementBalanceUSD:window.pos265SupplierBalanceUSD;
+ if(typeof balance!=='function')throw Error('تعذر قراءة الأرصدة الحالية');
+ const collect=()=>[...names].filter(n=>typeof n==='string'&&n.trim()&&n!=='زبون نقدي').map(name=>{const v=Number(balance(name));if(!Number.isFinite(v))throw Error('تعذر قراءة رصيد '+name);return {name,cents:Math.round(v*100)};}).filter(row=>row.cents>0).sort((a,b)=>a.name.localeCompare(b.name,'ar',{numeric:true,sensitivity:'base'}));
+ const rows=customer&&window.pos381WithBalanceIndex?window.pos381WithBalanceIndex(collect,null,[]):collect();
+ return {kind,title:customer?'العملاء — الأرصدة النهائية':'الموردون — الأرصدة النهائية',date:new Date().toLocaleString('ar-LB'),rows,totalCents:rows.reduce((sum,row)=>sum+row.cents,0)};
+};
+window.pos404DebtNames=function(kind){
+ if(!allowed(kind))return;
+ let report;try{report=window.pos404DebtNameSnapshot(kind);}catch(e){toast(e.message);return;}
+ document.getElementById('pos404NamesDialog')?.close();
+ const d=document.createElement('dialog');d.id='pos404NamesDialog';d.dir='rtl';d.setAttribute('aria-labelledby','pos404NamesTitle');
+ const add=(parent,tag,text)=>{const el=document.createElement(tag);if(text!==undefined)el.textContent=text;parent.appendChild(el);return el;};
+ const head=add(d,'header');add(head,'h3',report.title).id='pos404NamesTitle';
+ const close=add(head,'button','إغلاق ×');close.type='button';close.className='soft';close.onclick=()=>d.close();
+ const money=c=>(c/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+' $';
+ add(d,'p','الرصيد النهائي بالدولار — '+report.rows.length+' اسم');
+ const print=add(d,'button','🖨️ طباعة Bluetooth');print.type='button';print.className='primary';print.disabled=!report.rows.length;
+ print.onclick=async()=>{if(print.disabled||!allowed(kind))return;print.disabled=true;try{await window.pos404PrintNames(report);}finally{print.disabled=false;}};
+ if(report.rows.length){
+ const area=add(d,'div');area.className='pos405-balance-table';const table=add(area,'table'),head=add(add(table,'thead'),'tr');add(head,'th','الاسم');add(head,'th','الرصيد النهائي $');
+ const body=add(table,'tbody');for(const row of report.rows){const tr=add(body,'tr');add(tr,'td',row.name);add(tr,'td',money(row.cents)).dir='ltr';}
+ const total=add(add(table,'tfoot'),'tr');add(total,'th','المجموع النهائي');add(total,'td',money(report.totalCents)).dir='ltr';
+ }else add(d,'p','لا توجد أرصدة مستحقة.');
+ d.addEventListener('close',()=>d.remove(),{once:true});document.body.appendChild(d);d.showModal();
+};
+})();
+</script>
+
+<script id="pos7-r416-daily-cash">
+(function(){
+ 'use strict';
+ const cashAccounts=new Set(['cashier_usd','cashier_lbp','main_usd','main_lbp']);
+ const positiveRate=(...values)=>values.map(Number).find(v=>Number.isFinite(v)&&v>0);
+ function movementLabel(title,ref){
+  if(/عكس|إلغاء|معدلة|تعديل|تسوية|مرتجع|إرجاع/.test(title))return title.split(' — ')[0];
+  if(/فاتورة بيع|باقي مُعاد للزبون/.test(title)||/^SAL-/i.test(ref))return 'ف بيع';
+  if(/فاتورة شراء|مبلغ مُعاد من المورد/.test(title)||/^PUR-/i.test(ref))return 'ف شراء';
+  if(/سند قبض|قبض من الزبون/.test(title))return 'قبض زبون';
+  if(/سند صرف/.test(title))return 'سند صرف مورد';
+  return title.split(' — ')[0]||'حركة صندوق';
+ }
+ function snapshot(book,now){
+  const end=+now,start=+new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  const displayDay=new Intl.DateTimeFormat('en-GB',{day:'2-digit',month:'2-digit',year:'numeric'}).format(now);
+  const displayTime=new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(now);
+  const rateByRef=new Map();
+  for(const docs of [book.sales,book.purchases,book.customerPayments,book.supplierPayments,book.expenses,book.returnVouchers]){
+   for(const doc of docs||[]){
+    if(!doc)continue;
+    const rate=positiveRate(doc.fxRate,doc.exchangeRate,doc.rate);
+    if(!rate)continue;
+    for(const ref of [doc.number,doc.ref,doc.recordNo,doc.voucherNo]){
+     if(ref&&!rateByRef.has(String(ref)))rateByRef.set(String(ref),rate);
+    }
+   }
+  }
+  const groups=new Map();
+  let estimated=false;
+  for(const [index,row] of (book.mcLedger||[]).entries()){
+   if(!row||!cashAccounts.has(row.account)||!row.date)continue;
+   const stamp=+new Date(row.date),amount=Number(row.amount);
+   if(!Number.isFinite(stamp)||stamp<start||stamp>end||!Number.isFinite(amount)||!amount)continue;
+   const ref=String(row.ref||'').trim(),party=String(row.party||'').trim(),title=String(row.title||'').trim();
+   const label=movementLabel(title,ref);
+   let usd=amount;
+   if(row.account.endsWith('_lbp')){
+    const refInTitle=title.match(/\b(?:SAL|PUR)-\d+\b/i)?.[0];
+    const historical=positiveRate(row.fxRate,row.exchangeRate,rateByRef.get(ref),rateByRef.get(ref.replace(/-REV$/i,'')),rateByRef.get(refInTitle));
+    if(!historical)estimated=true;
+    usd=amount/(historical||positiveRate(book.fxRate)||90000);
+   }
+   const direction=amount>0?1:-1;
+   const key=ref?JSON.stringify([ref,stamp,label,party,direction]):index;
+   const entry=groups.get(key)||{stamp,label,party,ref:ref.replace(/^(?:SAL|PUR)-0*(\d+)$/i,'$1'),usd:0};
+   entry.usd+=usd;
+   groups.set(key,entry);
+  }
+  const rows=Array.from(groups.values()).sort((a,b)=>a.stamp-b.stamp).map(row=>({...row,cents:Math.round(Math.abs(row.usd)*100)*Math.sign(row.usd)}));
+  let incoming=0,outgoing=0;
+  for(const row of rows){if(row.cents>0)incoming+=row.cents;else outgoing-=row.cents;}
+  return {displayDay,displayTime,rows,incoming,outgoing,balance:incoming-outgoing,estimated};
+ }
+ window.pos397DailyCashSnapshot=snapshot;
+ function canPrint(){
+  if(!document.getElementById('home')?.classList.contains('active'))return false;
+  if(typeof pos391Private!=='undefined'&&pos391Private){pos391Blocked();return false;}
+  if(!window.v250Can?.('cash')){toast('لا توجد صلاحية لعرض حركة الصندوق');return false;}
+  return true;
+ }
+ function append(parent,tag,text){
+  const node=document.createElement(tag);
+  if(text!==undefined)node.textContent=text;
+  parent.appendChild(node);
+  return node;
+ }
+ function signedMoney(cents){
+  return (cents>0?'+':cents<0?'−':'')+'$'+(Math.abs(cents)/100).toFixed(2);
+ }
+ function showPreview(report){
+  if(document.getElementById('pos399CashPreview'))return;
+  const dialog=document.createElement('dialog');
+  dialog.id='pos399CashPreview';dialog.dir='rtl';
+  dialog.setAttribute('aria-labelledby','pos399CashTitle');
+  const title=append(dialog,'h2','معاينة جرد الصندوق اليومي');
+  title.id='pos399CashTitle';
+  const timestamp=append(dialog,'p',report.displayDay+' · '+report.displayTime);
+  timestamp.dir='ltr';
+  const summary=append(dialog,'div');
+  summary.className='pos399-cash-summary';
+  for(const [label,cents] of [['الداخل',report.incoming],['الخارج',-report.outgoing],['صافي النقد اليوم',report.balance]]){
+   const item=append(summary,'div');
+   append(item,'span',label);
+   append(item,'b',signedMoney(cents)).dir='ltr';
+  }
+  const actions=append(dialog,'div');
+  actions.className='pos399-cash-actions';
+  const print=append(actions,'button','🖨️ طباعة عبر Bluetooth');
+  print.type='button';print.className='primary';
+  const close=append(actions,'button','إغلاق ×');
+  close.type='button';close.className='soft';
+  close.onclick=()=>dialog.close();
+  dialog.addEventListener('close',()=>{dialog.remove();document.getElementById('pos397DailyCash')?.focus({preventScroll:true});},{once:true});
+  print.onclick=async()=>{
+   if(print.disabled||!canPrint())return;
+   print.disabled=true;
+   try{await window.pos397SendCashReceipt(report);}
+   finally{print.disabled=false;}
+  };
+  const area=append(dialog,'div');
+  area.className='pos399-cash-rows';
+  if(report.estimated)append(area,'p','بعض قيود الليرة محسوبة بسعر الصرف الحالي.');
+  if(!report.rows.length)append(area,'p','لا توجد حركة نقدية اليوم.');
+  else{
+   const table=append(area,'table'),head=append(append(table,'thead'),'tr'),body=append(table,'tbody');
+   append(head,'th','الحركة');append(head,'th','المبلغ');
+   for(const movement of report.rows){
+    const row=append(body,'tr');
+    append(row,'td',[movement.label,movement.party,movement.ref].filter(Boolean).join(' · '));
+    append(row,'td',signedMoney(movement.cents)).dir='ltr';
+   }
+  }
+  document.body.appendChild(dialog);
+  dialog.showModal();
+ }
+ window.pos397PrintDailyCash=function(){
+  if(canPrint())showPreview(snapshot(state,new Date()));
+ };
+
+})();
+
+</script>
