@@ -1,0 +1,18 @@
+/* R417: one compact row below the sale title, without changing original handlers. */
+#sales.r417-ready .pos7-sale-heading{display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:center!important;gap:4px!important;min-height:0!important;overflow:visible!important;position:relative}
+#sales.r417-ready .pos7-sale-heading>h2{font-size:17px!important;margin:0!important;text-align:center!important;color:#123b70!important;line-height:1.25!important}
+#sales.r417-ready .pos7-sale-heading>.back,#sales.r417-ready .pos7-sale-heading>.pos414-reprint-entry,#sales.r417-ready #r369SaleInquiry,#sales.r417-ready #pos440CustomerPriceButton,#sales.r417-ready .pos383-audit-sales-shortcut,#sales.r417-ready #pos486LowStockToggle,#sales.r417-ready #pos486SaleAlerts>.pos486-expiry-head,#sales.r417-ready #pos297BackSaleInvoice,#sales.r417-ready button[aria-controls="search"],#sales.r417-ready #pos192Toggle{display:none!important}
+#sales.r417-ready .pos485-audit-shortcut-row:not(:has(> :not(.pos383-audit-sales-shortcut,#pos486LowStockToggle))){display:none!important}
+#sales.r417-ready #pos486SaleAlerts:not(:has(.pos486-low-panel,.pos486-expiry-list)){display:none!important}
+#sales.r417-ready #pos486SaleAlerts:has(.pos486-low-panel,.pos486-expiry-list){display:block!important}
+#sales.r417-ready #pos192Rail.pos192-collapsed{display:none!important}
+#sales.r417-ready #r417Tools{display:grid!important;grid-template-columns:repeat(10,44px);justify-content:center;align-items:center;gap:5px;direction:rtl;position:relative;max-width:100%;margin:0 0 3px;padding:2px 0}
+#sales.r417-ready #r417Tools .r417-tool{position:relative;display:inline-flex!important;align-items:center;justify-content:center;width:44px!important;height:44px!important;min-width:44px!important;max-width:44px!important;min-height:44px!important;padding:0!important;margin:0!important;border-radius:50%!important;border:1px solid #cfdef0!important;background:#fff!important;color:#123b70!important;box-shadow:0 1px 3px #163b6520;touch-action:manipulation;overflow:visible!important}
+#sales.r417-ready #r417Tools .r417-tool svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+#sales.r417-ready #r417Tools .r417-tool svg .accent{stroke:#0878eb}
+#sales.r417-ready #r417Tools .r417-tool[aria-pressed="true"]{background:#e8f3ff!important;border-color:#0878eb!important;box-shadow:0 0 0 2px #b9dafe!important}
+#sales.r417-ready #r417Tools .r417-tool:focus-visible{outline:2px solid #0878eb;outline-offset:2px}
+#sales.r417-ready #r417Tools .r417-count{position:absolute;top:-4px;left:-4px;background:#b91c1c;color:white;min-width:17px;height:17px;padding:0 3px;box-sizing:border-box;border-radius:10px;font:700 10px/17px sans-serif;pointer-events:none}
+#sales.r417-ready #r417Tools .r417-count[hidden],#sales.r417-ready #r417Name[hidden]{display:none!important}
+#sales.r417-ready #r417Name{grid-column:1/-1;min-width:0;text-align:center;font-size:13px;font-weight:800;color:#123b70;background:#e8f3ff;border:1px solid #c8d9ed;border-radius:7px;padding:3px 6px}
+@media(max-width:550px){#sales.r417-ready #r417Tools{grid-template-columns:repeat(5,44px)}}
