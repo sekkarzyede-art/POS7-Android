@@ -1,0 +1,11 @@
+#r421QuickProduct{width:min(92vw,460px);max-height:85vh;box-sizing:border-box;border:1px solid #c2d6ee;border-radius:16px;padding:18px;color:#153b66;background:white;text-align:right;font-family:inherit;box-shadow:0 12px 40px #12385c40}
+#r421QuickProduct::backdrop{background:#10284477}
+#r421QuickProduct h3{font-size:20px;margin:0 0 12px;color:#123b70}
+#r421QuickProduct .r421-current{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;background:#edf5ff;padding:12px;margin:12px 0;border-radius:9px}
+#r421QuickProduct label{display:block;font-weight:700;margin:10px 0 6px}
+#r421QuickProduct .r421-input-row,#r421QuickProduct .r421-actions{display:flex;gap:8px;align-items:center}
+#r421QuickProduct input{flex:1;min-width:0;width:100%;font-size:19px;min-height:48px;margin:0}
+#r421QuickProduct button{min-height:44px;margin:0;width:auto;padding:8px 14px;font-size:15px}
+#r421QuickProduct .r421-actions button{flex:1}
+#r421QuickProduct .r421-actions .primary{background:#176bce;color:white}
+#r421QuickProduct .r421-status{color:#aa2424;font-size:14px;min-height:18px;margin:8px 0}
