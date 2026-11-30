@@ -35,6 +35,18 @@ await p.evaluate(()=>{cfg.allowCredit=false;below=true;document.getElementById('
 assert((await p.locator('[data-command="allowCredit"]').innerText()).includes('غير مفعّل'));assert(!(await p.locator('[data-command="belowCost"]').innerText()).includes('غير مفعّل'));
 await p.evaluate(()=>{role='cashier';perms=false});await click('shareBackup');assert.equal(await p.evaluate(()=>calls.at(-1)),'denied');await click('addUser');assert.equal(await p.evaluate(()=>calls.at(-1)),'denied');await click('editSaleInvoice');assert.equal(await p.evaluate(()=>calls.at(-1)),'denied');
 await p.evaluate(()=>{role='super_manager';perms=true;openPage('home')});
-for(const width of [960,360]){await p.setViewportSize({width,height:800});const groups=await p.locator('#r407Commands button').evaluateAll(bs=>Object.values(bs.reduce((a,b)=>((a[Math.round(b.getBoundingClientRect().top)]??=[]).push(b.dataset.command),a),{})).map(x=>x.length));assert.deepEqual(groups,[5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,3]);assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));}
+// Scroll-relative coordinates can be negative; sort numerically instead of relying on object-key enumeration.
+for(const width of [960,360]){
+  await p.setViewportSize({width,height:800});
+  const groups=await p.locator('#r407Commands button').evaluateAll(bs=>{
+    const rows=new Map();
+    for(const b of bs){const r=b.getBoundingClientRect(),y=Math.round(r.top);if(!rows.has(y))rows.set(y,[]);rows.get(y).push({id:b.dataset.command,x:r.left,width:r.width});}
+    return [...rows.entries()].sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+  });
+  assert.deepEqual(groups.map(g=>g.length),[...Array(15).fill(5),3]);
+  assert.deepEqual(groups.flat().map(b=>b.id),[...previous,...added].map(x=>x[0]));
+  assert(groups.every(g=>g.every((b,i)=>b.width>30&&(i===0||b.x<g[i-1].x))));
+  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+}
 await browser.close();console.log('PASS R414: 78 unique commands, 78 local images, 20 routes, live sale setting labels, authorization, 5 columns.');
 })().catch(e=>{console.error(e);process.exit(1)});
