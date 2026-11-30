@@ -1,0 +1,32 @@
+/* Blue navigation and surface palette only: keep warning, sync and financial statuses. */
+:root{--app-ink:#172e4c;--app-muted:#60748e;--app-green:#176bce;--app-green-deep:#123e78;--app-line:#cfdef0;--app-canvas:#edf4fc;--app-shadow:0 7px 22px rgba(24,65,113,.08)}
+html,body,.app{background:#edf4fc!important}
+.top,.homeTop{background:linear-gradient(112deg,#123b70,#176bce,#2786df)!important;color:#fff!important;box-shadow:0 3px 12px #123b7024!important}
+#pos7-store2-r215-banner{display:none!important}
+main,.page.active,.home-page,.customer-menu-page,#pos315CustomerQueries,#pos406SupplierQueries{background:#edf4fc!important}
+#home[data-r415-view="commands"]{background:#fff!important}
+.card,.stat,.panel,.home-tile,.line,.item,.prod,.summary,.sale-picker-pane,.sale-invoice-pane,.sale-row,.sale-bottom-summary,.pos315-result,#pos406SupplierQueries .pos315-result,.modalbox,.customer-menu-head,.customer-menu-row{background:#f7faff!important;border-color:#d2e0f1!important}
+.home-tile{--tile-accent:#176bce!important;--tile-glow:#176bce12!important}
+.bottom{background:#f5f9ff!important;border-top-color:#c8d9ed!important}
+.back,.soft,.add,.tabs button,.sale-row .sale-qty button,.q button{background:#e4effd!important;color:#174d90!important;border-color:#c7dcf5!important}
+.primary,.save,.calc-btn,.search button,.tabs button.active,.pay .sel{background:#176bce!important;color:#fff!important;border-color:#176bce!important}
+.nav.active{background:#e3efff!important;color:#175fbc!important}
+.statement-table th,.cash-stmt th,.pos315-table th,.pos406-table th{background:#dceaff!important;color:#123b70!important}
+input,select,textarea{border-color:#c8daee!important}
+label{color:#345677!important}
+.toast{background:#123b70!important}
+.invoice-paper,.pos408-preview{background:#fff!important;color:#111!important}
+#pos399CashPreview,#pos404NamesDialog{width:min(680px,94vw);max-height:90dvh;box-sizing:border-box;border:1px solid #b5cde9;border-radius:14px;padding:14px;color:#183047}
+#pos399CashPreview[open]{display:flex;flex-direction:column;gap:8px}
+#pos399CashPreview::backdrop,#pos404NamesDialog::backdrop{background:#102d4ea8}
+#pos399CashPreview h2,#pos399CashPreview p{margin:0;text-align:center}
+.pos399-cash-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;text-align:center}
+.pos399-cash-summary div{padding:6px;background:#edf4ff;border-radius:8px}
+.pos399-cash-summary span,.pos399-cash-summary b{display:block;overflow-wrap:anywhere}
+.pos399-cash-actions{display:flex;gap:8px;flex-wrap:wrap}
+.pos399-cash-actions button,#pos404NamesDialog button{min-height:44px}
+.pos399-cash-rows,.pos405-balance-table{overflow:auto;min-height:0;max-height:58vh}
+.pos399-cash-rows table,.pos405-balance-table table{width:100%;border-collapse:collapse}
+.pos399-cash-rows td,.pos399-cash-rows th,.pos405-balance-table th,.pos405-balance-table td{padding:8px;border-block-end:1px solid #d2e0f1;text-align:start;overflow-wrap:anywhere}
+.pos405-balance-table td[dir=ltr]{text-align:left;white-space:nowrap;font-weight:bold}
+.pos405-balance-table th,.pos405-balance-table tfoot{background:#edf4ff;font-weight:bold}
