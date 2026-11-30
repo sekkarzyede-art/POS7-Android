@@ -1,0 +1,8 @@
+/* Keep the existing home element and legacy card IDs for all permission and accounting hooks. */
+#home[data-r415-view="commands"]{background:#fff!important;padding:4px 6px 16px!important;border-radius:0!important}
+#home[data-r415-view="commands"]:before,#home[data-r415-view="commands"]:after{display:none!important}
+#home[data-r415-view="commands"]>:not(#r407Commands){display:none!important}
+#home[data-r415-view="cards"]>#r407Commands{display:none!important}
+#home[data-r415-view="commands"]>#r407Commands{margin:0!important;padding:4px!important;border:0!important;border-radius:0!important;background:#fff!important;box-shadow:none!important;position:relative;z-index:1}
+#home>#r415Back{display:none!important}
+#home[data-r415-view="cards"]>#r415Back{display:flex!important;align-items:center;justify-content:center;width:100%;min-height:44px;margin:0 0 8px;position:relative;z-index:2;font-weight:800;background:#123b66!important;color:#fff!important;border:0;border-radius:10px}
