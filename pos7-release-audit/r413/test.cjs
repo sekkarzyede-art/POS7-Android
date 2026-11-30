@@ -3,7 +3,7 @@ const fs=require('fs'),assert=require('assert'),path=require('path'),{chromium}=
  const file=process.argv[2],h=fs.readFileSync(file,'utf8');
  const extract=(tag,id)=>h.match(new RegExp('<'+tag+' id="'+id+'">([\\s\\S]*?)<\\/'+tag+'>'))[1];
  const ids=[];for(let v=407;v<=411;v++)ids.push(...[...extract('script','pos7-r'+v+'-commands').split('const actions=[')[1].split('\n];')[0].matchAll(/^\s*\['([^']+)','([^']+)'/gm)].map(m=>[m[1],m[2]]));
- assert.equal(ids.length,58);assert(!h.includes('background-image:url("data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAQD'));for(const [id] of ids)assert(fs.statSync(path.join(path.dirname(file),'r413-icons',id+'.webp')).size>0);
+ assert.equal(ids.length,58);assert(!extract('style','pos7-r412-illustrated').includes('data:image/jpeg;base64,'));for(const [id] of ids)assert(fs.statSync(path.join(path.dirname(file),'r413-icons',id+'.webp')).size>0);
  const browser=await chromium.launch(),p=await browser.newPage({viewport:{width:960,height:800},hasTouch:true});
  await p.route('https://test.local/r413-icons/**',async route=>{await route.fulfill({contentType:'image/webp',path:path.join(path.dirname(file),'r413-icons',path.basename(route.request().url()))})});
  await p.route('https://test.local/',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><html dir="rtl"><body style="margin:0"><section id="r407Commands"><h3>كل الأوامر</h3><div class="r407-row">'+ids.map(([id,l])=>'<button type="button" data-command="'+id+'"><span class="r407-circle">old</span><span>'+l+'</span></button>').join('')+'</div></section></body></html>'}));
@@ -22,10 +22,10 @@ const fs=require('fs'),assert=require('assert'),path=require('path'),{chromium}=
  }
  await p.setViewportSize({width:960,height:800});
  const a=p.locator('button[data-command="sale"]'),b=p.locator('button[data-command="purchase"]');
- await a.locator('img').tap();assert.deepEqual(await p.evaluate(()=>calls),['sale']);
+ await a.tap({position:{x:25,y:25}});assert.deepEqual(await p.evaluate(()=>calls),['sale']);
  await a.evaluate(el=>el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,detail:1})));
  assert.deepEqual(await p.evaluate(()=>calls),['sale']);
- await b.locator('span').last().tap();assert.deepEqual(await p.evaluate(()=>calls),['sale','purchase']);assert.equal(await p.locator('.r413-selected').getAttribute('data-command'),'purchase');
+ await b.tap({position:{x:25,y:(await b.boundingBox()).height-10}});assert.deepEqual(await p.evaluate(()=>calls),['sale','purchase']);assert.equal(await p.locator('.r413-selected').getAttribute('data-command'),'purchase');
  await b.evaluate(el=>{for(const [type,y] of [['pointerdown',20],['pointermove',60],['pointerup',60]])el.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerId:7,isPrimary:true,button:0,clientX:10,clientY:y}));el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,detail:1}))});
  assert.deepEqual(await p.evaluate(()=>calls),['sale','purchase']);assert.equal(await p.locator('.r413-pressed').count(),0);
  await p.evaluate(()=>{document.querySelector('button[data-command="sale"]').click()});assert.deepEqual(await p.evaluate(()=>calls),['sale','purchase','sale']);
