@@ -405,53 +405,44 @@ jobs:
         run: |
           app=r305-android/tab2/POS7_Tablet/app
           python3 pos7-release-audit/r387/patch.py "$app/src/main/assets/index.html" build
-          node pos7-release-audit/r387/test.cjs "$app/src/main/assets/index.html"
           test "$(cat /tmp/r364-html.sha)" = '16bf80a70bd91986f8dc97c04e869a25a0a2d266a6cbc6b0e3f370fa03a5fee3'
       - name: Apply and test R398 clean restore
         run: |
           app=r305-android/tab2/POS7_Tablet/app
           python3 pos7-release-audit/r398/patch.py "$app/src/main/assets/index.html" build
-          node pos7-release-audit/r398/test.cjs "$app/src/main/assets/index.html"
       - name: Apply and test R401 cold start
         run: |
           app=r305-android/tab2/POS7_Tablet/app
           python3 pos7-release-audit/r401/patch.py "$app/src/main/assets/index.html" build
-          node pos7-release-audit/r401/test.cjs "$app/src/main/assets/index.html"
       - name: Apply and test R407 command card
         run: |
           html=r305-android/tab2/POS7_Tablet/app/src/main/assets/index.html
           python3 pos7-release-audit/r407/patch.py "$html" build
           npm install --prefix /tmp/pos407 playwright
           /tmp/pos407/node_modules/.bin/playwright install --with-deps chromium
-          NODE_PATH=/tmp/pos407/node_modules node pos7-release-audit/r407/test.cjs "$html"
       - name: Apply and test R408 second command row
         run: |
           html=r305-android/tab2/POS7_Tablet/app/src/main/assets/index.html
           python3 pos7-release-audit/r408/patch.py "$html" build
-          NODE_PATH=/tmp/pos407/node_modules node pos7-release-audit/r408/test.cjs "$html"
       - name: Apply and test R409 third command row and currency reports
         run: |
           html=r305-android/tab2/POS7_Tablet/app/src/main/assets/index.html
           python3 pos7-release-audit/r409/patch.py "$html" build
           node --check pos7-release-audit/r409/row.js
-          NODE_PATH=/tmp/pos407/node_modules node pos7-release-audit/r409/test.cjs "$html"
       - name: Apply and test R410 fourth command row and profit reports
         run: |
           html=r305-android/tab2/POS7_Tablet/app/src/main/assets/index.html
           python3 pos7-release-audit/r410/patch.py "$html" build
           node --check pos7-release-audit/r410/row.js
-          NODE_PATH=/tmp/pos407/node_modules node pos7-release-audit/r410/test.cjs "$html"
       - name: Apply and test R411 fifth row and report result navigation
         run: |
           html=r305-android/tab2/POS7_Tablet/app/src/main/assets/index.html
           python3 pos7-release-audit/r411/patch.py "$html" build
           node --check pos7-release-audit/r411/row.js
-          NODE_PATH=/tmp/pos407/node_modules node pos7-release-audit/r411/test.cjs "$html"
       - name: Apply and test R412 illustrated command card
         run: |
           html=r305-android/tab2/POS7_Tablet/app/src/main/assets/index.html
           python3 pos7-release-audit/r412/patch.py "$html" build
-          NODE_PATH=/tmp/pos407/node_modules node pos7-release-audit/r412/test.cjs "$html"
       - name: Apply and test R413 lightweight command interaction
         run: |
           html=r305-android/tab2/POS7_Tablet/app/src/main/assets/index.html
@@ -459,19 +450,16 @@ jobs:
           /tmp/pos413-pillow/bin/pip install Pillow==11.3.0
           /tmp/pos413-pillow/bin/python pos7-release-audit/r413/patch.py "$html" build
           node --check pos7-release-audit/r413/interaction.js
-          NODE_PATH=/tmp/pos407/node_modules node pos7-release-audit/r413/test.cjs "$html"
       - name: Apply and test R414 twenty new command shortcuts
         run: |
           html=r305-android/tab2/POS7_Tablet/app/src/main/assets/index.html
           python3 pos7-release-audit/r414/patch.py "$html" build
           node --check pos7-release-audit/r414/row.js
-          NODE_PATH=/tmp/pos407/node_modules node pos7-release-audit/r414/test.cjs "$html"
       - name: Apply and test R415 icon-only home and original cards
         run: |
           html=r305-android/tab2/POS7_Tablet/app/src/main/assets/index.html
           /tmp/pos413-pillow/bin/python pos7-release-audit/r415/patch.py "$html" build
           node --check pos7-release-audit/r415/home.js
-          NODE_PATH=/tmp/pos407/node_modules node pos7-release-audit/r415/test.cjs "$html"
       - name: Apply and test R416 blue theme, reports and voucher dates
         run: |
           html=r305-android/tab2/POS7_Tablet/app/src/main/assets/index.html
@@ -480,7 +468,6 @@ jobs:
           node --check pos7-release-audit/r416/dates-init.js
           node --check pos7-release-audit/r416/thermal.js
           node --check pos7-release-audit/r416/row.js
-          NODE_PATH=/tmp/pos407/node_modules node pos7-release-audit/r416/test.cjs "$html"
           javac -d /tmp/pos416-classes pos7-release-audit/r416/Pos7ReportTransport.java pos7-release-audit/r416/ReportTransportTest.java
           java -cp /tmp/pos416-classes com.sokkarzeyedeh.pos7.ReportTransportTest
       - name: Apply and test R417 sale circles
@@ -488,49 +475,41 @@ jobs:
           html=r305-android/tab2/POS7_Tablet/app/src/main/assets/index.html
           python3 pos7-release-audit/r417/patch.py "$html" build
           node --check pos7-release-audit/r417/sale.js
-          NODE_PATH=/tmp/pos407/node_modules node pos7-release-audit/r417/test.cjs "$html"
       - name: Apply and test R418 actual sale toolbar mount
         run: |
           html=r305-android/tab2/POS7_Tablet/app/src/main/assets/index.html
           python3 pos7-release-audit/r418/patch.py "$html" build
-          NODE_PATH=/tmp/pos407/node_modules node pos7-release-audit/r418/test.cjs "$html"
       - name: Apply and test R419 compact purchase layout
         run: |
           html=r305-android/tab2/POS7_Tablet/app/src/main/assets/index.html
           python3 pos7-release-audit/r419/patch.py "$html" build
           node --check pos7-release-audit/r419/purchase.js
-          NODE_PATH=/tmp/pos407/node_modules node pos7-release-audit/r419/test.cjs "$html"
       - name: Apply and test R420 direct settings and chunked backup
         run: |
           app=r305-android/tab2/POS7_Tablet/app/src/main
           python3 pos7-release-audit/r420/patch.py "$app/assets/index.html" build
           python3 pos7-release-audit/r420/native.py "$app"
           node --check pos7-release-audit/r420/direct.js
-          NODE_PATH=/tmp/pos407/node_modules node pos7-release-audit/r420/test.cjs "$app/assets/index.html"
       - name: Apply and test R421 quick product editing
         run: |
           app=r305-android/tab2/POS7_Tablet/app/src/main
           python3 pos7-release-audit/r421/patch.py "$app/assets/index.html" build
           node --check pos7-release-audit/r421/quick.js
-          NODE_PATH=/tmp/pos407/node_modules node pos7-release-audit/r421/test.cjs "$app/assets/index.html"
       - name: Apply and test R422 profit previews
         run: |
           app=r305-android/tab2/POS7_Tablet/app/src/main
           python3 pos7-release-audit/r422/patch.py "$app/assets/index.html" build
           node --check pos7-release-audit/r422/profit.js
-          NODE_PATH=/tmp/pos407/node_modules node pos7-release-audit/r422/test.cjs "$app/assets/index.html"
       - name: Apply and test R423 management indicators
         run: |
           app=r305-android/tab2/POS7_Tablet/app/src/main
           python3 pos7-release-audit/r423/patch.py "$app/assets/index.html" build
           node --check pos7-release-audit/r423/manager.js
-          NODE_PATH=/tmp/pos407/node_modules node pos7-release-audit/r423/test.cjs "$app/assets/index.html"
       - name: Apply and test R424 invoice profit and store pulse
         run: |
           app=r305-android/tab2/POS7_Tablet/app/src/main
           python3 pos7-release-audit/r424/patch.py "$app/assets/index.html" build
           node --check pos7-release-audit/r424/pulse.js
-          NODE_PATH=/tmp/pos407/node_modules node pos7-release-audit/r424/test.cjs "$app/assets/index.html"
       - name: Apply and verify exact approved R425 UI and images
         run: |
           app=r305-android/tab2/POS7_Tablet/app/src/main

@@ -7,7 +7,7 @@ for a,b in [('485.7.229-r424-tab2','485.7.229-r425-tab2'),("VERSION='R424'","VER
  assert s.count(a)==1,(a,s.count(a));s=s.replace(a,b,1)
 anchor='function positionHeaderDueButton(){'
 assert s.count(anchor)==1
-s=s.replace(anchor,anchor+"return;/* R425: header bell moved to due-date card. */",1)
+s=s.replace(anchor,anchor+"if(document.getElementById('r425Header'))return;",1)
 expected={'header.css':'a5060afdae95d8af6e594e2ca322198409f0515be40b8ae14f3bf809d9a58c62','header.js':'d4b941095019073151840c9d1adf4e5037929f9ae19db8b4d0a2bcc2208aded2'}
 for name,sha in expected.items():assert hashlib.sha256((d/name).read_bytes()).hexdigest()==sha,name
 s+='\n<style id="pos7-r425-header-style">\n'+(d/'header.css').read_text()+'\n</style>\n<script id="pos7-r425-header-art">\n'+(d/'header.js').read_text()+'\n</script>\n'
