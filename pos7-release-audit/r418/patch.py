@@ -16,7 +16,7 @@ def edit(a,b):
 # The visual toolbar must not depend on dynamically constructed controls.
 edit(" // Only mount once the stable source controls actually exist.\n if(specs.filter(s=>!['expiry','stock'].includes(s[0])).some(s=>!sales.querySelector(s[2])))return;"," // Render immediately; resolve the old controls only when the action is requested.")
 edit("function source(s){return sales.querySelector(s[2]);}","function source(s){return sales.querySelector(s[2])||(['#pos440CustomerPriceButton','#pos192Toggle','#pos297BackSaleInvoice','#r369SaleInquiry'].includes(s[2])?document.querySelector(s[2]):null);}")
-edit("if(original&&!original.disabled)original.click();else toast('الأمر غير متاح حالياً');", """if(original&&!original.disabled){original.click();return;}
+edit("if(original&&!original.disabled)original.click();else toast('الأمر غير متاح حالياً');", """if(original){if(!original.disabled)original.click();else toast('الأمر غير متاح حالياً');return;}
      // Stable original functions provide a safe fallback if their visual controls are late.
      const direct={inquiry:()=>window.pos369Inquiry?.(),price:()=>window.pos440ToggleCustomerPrice?.(),print:()=>window.pos414OpenReprint?.(),home:()=>window.openPage?.('home'),audit:()=>{window.pos383RenderDaily?.();window.openPage?.('dailyInventoryCount')},add:()=>window.pos171AddSaleProduct?.()};
      if(direct[s[0]])direct[s[0]]();else toast('الأمر غير متاح حالياً؛ أعد فتح فاتورة البيع');""")
