@@ -1,0 +1,6 @@
+#r407Commands button[data-r420-state] .r407-circle{position:relative!important;overflow:visible!important}
+#r407Commands button[data-r420-state] .r407-circle:after{position:absolute;inset:auto 1px 1px auto;z-index:3;min-width:28px;height:28px;display:grid;place-items:center;border:2px solid white;border-radius:50%;font:bold 20px/1 Arial;color:white;box-shadow:0 1px 5px #0005;pointer-events:none}
+#r407Commands button[data-r420-state="yes"] .r407-circle:after{content:"✓";background:#15803d}
+#r407Commands button[data-r420-state="no"] .r407-circle:after{content:"×";background:#b91c1c}
+#r407Commands button[data-r420-state="USD"] .r407-circle:after{content:"$";background:#1755a0}
+#r407Commands button[data-r420-state="LBP"] .r407-circle:after{content:"ل.ل";font-size:14px;background:#1755a0}
