@@ -1,0 +1,10 @@
+/* R426: white outer surfaces; retain semantic colors and existing card styles. */
+html,body,.app{background:#fff!important}
+:root{--app-canvas:#fff}
+main,.page.active,.home-page,.customer-menu-page,#pos315CustomerQueries,#pos406SupplierQueries{background:#fff!important}
+/* Match the tablet viewport without negative margins or horizontal overflow. */
+html,body{width:100%!important;max-width:100%!important;margin:0!important;padding:0!important}
+body>.app{width:100%!important;max-width:100%!important;margin:0!important;padding:0!important}
+header#r425Header.homeTop.top.r425-header{width:100%!important;max-width:100%!important;margin:0!important;background:#fff!important;border:0!important;height:clamp(90px,15vw,180px)!important;box-shadow:none!important}
+#r425HeaderArtwork{width:100%!important;height:100%!important;object-fit:fill!important}
+@media(max-width:520px){header#r425Header.homeTop.top.r425-header{height:clamp(74px,32vw,142px)!important}}
