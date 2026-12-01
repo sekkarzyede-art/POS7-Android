@@ -1,0 +1,21 @@
+const fs=require('fs'),path=require('path'),assert=require('assert'),{chromium}=require('playwright');
+(async()=>{
+ const html=process.argv[2],root=path.dirname(html),raw=fs.readFileSync(html,'utf8'),map={};
+ for(const dir of ['r413-icons','r425-art'])for(const name of fs.readdirSync(path.join(root,dir)))if(name.endsWith('.webp'))map[dir+'/'+name]='data:image/webp;base64,'+fs.readFileSync(path.join(root,dir,name)).toString('base64');
+ const startup='<script>for(const k of ["localStorage","sessionStorage"]){const m=new Map();Object.defineProperty(window,k,{value:{getItem:k=>m.get(String(k))??null,setItem:(k,v)=>m.set(String(k),String(v)),removeItem:k=>m.delete(String(k)),clear:()=>m.clear(),key:i=>[...m.keys()][i]??null,get length(){return m.size}}})};const artMap='+JSON.stringify(map)+';const artSrc=Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,"src");Object.defineProperty(HTMLImageElement.prototype,"src",{get:artSrc.get,set:function(v){artSrc.set.call(this,artMap[v]||v)}})</script>';
+ const b=await chromium.launch(),p=await b.newPage({viewport:{width:1280,height:800}});
+ await p.route('**/*',r=>r.abort());await p.setContent(raw.replace('<head>','<head>'+startup),{waitUntil:'load',timeout:30000});await p.evaluate(()=>{v250Login();openPage('home')});
+ await p.locator('#pos7StartupSplash').waitFor({state:'hidden',timeout:15000});
+ assert.equal(await p.locator('#pos7HeaderVersion').innerText(),'R427');assert.equal(await p.locator('#r407Commands button[data-command]').count(),86);
+ await p.evaluate(()=>{state.customers['عميل اختبار']=0;state.suppliers['مورد اختبار']=0;openCustomerDetails('عميل اختبار');window.testPrints=[];window.Pos7Android={printHtml:(h,t)=>testPrints.push({h,t})}});
+ const before=await p.evaluate(()=>JSON.stringify(state)),d=p.locator('#r427Preview'),body=p.frameLocator('#r427Preview iframe').locator('body'),active=()=>p.locator('.page.active').getAttribute('id');
+ await p.evaluate(()=>printCustomerStatement());await d.waitFor();assert((await body.innerText()).includes('عميل اختبار'));
+ await d.getByRole('button',{name:'طباعة / حفظ PDF'}).click();assert.equal(await p.evaluate(()=>testPrints.length),1);assert(await p.evaluate(()=>testPrints[0].h.includes('عميل اختبار')&&!testPrints[0].h.includes('<script')));
+ await p.waitForTimeout(500);assert(await d.isVisible());await d.getByRole('button',{name:'إغلاق ×'}).click();assert.equal(await active(),'customerDetails');assert.equal(await p.evaluate(()=>JSON.stringify(state)),before);
+ await p.locator('#pos741ReportBack').click();assert.equal(await active(),'home');assert.equal(await p.locator('#home').getAttribute('data-r415-view'),'commands');
+ await p.evaluate(()=>{openSupplierDetails('مورد اختبار');printSupplierStatement()});await d.waitFor();assert((await body.innerText()).includes('مورد اختبار'));await d.getByRole('button',{name:'عودة إلى الرئيسية'}).click();assert.equal(await active(),'home');
+ await p.evaluate(()=>{openPage('queries');pos712Run('sale-all')});await p.locator('#pos741ReportPrint').click();await d.waitFor();await p.waitForTimeout(500);assert(await d.isVisible());await d.getByRole('button',{name:'إغلاق ×'}).click();assert.equal(await active(),'queries');await p.locator('#pos741ReportBack').click();assert.equal(await active(),'home');
+ await p.evaluate(()=>{openPage('pos315CustomerQueries');pos315Report('debts')});await p.locator('#pos741ReportPrint').click();await d.waitFor();assert((await body.innerText()).includes('ذمم العملاء'));await d.getByRole('button',{name:'عودة إلى الرئيسية'}).click();assert.equal(await active(),'home');
+ await p.evaluate(()=>pos427ShowPrintPreview('<html><head><title>تقرير تجريبي</title></head><body><table><tr><td>123.45</td></tr></table><script>window.parent.bad=true</script></body></html>'));await d.waitFor();assert.equal(await p.frameLocator('#r427Preview iframe').locator('td').innerText(),'123.45');assert(!(await p.evaluate(()=>window.bad===true)));await p.keyboard.press('Escape');await d.waitFor({state:'detached'});assert.equal(p.context().pages().length,1);
+ await b.close();console.log('PASS R427: customer, supplier, report dock, debt, native print mock, close, home, escape, unchanged state.');
+})().catch(e=>{console.error(e);process.exit(1)});

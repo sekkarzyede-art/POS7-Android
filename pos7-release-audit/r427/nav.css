@@ -1,0 +1,8 @@
+#r427Preview{position:fixed!important;inset:0!important;margin:auto!important;width:min(98vw,1100px)!important;height:94dvh!important;max-width:98vw!important;max-height:94dvh!important;padding:0!important;border:1px solid #bdd3ed!important;border-radius:12px!important;background:white!important;box-sizing:border-box!important;overflow:hidden!important}
+#r427Preview[open]{display:flex!important;flex-direction:column!important}
+#r427Preview::backdrop{background:#10284499}
+#r427Preview .r427-preview-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px;background:white;border-bottom:1px solid #cfdef0;flex:none}
+#r427Preview .r427-preview-bar strong{flex:1 1 100%;color:#123b70;overflow-wrap:anywhere}
+#r427Preview .r427-preview-bar button{flex:1 1 auto;min-height:44px;font-weight:bold;font-size:14px;white-space:normal}
+#r427Preview iframe{border:0;display:block;width:100%;flex:1 1 0;min-height:0;background:white}
+#queries .pos486-report-back{display:none!important}
