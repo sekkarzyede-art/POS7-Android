@@ -632,6 +632,37 @@ jobs:
           assert h.count('485.7.229-r427-permissions-lab-zero1')==1
           p.write_text(h.replace('485.7.229-r427-permissions-lab-zero1','485.7.229-r427-permissions-lab-quick1'))
           PY
+      - name: Apply verified Tap1 pointer guard and stable financial preview
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          app=Path('r305-android/tab2/POS7_Tablet/app')
+          p=app/'src/main/assets/index.html'
+          h=p.read_text()
+          assert hashlib.sha256(h.encode()).hexdigest()=='598177f0ab9c19cb54ca799e10981d253d9078357d895cf84ba073172cc78375'
+          def once(a,b):
+              global h
+              assert h.count(a)==1,(a[:100],h.count(a))
+              h=h.replace(a,b,1)
+          a=h.index(' let gesture=null,pressed=null,selected=null,lastButton=null,lastAt=-Infinity;',h.index('id="pos7-r413-command-interaction"'))
+          b=h.index('\n}\nif(document.readyState',a)
+          guard=" let gesture=null,pressed=null,selected=null,lastButton=null,lastAt=-Infinity;\n const target=e=>e.target?.closest?.('button[data-command]');\n const inside=b=>b&&card.contains(b);\n const clear=()=>{if(pressed){pressed.classList.remove('r413-pressed');pressed=null;}};\n const cancel=()=>{if(gesture)gesture.cancelled=true;clear();};\n const moved=e=>Math.hypot(e.clientX-gesture.x,e.clientY-gesture.y)>12;\n document.addEventListener('pointerdown',e=>{\n   if(e.isPrimary===false){cancel();return;}\n   clear();gesture=null;\n   const b=target(e);if(!inside(b)||e.button!==0||b.disabled)return;\n   gesture={button:b,id:e.pointerId,x:e.clientX,y:e.clientY,ended:false,cancelled:false};\n   pressed=b;b.classList.add('r413-pressed');\n },{capture:true,passive:true});\n document.addEventListener('pointermove',e=>{\n   if(gesture&&gesture.id===e.pointerId&&!gesture.ended&&!gesture.cancelled&&moved(e))cancel();\n },{capture:true,passive:true});\n document.addEventListener('pointerup',e=>{\n   if(!gesture||gesture.id!==e.pointerId)return;\n   const hit=document.elementFromPoint(e.clientX,e.clientY)?.closest?.('button[data-command]');\n   if(moved(e)||hit!==gesture.button||!inside(gesture.button)||gesture.button.disabled)cancel();\n   gesture.ended=true;clear();\n },{capture:true,passive:true});\n document.addEventListener('pointercancel',e=>{if(gesture?.id===e.pointerId)cancel();},{capture:true,passive:true});\n document.addEventListener('scroll',()=>{if(gesture&&!gesture.ended)cancel();},{capture:true,passive:true});\n card.addEventListener('contextmenu',cancel,{passive:true});\n window.addEventListener('blur',()=>{cancel();gesture=null});\n document.addEventListener('visibilitychange',()=>{if(document.hidden){cancel();gesture=null}});\n // Use a single native click; a real pointer must have completed on the same tile.\n card.addEventListener('click',e=>{\n   const b=target(e);if(!inside(b))return;\n   const now=performance.now(),pointer=e.detail>0||!!e.pointerType,g=gesture;\n   gesture=null;clear();\n   const invalid=pointer&&(!g||g.button!==b||!g.ended||g.cancelled||(e.pointerId>0&&e.pointerId!==g.id));\n   const duplicate=pointer&&lastButton===b&&now-lastAt<(b.dataset.r422Profit?100:450);\n   if(b.disabled||invalid||duplicate){e.preventDefault();e.stopImmediatePropagation();return;}\n   lastButton=b;lastAt=now;\n   if(selected&&selected!==b)selected.classList.remove('r413-selected');\n   selected=b;b.classList.add('r413-selected');\n },true);"
+          h=h[:a]+guard+h[b:]
+          assert h.count("label.textContent='اضغط للتفاصيل';")==2
+          h=h.replace("label.textContent='اضغط للتفاصيل';",'')
+          once("#r407Commands button[data-r422-preview] .r422-profit-overlay{display:flex}","#r407Commands button[data-r422-preview] .r422-profit-overlay{display:flex;flex-direction:column;gap:4px}\n#r407Commands button[data-r422-preview] .r422-profit-overlay::after{content:'اضغط للتفاصيل';font-size:clamp(9px,1.2vw,14px);line-height:1.2;direction:rtl;color:#153b66}")
+          once("const second=armed?.b===b&&performance.now()<deadline;clear();try{const data=calculate(kind);","const second=armed?.b===b&&performance.now()<deadline;const snapshot=second?armed.data:null;clear();try{const data=snapshot||calculate(kind);")
+          once("armed={b,label,name,overlay};deadline=performance.now()+2000;timer=setTimeout(clear,2000);}catch(e)","armed={b,label,name,overlay,data};deadline=performance.now()+2000;timer=setTimeout(clear,2000);}catch(e)")
+          assert h.count('485.7.229-r427-permissions-lab-quick1')==3
+          h=h.replace('485.7.229-r427-permissions-lab-quick1','485.7.229-r427-permissions-lab-tap1')
+          assert hashlib.sha256(h.encode()).hexdigest()=='5f08bad03c99ad538c28f7e54ec3c7deccbf7f12c0b2e89273e3ad830cb3ba3c'
+          p.write_bytes(h.encode())
+          g=app/'build.gradle'
+          raw=g.read_text()
+          assert raw.count('485.7.229-r427-permissions-lab-quick1')==1
+          g.write_text(raw.replace('485.7.229-r427-permissions-lab-quick1','485.7.229-r427-permissions-lab-tap1'))
+          PY
       - name: Set upgrade versionCode
         env:
           INSTALLED_CODE: ${{ inputs.installed_version_code }}
@@ -690,7 +721,7 @@ jobs:
           "$sdk/apksigner" verify --verbose "$apk"
           actual=$("$sdk/apksigner" verify --print-certs "$apk" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print $2}' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')
           test "$actual" = "$POS7_SIGNING_CERT_SHA256"
-          "$sdk/aapt" dump badging "$apk" | grep -F "package: name='com.sokkarzeyedeh.pos7.permissionslab427' versionCode='$POS7_VERSION_CODE' versionName='485.7.229-r427-permissions-lab-quick1'"
+          "$sdk/aapt" dump badging "$apk" | grep -F "package: name='com.sokkarzeyedeh.pos7.permissionslab427' versionCode='$POS7_VERSION_CODE' versionName='485.7.229-r427-permissions-lab-tap1'"
           "$sdk/aapt" dump permissions "$apk" > /tmp/lab-permissions.txt
           if grep -F 'android.permission.INTERNET' /tmp/lab-permissions.txt; then echo 'Unsafe internet permission'; exit 1; fi
           python3 - <<'PY'
@@ -699,9 +730,9 @@ jobs:
           apk=Path('r305-android/tab2/POS7_Tablet/app/build/outputs/apk/release/app-release.apk')
           with zipfile.ZipFile(apk) as z:
               h=z.read('assets/index.html')
-              assert hashlib.sha256(h).hexdigest()=='598177f0ab9c19cb54ca799e10981d253d9078357d895cf84ba073172cc78375'
+              assert hashlib.sha256(h).hexdigest()=='5f08bad03c99ad538c28f7e54ec3c7deccbf7f12c0b2e89273e3ad830cb3ba3c'
               assert b'function batchCommit(ctx)' in h and b'r427StockMinimum' in h and b'r427StockZero' in h
-              assert b"badge.textContent='485.7.229-r427-permissions-lab-quick1'" in h
+              assert b"badge.textContent='485.7.229-r427-permissions-lab-tap1'" in h
               for n in ('restore_transfer.js','local_restore_r323.js','same_device_r324.js','r331_storage_settings.js','r333_storage_dashboard.js'):
                   assert 'assets/'+n in z.namelist(),n
               assert any(n.startswith('assets/r425-art/') for n in z.namelist())
@@ -709,14 +740,14 @@ jobs:
               for name in ('quickSales','quickPurchases','quickCashDay','quickCustomerDebt','quickSupplierDebt','quickCashTotal','quickExpenses','stockZero'):
                   assert 'assets/r427-quick/'+name+'.webp' in z.namelist(),name
               Path('output').mkdir(exist_ok=True)
-              Path('output/POS7_R427_Permissions_Quick1.html').write_bytes(h)
+              Path('output/POS7_R427_Permissions_Tap1.html').write_bytes(h)
           PY
-          cp "$apk" output/POS7_R427_Permissions_Quick1.apk
+          cp "$apk" output/POS7_R427_Permissions_Tap1.apk
           sha256sum output/*.apk output/*.html > output/SHA256SUMS.txt
           printf 'Offline test only; separate application; restore a test copy locally, no cloud sync.\n' > output/README.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: POS7-R427-Permissions-Quick1
+          name: POS7-R427-Permissions-Tap1
           path: output/
           if-no-files-found: error
       - name: Delete temporary signing material
