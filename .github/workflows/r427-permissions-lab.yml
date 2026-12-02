@@ -962,6 +962,31 @@ jobs:
           assert raw.count('485.7.229-r427-permissions-lab-staff3')==1
           g.write_text(raw.replace('485.7.229-r427-permissions-lab-staff3','485.7.229-r427-permissions-lab-unified1'))
           PY
+      - name: Apply Unified2 original return and purchase permission routes
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import base64,zlib,hashlib
+          from pathlib import Path
+          p=zlib.decompress(base64.b64decode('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'))
+          assert hashlib.sha256(p).hexdigest()=='d30ae2e3541107882cbefc87994993aad4499c8d82caa3a40d4c820ed1aabca1'
+          Path('/tmp/r427-unified2.py').write_bytes(p)
+          PY
+          app=r305-android/tab2/POS7_Tablet/app
+          python3 /tmp/r427-unified2.py "$app/src/main/assets/index.html"
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,subprocess
+          app=Path('r305-android/tab2/POS7_Tablet/app')
+          h=(app/'src/main/assets/index.html').read_text()
+          assert hashlib.sha256(h.encode()).hexdigest()=='6c8101dbb2e56ac1ea8e21e8f63b4f8f5d912650d8d833d8f2c7e17c9c86cacf'
+          for n in ('pos7-r365-return-cards','pos7-r365-returns-engine','pos7-r368-return-receipts','pos7-r407-commands','pos7-r420-stage6a','r427-staff-layout','r427-unified-invoices','r427-return-access','pos7-v250-single-auth'):
+              subprocess.run(['node','--check'],input=h.split('<script id="'+n+'">',1)[1].split('</script>',1)[0],text=True,check=True)
+          g=app/'build.gradle'
+          raw=g.read_text()
+          assert raw.count('485.7.229-r427-permissions-lab-unified1')==1
+          g.write_text(raw.replace('485.7.229-r427-permissions-lab-unified1','485.7.229-r427-permissions-lab-unified2'))
+          PY
       - name: Set upgrade versionCode
         env:
           INSTALLED_CODE: ${{ inputs.installed_version_code }}
@@ -1020,7 +1045,7 @@ jobs:
           "$sdk/apksigner" verify --verbose "$apk"
           actual=$("$sdk/apksigner" verify --print-certs "$apk" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print $2}' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')
           test "$actual" = "$POS7_SIGNING_CERT_SHA256"
-          "$sdk/aapt" dump badging "$apk" | grep -F "package: name='com.sokkarzeyedeh.pos7.permissionslab427' versionCode='$POS7_VERSION_CODE' versionName='485.7.229-r427-permissions-lab-unified1'"
+          "$sdk/aapt" dump badging "$apk" | grep -F "package: name='com.sokkarzeyedeh.pos7.permissionslab427' versionCode='$POS7_VERSION_CODE' versionName='485.7.229-r427-permissions-lab-unified2'"
           "$sdk/aapt" dump badging "$apk" > /tmp/bt1-badging.txt
           grep -Fx "application-label:'سكر زيادة'" /tmp/bt1-badging.txt
           if grep -E '^(application-label|launchable-activity:).*تجربة' /tmp/bt1-badging.txt; then echo 'Unexpected trial launcher label'; exit 1; fi
@@ -1032,9 +1057,9 @@ jobs:
           apk=Path('r305-android/tab2/POS7_Tablet/app/build/outputs/apk/release/app-release.apk')
           with zipfile.ZipFile(apk) as z:
               h=z.read('assets/index.html')
-              assert hashlib.sha256(h).hexdigest()=='3ca22920b86aecde695abd060985d1cef2090463d1f649dc820e01b8860f08b9'
+              assert hashlib.sha256(h).hexdigest()=='6c8101dbb2e56ac1ea8e21e8f63b4f8f5d912650d8d833d8f2c7e17c9c86cacf'
               assert b'function batchCommit(ctx)' in h and b'r427StockMinimum' in h and b'r427StockZero' in h
-              assert b"badge.textContent='485.7.229-r427-permissions-lab-unified1'" in h
+              assert b"badge.textContent='485.7.229-r427-permissions-lab-unified2'" in h
               for n in ('restore_transfer.js','local_restore_r323.js','same_device_r324.js','r331_storage_settings.js','r333_storage_dashboard.js'):
                   assert 'assets/'+n in z.namelist(),n
               assert any(n.startswith('assets/r425-art/') for n in z.namelist())
@@ -1048,15 +1073,16 @@ jobs:
               assert b'r427-staff-layout' in h and b'r427StaffLayout' in h and b'data-staff-group' in h
               assert b'r427-shortcut-policy' in h and b'r427PrintStaffReceipt' in h and b'r427PrintStaffVoucher' in h and b'r427-staff-preview-style' in h
               assert b'r427-unified-invoices' in h and b'pos173DraftAccess' in h and b'r427StaffInvoice' not in h and b'r427InvoiceEntry' not in h
+              assert b'r427-return-access' in h and b'purchase:[200]' in h and b'r427StaffInvoice' not in h
               Path('output').mkdir(exist_ok=True)
-              Path('output/POS7_R427_Unified1_Store.html').write_bytes(h)
+              Path('output/POS7_R427_Unified2_Store.html').write_bytes(h)
           PY
-          cp "$apk" output/POS7_R427_Unified1_Store.apk
+          cp "$apk" output/POS7_R427_Unified2_Store.apk
           sha256sum output/*.apk output/*.html > output/SHA256SUMS.txt
           printf 'Offline test only; separate application; restore a test copy locally, no cloud sync.\n' > output/README.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: POS7-R427-Unified1-Store
+          name: POS7-R427-Unified2-Store
           path: output/
           if-no-files-found: error
       - name: Delete temporary signing material
