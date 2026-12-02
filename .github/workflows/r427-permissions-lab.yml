@@ -781,6 +781,25 @@ jobs:
           PY
           javac -d /tmp/pos7-bt1-classes r305-android/tab2/POS7_Tablet/app/src/main/java/com/sokkarzeyedeh/pos7/Pos7RasterTransport.java /tmp/RasterTransportTest.java
           java -cp /tmp/pos7-bt1-classes com.sokkarzeyedeh.pos7.RasterTransportTest
+      - name: Apply Fill1 flexible rows and relocate performance diagnostics
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,subprocess
+          app=Path('r305-android/tab2/POS7_Tablet/app')
+          p=app/'src/main/assets/index.html'
+          h=p.read_text()
+          assert hashlib.sha256(h.encode()).hexdigest()=='28f03f4520ab6767675c58d0fe189aa6c0099cdc1dd6d875e866cac7e99b1d97'
+          assert h.count('485.7.229-r427-permissions-lab-bt1')==3
+          h=h.replace('485.7.229-r427-permissions-lab-bt1','485.7.229-r427-permissions-lab-fill1')+'\n'+"<style id=\"r427-fill-style\">\n/* Flexible rows, retain original DOM, art and pointer handlers. */\n#r407Commands[data-r427-grouped=\"1\"]>.r427-group{display:flex!important;flex-wrap:wrap!important;align-content:flex-start;--r427-gap:8px}\n#r407Commands[data-r427-grouped=\"1\"]>.r427-group[hidden]{display:none!important}\n#r407Commands[data-r427-grouped=\"1\"]>.r427-group>.r427-group-title{flex:0 0 100%;box-sizing:border-box}\n#r407Commands[data-r427-grouped=\"1\"]>.r427-group>button[data-command]{width:auto!important;flex:1 1 calc((100% - 4 * var(--r427-gap))/5)!important;min-width:0!important;max-width:none!important}\n#r407Commands[data-r427-grouped=\"1\"]>.r427-group:has(>button[data-command]:last-child:nth-child(5n+2):nth-child(n+7))>button[data-command]:nth-last-child(-n+6){flex-basis:calc((100% - 5 * var(--r427-gap))/6)!important}\n@media(max-width:520px){#r407Commands[data-r427-grouped=\"1\"]>.r427-group{--r427-gap:4px}}\n#r427Diagnostics[hidden],body>#pos315BootButton,body>#pos185SaveProbe,body>#pos315BootPanel{display:none!important}\n#r427Diagnostics #pos315BootButton,#r427Diagnostics #pos185SaveProbe{position:static!important;inset:auto!important;z-index:auto!important;width:100%!important;margin:0!important;box-sizing:border-box}\n#r427Diagnostics #pos185SaveProbe #pos185SaveProbeToggle{width:100%!important;height:auto!important;min-height:44px!important;font-size:15px!important;line-height:1.4!important;padding:10px!important;transition:none!important}\n#r427Diagnostics #pos185SaveProbe #pos185SaveProbeToggle::after{content:none!important;display:none!important}\n#r427Diagnostics #pos185SaveProbePanel{position:static!important;inset:auto!important;width:100%!important;max-height:none!important;margin:8px 0;box-shadow:none!important}\n#r427Diagnostics #pos315BootButton{min-height:44px;box-shadow:none!important}\n</style>\n<script id=\"r427-diagnostics-settings\">\n(function(root){'use strict';\nconst $=id=>document.getElementById(id),admin=()=>root.v250CurrentActor?.()?.userId==='USR-SUPER-1';\nfunction mount(){const settings=$('saleSettingsPage');if(!settings)return;let box=$('r427Diagnostics');if(!box){box=document.createElement('section');box.id='r427Diagnostics';box.className='panel';box.hidden=true;box.dir='rtl';const title=document.createElement('h3');title.textContent='قياس وتحليل الأداء';box.append(title);settings.querySelector('h2')?.after(box);if(!box.isConnected)settings.prepend(box);box.addEventListener('click',e=>{if(!admin()){e.preventDefault();e.stopImmediatePropagation();box.hidden=true;}},true);}for(const id of ['pos315BootButton','pos315BootPanel','pos185SaveProbe','r380Perf']){const item=$(id);if(item&&item.parentElement!==box)box.append(item);}box.hidden=!admin();if(box.hidden||!settings.classList.contains('active')){const boot=$('pos315BootPanel'),save=$('pos185SaveProbePanel');if(boot)boot.style.display='none';if(save)save.dataset.open='no';}}\nfunction start(){mount();const settings=$('saleSettingsPage');if(settings)new MutationObserver(mount).observe(settings,{attributes:true,attributeFilter:['class']});}\nif(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();\nroot.addEventListener('pageshow',mount);root.addEventListener('focus',mount);document.addEventListener('visibilitychange',()=>{if(!document.hidden)mount()});\n})(window);\n</script>\n"
+          assert hashlib.sha256(h.encode()).hexdigest()=='fe9ff12e122944fd9b897db60cd8d2db5df8ae5770e945a64a4322c86c5bd9fe'
+          subprocess.run(['node','--check'],input=h.split('<script id="r427-diagnostics-settings">',1)[1].split('</script>',1)[0],text=True,check=True)
+          p.write_bytes(h.encode())
+          g=app/'build.gradle'
+          raw=g.read_text()
+          assert raw.count('485.7.229-r427-permissions-lab-bt1')==1
+          g.write_text(raw.replace('485.7.229-r427-permissions-lab-bt1','485.7.229-r427-permissions-lab-fill1'))
+          PY
       - name: Set upgrade versionCode
         env:
           INSTALLED_CODE: ${{ inputs.installed_version_code }}
@@ -839,7 +858,7 @@ jobs:
           "$sdk/apksigner" verify --verbose "$apk"
           actual=$("$sdk/apksigner" verify --print-certs "$apk" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print $2}' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')
           test "$actual" = "$POS7_SIGNING_CERT_SHA256"
-          "$sdk/aapt" dump badging "$apk" | grep -F "package: name='com.sokkarzeyedeh.pos7.permissionslab427' versionCode='$POS7_VERSION_CODE' versionName='485.7.229-r427-permissions-lab-bt1'"
+          "$sdk/aapt" dump badging "$apk" | grep -F "package: name='com.sokkarzeyedeh.pos7.permissionslab427' versionCode='$POS7_VERSION_CODE' versionName='485.7.229-r427-permissions-lab-fill1'"
           "$sdk/aapt" dump badging "$apk" > /tmp/bt1-badging.txt
           grep -Fx "application-label:'سكر زيادة'" /tmp/bt1-badging.txt
           if grep -E '^(application-label|launchable-activity:).*تجربة' /tmp/bt1-badging.txt; then echo 'Unexpected trial launcher label'; exit 1; fi
@@ -851,9 +870,9 @@ jobs:
           apk=Path('r305-android/tab2/POS7_Tablet/app/build/outputs/apk/release/app-release.apk')
           with zipfile.ZipFile(apk) as z:
               h=z.read('assets/index.html')
-              assert hashlib.sha256(h).hexdigest()=='28f03f4520ab6767675c58d0fe189aa6c0099cdc1dd6d875e866cac7e99b1d97'
+              assert hashlib.sha256(h).hexdigest()=='fe9ff12e122944fd9b897db60cd8d2db5df8ae5770e945a64a4322c86c5bd9fe'
               assert b'function batchCommit(ctx)' in h and b'r427StockMinimum' in h and b'r427StockZero' in h
-              assert b"badge.textContent='485.7.229-r427-permissions-lab-bt1'" in h
+              assert b"badge.textContent='485.7.229-r427-permissions-lab-fill1'" in h
               for n in ('restore_transfer.js','local_restore_r323.js','same_device_r324.js','r331_storage_settings.js','r333_storage_dashboard.js'):
                   assert 'assets/'+n in z.namelist(),n
               assert any(n.startswith('assets/r425-art/') for n in z.namelist())
@@ -863,14 +882,14 @@ jobs:
               assert len([n for n in z.namelist() if n.startswith('assets/r427-print/') and n.endswith('.webp')])==12
               assert b'r427EditLastById' in h and b'r427-print-script' in h
               Path('output').mkdir(exist_ok=True)
-              Path('output/POS7_R427_BT1_Store.html').write_bytes(h)
+              Path('output/POS7_R427_Fill1_Store.html').write_bytes(h)
           PY
-          cp "$apk" output/POS7_R427_BT1_Store.apk
+          cp "$apk" output/POS7_R427_Fill1_Store.apk
           sha256sum output/*.apk output/*.html > output/SHA256SUMS.txt
           printf 'Offline test only; separate application; restore a test copy locally, no cloud sync.\n' > output/README.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: POS7-R427-BT1-Store
+          name: POS7-R427-Fill1-Store
           path: output/
           if-no-files-found: error
       - name: Delete temporary signing material
