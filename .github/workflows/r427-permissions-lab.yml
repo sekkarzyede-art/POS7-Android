@@ -740,6 +740,43 @@ jobs:
           assert raw.count('485.7.229-r427-permissions-lab-group2')==1
           p.write_text(raw.replace('485.7.229-r427-permissions-lab-group2','485.7.229-r427-permissions-lab-print1'))
           PY
+      - name: Apply BT1 cold-printer raster transport and verify exact byte stream
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          app=Path('r305-android/tab2/POS7_Tablet/app')
+          p=app/'src/main/assets/index.html'
+          h=p.read_text()
+          assert hashlib.sha256(h.encode()).hexdigest()=='918ddd866ced51de9c9953329c3645f793ae4d3c980cf272eeba54721a16a2fb'
+          def once(a,b):
+              global h
+              assert h.count(a)==1,(a[:80],h.count(a))
+              h=h.replace(a,b,1)
+          once('oldStrip=24,newStrip=480','oldStrip=24,newStrip=24')
+          once("String(jobName||'').startsWith('balance-report:')?Math.max(60000,25000+Math.ceil(all.length/256)*12):60000",'Math.max(60000,30000+Math.ceil(all.length/128)*45)')
+          assert h.count('485.7.229-r427-permissions-lab-print1')==3
+          h=h.replace('485.7.229-r427-permissions-lab-print1','485.7.229-r427-permissions-lab-bt1')
+          assert hashlib.sha256(h.encode()).hexdigest()=='28f03f4520ab6767675c58d0fe189aa6c0099cdc1dd6d875e866cac7e99b1d97'
+          p.write_bytes(h.encode())
+          native=app/'src/main/java/com/sokkarzeyedeh/pos7'
+          java=native/'MainActivity.java'
+          j=java.read_text()
+          old='if (jobName != null && jobName.startsWith("balance-report:")) {\n                    Pos7ReportTransport.send(socket.getOutputStream(), bytes, Thread::sleep);'
+          new='if (Pos7RasterTransport.isRasterJob(bytes) || (jobName != null && jobName.startsWith("balance-report:"))) {\n                    Pos7RasterTransport.send(socket.getOutputStream(), bytes, Thread::sleep);'
+          assert j.count(old)==1
+          java.write_text(j.replace(old,new,1))
+          src="package com.sokkarzeyedeh.pos7;\n\nimport java.io.IOException;\nimport java.io.OutputStream;\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** Validate the complete raster stream before sending; never replay a partially sent job. */\nfinal class Pos7RasterTransport {\n    interface Pause { void sleep(long ms) throws InterruptedException; }\n    private static final int CHUNK=128;\n    private static final class Frame {\n        final int start, end, kind;\n        Frame(int start,int end,int kind){this.start=start;this.end=end;this.kind=kind;}\n    }\n    private static int u(byte[] b,int i){return b[i]&255;}\n    private static boolean at(byte[] b,int p,int... v){\n        if(b==null||p<0||p>b.length-v.length)return false;\n        for(int i=0;i<v.length;i++)if(u(b,p+i)!=v[i])return false;\n        return true;\n    }\n    static boolean isRasterJob(byte[] b){\n        return at(b,0,27,64,29,118,48)||at(b,0,27,64,29,40,76);\n    }\n    private static int le(byte[] b,int p){return u(b,p)|(u(b,p+1)<<8);}\n    private static IOException malformed(){return new IOException(\"Invalid ESC/POS raster framing\");}\n    private static List<Frame> parse(byte[] b)throws IOException{\n        if(!isRasterJob(b))throw malformed();\n        List<Frame> frames=new ArrayList<>();\n        int p=0;boolean inCopy=false,hasImage=false;\n        while(p<b.length){\n            int end,kind;\n            if(!inCopy){\n                if(!at(b,p,27,64))throw malformed();\n                end=p+2;kind=0;inCopy=true;hasImage=false;\n            }else if(at(b,p,29,118,48,0)){\n                if(p>b.length-8)throw malformed();\n                int w=le(b,p+4),h=le(b,p+6);\n                long length=8L+(long)w*h;\n                if(w<1||w>72||h<1||h>24||length>b.length-p)throw malformed();\n                end=p+(int)length;kind=1;hasImage=true;\n            }else if(at(b,p,29,40,76)){\n                if(p>b.length-15)throw malformed();\n                int n=le(b,p+3),w=le(b,p+11),h=le(b,p+13);\n                long size=((w+7L)/8)*h;\n                if(!at(b,p+5,48,112,48,1,1,49)||w<1||w>576||h<1||h>24||n!=10+size||n+5L>b.length-p)throw malformed();\n                int dataEnd=p+5+n;\n                if(!at(b,dataEnd,29,40,76,2,0,48,50))throw malformed();\n                end=dataEnd+7;kind=2;hasImage=true;\n            }else if(at(b,p,27,100,3,29,86,0)&&hasImage){\n                end=p+6;kind=3;inCopy=false;\n            }else throw malformed();\n            frames.add(new Frame(p,end,kind));p=end;\n        }\n        if(inCopy)throw malformed();\n        return frames;\n    }\n    static void send(OutputStream out,byte[] bytes,Pause pause)throws IOException,InterruptedException{\n        List<Frame> frames=parse(bytes);\n        // Let an idle SPP printer wake before transmitting the standalone ESC @.\n        pause.sleep(1200);\n        for(Frame f:frames){\n            if(f.kind==0){out.write(bytes,f.start,2);out.flush();pause.sleep(450);continue;}\n            int dataEnd=f.kind==2?f.end-7:f.end;\n            for(int p=f.start;p<dataEnd;){\n                int n=Math.min(CHUNK,dataEnd-p);\n                out.write(bytes,p,n);out.flush();p+=n;\n                if(p<dataEnd)pause.sleep(18);\n            }\n            if(f.kind==2){pause.sleep(60);out.write(bytes,dataEnd,7);out.flush();}\n            // No raster frame shares the same write as the next command.\n            pause.sleep(f.kind==3?500:65);\n        }\n    }\n}\n\n// SEPARATE_TEST_FILE\npackage com.sokkarzeyedeh.pos7;\nimport java.io.*;\nimport java.util.*;\npublic class RasterTransportTest {\n static void check(boolean b){if(!b)throw new AssertionError();}\n static byte[] job(boolean modern,int width,int height,int copies)throws Exception{\n  ByteArrayOutputStream o=new ByteArrayOutputStream();Random r=new Random(17);\n  for(int c=0;c<copies;c++){\n   o.write(new byte[]{27,64});\n   for(int y=0;y<height;y+=24){int rows=Math.min(24,height-y),bw=(width+7)/8;byte[] d=new byte[bw*rows];r.nextBytes(d);\n    if(modern){int n=10+d.length;o.write(new byte[]{29,40,76,(byte)n,(byte)(n>>8),48,112,48,1,1,49,(byte)width,(byte)(width>>8),(byte)rows,0});o.write(d);o.write(new byte[]{29,40,76,2,0,48,50});}\n    else {o.write(new byte[]{29,118,48,0,(byte)bw,0,(byte)rows,0});o.write(d);}\n   }o.write(new byte[]{27,100,3,29,86,0});\n  }return o.toByteArray();\n }\n static class Sink extends OutputStream{ByteArrayOutputStream data=new ByteArrayOutputStream();List<String> e=new ArrayList<>();int failAt=-1,writes=0;public void write(int n){throw new AssertionError();}public void write(byte[] b,int off,int n)throws IOException{if(++writes==failAt)throw new IOException(\"partial\");check(n<=128);data.write(b,off,n);e.add(\"w\"+n);}public void flush(){e.add(\"f\");}}\n public static void main(String[] args)throws Exception{\n  int count=0;\n  for(boolean m:new boolean[]{false,true})for(int w:new int[]{384,576})for(int h:new int[]{1,24,25,1200})for(int c:new int[]{1,3}){\n   byte[] b=job(m,w,h,c);Sink s=new Sink();Pos7RasterTransport.send(s,b,n->s.e.add(\"p\"+n));check(Arrays.equals(b,s.data.toByteArray()));check(s.e.subList(0,4).equals(Arrays.asList(\"p1200\",\"w2\",\"f\",\"p450\")));count++;\n   Sink bad=new Sink();try{Pos7RasterTransport.send(bad,Arrays.copyOf(b,b.length-1),n->{});throw new AssertionError();}catch(IOException ex){check(bad.writes==0);}\n  }\n  Sink s=new Sink();s.failAt=3;try{Pos7RasterTransport.send(s,job(false,576,25,1),n->{});throw new AssertionError();}catch(IOException ex){check(s.writes==3);}\n  Sink interrupted=new Sink();try{Pos7RasterTransport.send(interrupted,job(false,384,24,1),n->{throw new InterruptedException();});throw new AssertionError();}catch(InterruptedException ex){check(interrupted.writes==0);}\n  System.out.println(\"PASS \"+count+\" exact raster streams, \"+count+\" truncated rejection cases, partial-write and interruption no retry\");\n }\n}"
+          transport,test=src.split('\n// SEPARATE_TEST_FILE\n')
+          (native/'Pos7RasterTransport.java').write_text(transport+'\n')
+          Path('/tmp/RasterTransportTest.java').write_text(test+'\n')
+          g=app/'build.gradle'
+          raw=g.read_text()
+          assert raw.count('485.7.229-r427-permissions-lab-print1')==1
+          g.write_text(raw.replace('485.7.229-r427-permissions-lab-print1','485.7.229-r427-permissions-lab-bt1'))
+          PY
+          javac -d /tmp/pos7-bt1-classes r305-android/tab2/POS7_Tablet/app/src/main/java/com/sokkarzeyedeh/pos7/Pos7RasterTransport.java /tmp/RasterTransportTest.java
+          java -cp /tmp/pos7-bt1-classes com.sokkarzeyedeh.pos7.RasterTransportTest
       - name: Set upgrade versionCode
         env:
           INSTALLED_CODE: ${{ inputs.installed_version_code }}
@@ -798,7 +835,7 @@ jobs:
           "$sdk/apksigner" verify --verbose "$apk"
           actual=$("$sdk/apksigner" verify --print-certs "$apk" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print $2}' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')
           test "$actual" = "$POS7_SIGNING_CERT_SHA256"
-          "$sdk/aapt" dump badging "$apk" | grep -F "package: name='com.sokkarzeyedeh.pos7.permissionslab427' versionCode='$POS7_VERSION_CODE' versionName='485.7.229-r427-permissions-lab-print1'"
+          "$sdk/aapt" dump badging "$apk" | grep -F "package: name='com.sokkarzeyedeh.pos7.permissionslab427' versionCode='$POS7_VERSION_CODE' versionName='485.7.229-r427-permissions-lab-bt1'"
           "$sdk/aapt" dump permissions "$apk" > /tmp/lab-permissions.txt
           if grep -F 'android.permission.INTERNET' /tmp/lab-permissions.txt; then echo 'Unsafe internet permission'; exit 1; fi
           python3 - <<'PY'
@@ -807,9 +844,9 @@ jobs:
           apk=Path('r305-android/tab2/POS7_Tablet/app/build/outputs/apk/release/app-release.apk')
           with zipfile.ZipFile(apk) as z:
               h=z.read('assets/index.html')
-              assert hashlib.sha256(h).hexdigest()=='918ddd866ced51de9c9953329c3645f793ae4d3c980cf272eeba54721a16a2fb'
+              assert hashlib.sha256(h).hexdigest()=='28f03f4520ab6767675c58d0fe189aa6c0099cdc1dd6d875e866cac7e99b1d97'
               assert b'function batchCommit(ctx)' in h and b'r427StockMinimum' in h and b'r427StockZero' in h
-              assert b"badge.textContent='485.7.229-r427-permissions-lab-print1'" in h
+              assert b"badge.textContent='485.7.229-r427-permissions-lab-bt1'" in h
               for n in ('restore_transfer.js','local_restore_r323.js','same_device_r324.js','r331_storage_settings.js','r333_storage_dashboard.js'):
                   assert 'assets/'+n in z.namelist(),n
               assert any(n.startswith('assets/r425-art/') for n in z.namelist())
@@ -819,14 +856,14 @@ jobs:
               assert len([n for n in z.namelist() if n.startswith('assets/r427-print/') and n.endswith('.webp')])==12
               assert b'r427EditLastById' in h and b'r427-print-script' in h
               Path('output').mkdir(exist_ok=True)
-              Path('output/POS7_R427_Permissions_Print1.html').write_bytes(h)
+              Path('output/POS7_R427_Permissions_BT1.html').write_bytes(h)
           PY
-          cp "$apk" output/POS7_R427_Permissions_Print1.apk
+          cp "$apk" output/POS7_R427_Permissions_BT1.apk
           sha256sum output/*.apk output/*.html > output/SHA256SUMS.txt
           printf 'Offline test only; separate application; restore a test copy locally, no cloud sync.\n' > output/README.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: POS7-R427-Permissions-Print1
+          name: POS7-R427-Permissions-BT1
           path: output/
           if-no-files-found: error
       - name: Delete temporary signing material
