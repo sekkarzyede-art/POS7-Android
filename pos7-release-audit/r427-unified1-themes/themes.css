@@ -35,3 +35,9 @@ html[data-r429-theme] #r407Commands .r427-group-title::after,html[data-r429-them
 html[data-r429-theme] #r420StaffActions button>.r407-circle{border-color:var(--r429-accent)!important}
 html[data-r429-theme] #r420StaffActions button>span:last-child{color:var(--r429-text)!important}
 }
+
+/* Match original tile proportions, independently of legacy command handlers. */
+#r407Commands #r429ThemeButton{display:flex!important;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;min-height:48px;padding:4px 2px 2px!important;margin:0;border:0!important;box-sizing:border-box;cursor:pointer;color:#112e53;box-shadow:none}
+#r407Commands #r429ThemeButton>.r407-circle{display:block!important;flex:none;width:min(100%,176px)!important;height:auto!important;aspect-ratio:4/3;border:0!important;border-radius:0!important;padding:0!important;pointer-events:none}
+#r407Commands #r429ThemeButton>.r407-circle>svg{display:block;width:100%;height:100%;pointer-events:none}
+#r407Commands #r429ThemeButton>span:last-child{display:block;line-height:1.25;font-weight:850;font-size:clamp(12px,1.4vw,18px);text-align:center;pointer-events:none}
