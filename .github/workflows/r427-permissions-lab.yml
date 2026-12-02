@@ -800,6 +800,37 @@ jobs:
           assert raw.count('485.7.229-r427-permissions-lab-bt1')==1
           g.write_text(raw.replace('485.7.229-r427-permissions-lab-bt1','485.7.229-r427-permissions-lab-fill1'))
           PY
+      - name: Apply Perf1 reduce unnecessary regrouping and unrelated detail checks
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,subprocess
+          app=Path('r305-android/tab2/POS7_Tablet/app')
+          p=app/'src/main/assets/index.html'
+          h=p.read_text()
+          assert hashlib.sha256(h.encode()).hexdigest()=='fe9ff12e122944fd9b897db60cd8d2db5df8ae5770e945a64a4322c86c5bd9fe'
+          def once(a,b):
+              global h
+              assert h.count(a)==1,(a[:80],h.count(a));h=h.replace(a,b,1)
+          once("function mount(card){if(!card||!admin())return;const s=actor().sessionId;for(const [id,label,run] of defs){if(card.querySelector('button[data-command=\"'+id+'\"]'))continue;", "function mount(card){if(!card||!admin())return;const s=actor().sessionId,existing=new Set([...card.querySelectorAll('button[data-command]')].map(b=>b.dataset.command));for(const [id,label,run] of defs){if(existing.has(id))continue;")
+          once('let observed=null,homeObserver=null,cardObserver=null,home=null,queued=false,restoring=false;', 'let observed=null,homeObserver=null,cardObserver=null,home=null,queued=false,restoring=false,dirty=true;')
+          once('if(card!==observed){cardObserver?.disconnect();observed=card;', 'if(card!==observed){dirty=true;cardObserver?.disconnect();observed=card;')
+          once("t.classList?.contains('r427-group-title'))){schedule();break;", "t.classList?.contains('r427-group-title'))){dirty=true;schedule();break;")
+          once('function reconcile(){queued=false;if(document.hidden)return;watch();mount();}', "function reconcile(){queued=false;if(document.hidden)return;watch();if(!home?.classList.contains('active'))return;if(!dirty&&observed?.dataset.r427Grouped==='1')return;dirty=!mount();}")
+          once('function start(){watch();mount();}\nroot.r427Groups=Object.freeze({mount:()=>{watch();return mount();}});','function start(){watch();dirty=!mount();}\nroot.r427Groups=Object.freeze({mount:()=>{watch();const ok=mount();dirty=!ok;return ok;}});')
+          once("document.addEventListener('visibilitychange',()=>{if(!document.hidden)schedule();});\nroot.addEventListener('pageshow',schedule);root.addEventListener('focus',schedule);", "function resume(){dirty=true;schedule();}\ndocument.addEventListener('visibilitychange',()=>{if(!document.hidden)resume();});\nroot.addEventListener('pageshow',resume);root.addEventListener('focus',resume);")
+          once('const mo=new MutationObserver(()=>{const p=document.getElementById("customerDetails");if(p&&!p.classList.contains("hidden"))bindCustomer()});\nmo.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["class"]});', 'const mo=new MutationObserver(records=>{const p=document.getElementById("customerDetails");if(!p||!p.classList.contains("active"))return;if(records.some(r=>r.target===p||p.contains(r.target)||[...r.addedNodes].some(n=>n===p||(n.nodeType===1&&n.contains(p)))))bindCustomer()});\nmo.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["class"]});')
+          assert h.count('485.7.229-r427-permissions-lab-fill1')==3
+          h=h.replace('485.7.229-r427-permissions-lab-fill1','485.7.229-r427-permissions-lab-perf1')
+          assert hashlib.sha256(h.encode()).hexdigest()=='bcf9f9d9f2dcf15c307a57adb6d395ed395ec1d9e74c4f3337d8b3fb0d7ec79f'
+          for k in ('r427-group-script','r427-print-script','pos7-v313-fix-customer-details-statement-link'):
+              subprocess.run(['node','--check'],input=h.split('<script id="'+k+'">',1)[1].split('</script>',1)[0],text=True,check=True)
+          p.write_bytes(h.encode())
+          g=app/'build.gradle'
+          raw=g.read_text()
+          assert raw.count('485.7.229-r427-permissions-lab-fill1')==1
+          g.write_text(raw.replace('485.7.229-r427-permissions-lab-fill1','485.7.229-r427-permissions-lab-perf1'))
+          PY
       - name: Set upgrade versionCode
         env:
           INSTALLED_CODE: ${{ inputs.installed_version_code }}
@@ -858,7 +889,7 @@ jobs:
           "$sdk/apksigner" verify --verbose "$apk"
           actual=$("$sdk/apksigner" verify --print-certs "$apk" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print $2}' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')
           test "$actual" = "$POS7_SIGNING_CERT_SHA256"
-          "$sdk/aapt" dump badging "$apk" | grep -F "package: name='com.sokkarzeyedeh.pos7.permissionslab427' versionCode='$POS7_VERSION_CODE' versionName='485.7.229-r427-permissions-lab-fill1'"
+          "$sdk/aapt" dump badging "$apk" | grep -F "package: name='com.sokkarzeyedeh.pos7.permissionslab427' versionCode='$POS7_VERSION_CODE' versionName='485.7.229-r427-permissions-lab-perf1'"
           "$sdk/aapt" dump badging "$apk" > /tmp/bt1-badging.txt
           grep -Fx "application-label:'سكر زيادة'" /tmp/bt1-badging.txt
           if grep -E '^(application-label|launchable-activity:).*تجربة' /tmp/bt1-badging.txt; then echo 'Unexpected trial launcher label'; exit 1; fi
@@ -870,9 +901,9 @@ jobs:
           apk=Path('r305-android/tab2/POS7_Tablet/app/build/outputs/apk/release/app-release.apk')
           with zipfile.ZipFile(apk) as z:
               h=z.read('assets/index.html')
-              assert hashlib.sha256(h).hexdigest()=='fe9ff12e122944fd9b897db60cd8d2db5df8ae5770e945a64a4322c86c5bd9fe'
+              assert hashlib.sha256(h).hexdigest()=='bcf9f9d9f2dcf15c307a57adb6d395ed395ec1d9e74c4f3337d8b3fb0d7ec79f'
               assert b'function batchCommit(ctx)' in h and b'r427StockMinimum' in h and b'r427StockZero' in h
-              assert b"badge.textContent='485.7.229-r427-permissions-lab-fill1'" in h
+              assert b"badge.textContent='485.7.229-r427-permissions-lab-perf1'" in h
               for n in ('restore_transfer.js','local_restore_r323.js','same_device_r324.js','r331_storage_settings.js','r333_storage_dashboard.js'):
                   assert 'assets/'+n in z.namelist(),n
               assert any(n.startswith('assets/r425-art/') for n in z.namelist())
@@ -882,14 +913,14 @@ jobs:
               assert len([n for n in z.namelist() if n.startswith('assets/r427-print/') and n.endswith('.webp')])==12
               assert b'r427EditLastById' in h and b'r427-print-script' in h
               Path('output').mkdir(exist_ok=True)
-              Path('output/POS7_R427_Fill1_Store.html').write_bytes(h)
+              Path('output/POS7_R427_Perf1_Store.html').write_bytes(h)
           PY
-          cp "$apk" output/POS7_R427_Fill1_Store.apk
+          cp "$apk" output/POS7_R427_Perf1_Store.apk
           sha256sum output/*.apk output/*.html > output/SHA256SUMS.txt
           printf 'Offline test only; separate application; restore a test copy locally, no cloud sync.\n' > output/README.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: POS7-R427-Fill1-Store
+          name: POS7-R427-Perf1-Store
           path: output/
           if-no-files-found: error
       - name: Delete temporary signing material
