@@ -1,0 +1,37 @@
+/* R429: device-only visual preference; leave document, print and financial semantics unchanged. */
+:root[data-r429-theme="orange"]{--r429-bg:#191919;--r429-accent:#ff8500;--r429-ink:#fff;--r429-panel:#fff5e8;--r429-text:#342619;--r429-on:#111;--r429-line:#b56d23}
+:root[data-r429-theme="navy"]{--r429-bg:#fff;--r429-accent:#142d50;--r429-ink:#142d50;--r429-panel:#eaf0f8;--r429-text:#142d50;--r429-on:#fff;--r429-line:#b9c9de}
+:root[data-r429-theme="blue"]{--r429-bg:#fff;--r429-accent:#1685e9;--r429-ink:#142d50;--r429-panel:#eaf5ff;--r429-text:#142d50;--r429-on:#092b4b;--r429-line:#b6d8f3}
+:root[data-r429-theme="gold"]{--r429-bg:#171717;--r429-accent:#d4af37;--r429-ink:#fff;--r429-panel:#fff7dd;--r429-text:#342b16;--r429-on:#111;--r429-line:#a98929}
+:root[data-r429-theme="silver"]{--r429-bg:#181a1d;--r429-accent:#c3cbd5;--r429-ink:#fff;--r429-panel:#eef1f5;--r429-text:#27303b;--r429-on:#111;--r429-line:#8996a5}
+@media screen{
+html[data-r429-theme],html[data-r429-theme] body,html[data-r429-theme] .app,html[data-r429-theme] main,html[data-r429-theme] .page.active,html[data-r429-theme] .home-page,html[data-r429-theme] .customer-menu-page,html[data-r429-theme] #pos315CustomerQueries,html[data-r429-theme] #pos406SupplierQueries,html[data-r429-theme] #home[data-r415-view="commands"],html[data-r429-theme] #home[data-r415-view="commands"]>#r407Commands{background:var(--r429-bg)!important}
+html[data-r429-theme] #home[data-r415-view="commands"]>#r407Commands button>span:last-child{background:var(--r429-panel)!important;color:var(--r429-text)!important;border-color:var(--r429-line)!important}
+html[data-r429-theme] #r407Commands button>.r407-circle{border-color:var(--r429-accent)!important}
+html[data-r429-theme] #r407Commands button.r413-selected>span:last-child{box-shadow:inset 0 0 0 2px var(--r429-accent)!important}
+html[data-r429-theme] .top,html[data-r429-theme] .homeTop{background:var(--r429-accent)!important;color:var(--r429-on)!important}
+html[data-r429-theme] header#r425Header.homeTop.top.r425-header{background:var(--r429-bg)!important;border-bottom:3px solid var(--r429-accent)!important}
+html[data-r429-theme] .card,html[data-r429-theme] .stat,html[data-r429-theme] .panel,html[data-r429-theme] .home-tile,html[data-r429-theme] .sale-picker-pane,html[data-r429-theme] .sale-invoice-pane,html[data-r429-theme] .sale-row,html[data-r429-theme] .sale-bottom-summary,html[data-r429-theme] .customer-menu-row{background:var(--r429-panel)!important;border-color:var(--r429-line)!important}
+html[data-r429-theme] .bottom{background:var(--r429-panel)!important;border-top-color:var(--r429-accent)!important}
+html[data-r429-theme] .back,html[data-r429-theme] #r415Back,html[data-r429-theme] .nav.active{background:var(--r429-accent)!important;color:var(--r429-on)!important;border-color:var(--r429-accent)!important}
+html[data-r429-theme] .page.active>.topbar,html[data-r429-theme] .page.active>h2,html[data-r429-theme] .page.active>h3{color:var(--r429-ink)!important}
+html[data-r429-theme] .invoice-paper,html[data-r429-theme] .pos408-preview,html[data-r429-theme] #r427Preview,html[data-r429-theme] #r427Preview .r427-preview-bar{background:#fff!important;color:#111!important}
+}
+#r407Commands #r429ThemeButton{touch-action:pan-y pinch-zoom;user-select:none}
+#r407Commands #r429ThemeButton>.r407-circle{overflow:hidden;background:#fff!important}
+#r429ThemeButton svg{width:100%;height:100%;pointer-events:none}
+#r429ThemePreview{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:12000;display:flex;flex-direction:column;align-items:center;gap:7px;min-width:220px;padding:12px 18px;border-radius:14px;background:#fff;color:#172e4c;box-shadow:0 6px 30px #0005;border:1px solid #bbb;pointer-events:none;text-align:center;direction:rtl;font:700 16px Arial,sans-serif}
+#r429ThemePreview[hidden]{display:none!important}
+#r429ThemePreview .r429-pair{display:flex;gap:8px}
+#r429ThemePreview .r429-swatch{width:58px;height:28px;border:1px solid #777;border-radius:6px}
+#r429ThemePreview small{font-size:12px}
+
+/* Unified1 grouped command layout; no changes to authorization or command IDs. */
+#r407Commands[data-r427-grouped="1"]>.r427-group>#r429ThemeButton{width:auto!important;flex:1 1 calc((100% - 4 * var(--r427-gap,8px))/5)!important;min-width:0!important;max-width:none!important;background:#fff!important;border-radius:10px;isolation:isolate}
+@media screen{
+html[data-r429-theme] #r407Commands[data-r427-grouped="1"]>.r427-group,html[data-r429-theme] #r420StaffActions>.r427-group{background:var(--r429-panel)!important;border-color:var(--r429-line)!important}
+html[data-r429-theme] #r407Commands .r427-group-title,html[data-r429-theme] #r420StaffActions .r427-group-title{color:var(--r429-text)!important}
+html[data-r429-theme] #r407Commands .r427-group-title::after,html[data-r429-theme] #r420StaffActions .r427-group-title::after{background:var(--r429-accent)!important}
+html[data-r429-theme] #r420StaffActions button>.r407-circle{border-color:var(--r429-accent)!important}
+html[data-r429-theme] #r420StaffActions button>span:last-child{color:var(--r429-text)!important}
+}

@@ -1,0 +1,1 @@
+Exact Unified1 parent e8005fd; same offline package and original certificate. No data, native bridge, accounting, or permission changes. Manager-only device appearance tile; five colors visible for all sessions. Reuses shaded SVG palette icon. Fixture tests do not prove real Android boot.
