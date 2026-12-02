@@ -939,6 +939,29 @@ jobs:
           assert raw.count('485.7.229-r427-permissions-lab-staff2')==1
           g.write_text(raw.replace('485.7.229-r427-permissions-lab-staff2','485.7.229-r427-permissions-lab-staff3'))
           PY
+      - name: Apply Unified1 original invoice pages and guarded shared actions
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/r427-unified1
+          printf '%s' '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' | base64 --decode > /tmp/r427-unified1/payload.zip
+          printf '%s  %s\n' 'ae7234570abf88384b78180b92eb5db700fb24c7a8ff84ccb903e1048fcd5db4' /tmp/r427-unified1/payload.zip | sha256sum -c -
+          unzip -q /tmp/r427-unified1/payload.zip -d /tmp/r427-unified1
+          app=r305-android/tab2/POS7_Tablet/app
+          python3 /tmp/r427-unified1/patch.py "$app/src/main/assets/index.html"
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,subprocess
+          app=Path('r305-android/tab2/POS7_Tablet/app')
+          h=(app/'src/main/assets/index.html').read_text()
+          assert hashlib.sha256(h.encode()).hexdigest()=='3ca22920b86aecde695abd060985d1cef2090463d1f649dc820e01b8860f08b9'
+          for n in ('r427-unified-invoices','pos7-r420-gates','r427-staff-layout','pos7-v250-single-auth','pos173-three-baskets','pos7-v361-purchase-item-editor-and-discount'):
+              subprocess.run(['node','--check'],input=h.split('<script id="'+n+'">',1)[1].split('</script>',1)[0],text=True,check=True)
+          assert 'r427StaffInvoice' not in h and 'r427InvoiceEntry' not in h
+          g=app/'build.gradle'
+          raw=g.read_text()
+          assert raw.count('485.7.229-r427-permissions-lab-staff3')==1
+          g.write_text(raw.replace('485.7.229-r427-permissions-lab-staff3','485.7.229-r427-permissions-lab-unified1'))
+          PY
       - name: Set upgrade versionCode
         env:
           INSTALLED_CODE: ${{ inputs.installed_version_code }}
@@ -997,7 +1020,7 @@ jobs:
           "$sdk/apksigner" verify --verbose "$apk"
           actual=$("$sdk/apksigner" verify --print-certs "$apk" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print $2}' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')
           test "$actual" = "$POS7_SIGNING_CERT_SHA256"
-          "$sdk/aapt" dump badging "$apk" | grep -F "package: name='com.sokkarzeyedeh.pos7.permissionslab427' versionCode='$POS7_VERSION_CODE' versionName='485.7.229-r427-permissions-lab-staff3'"
+          "$sdk/aapt" dump badging "$apk" | grep -F "package: name='com.sokkarzeyedeh.pos7.permissionslab427' versionCode='$POS7_VERSION_CODE' versionName='485.7.229-r427-permissions-lab-unified1'"
           "$sdk/aapt" dump badging "$apk" > /tmp/bt1-badging.txt
           grep -Fx "application-label:'سكر زيادة'" /tmp/bt1-badging.txt
           if grep -E '^(application-label|launchable-activity:).*تجربة' /tmp/bt1-badging.txt; then echo 'Unexpected trial launcher label'; exit 1; fi
@@ -1009,9 +1032,9 @@ jobs:
           apk=Path('r305-android/tab2/POS7_Tablet/app/build/outputs/apk/release/app-release.apk')
           with zipfile.ZipFile(apk) as z:
               h=z.read('assets/index.html')
-              assert hashlib.sha256(h).hexdigest()=='2ce5b4b995a34a1037130cb4d16187bc2c329aa4d6d11790d0d9d31e8665d1fe'
+              assert hashlib.sha256(h).hexdigest()=='3ca22920b86aecde695abd060985d1cef2090463d1f649dc820e01b8860f08b9'
               assert b'function batchCommit(ctx)' in h and b'r427StockMinimum' in h and b'r427StockZero' in h
-              assert b"badge.textContent='485.7.229-r427-permissions-lab-staff3'" in h
+              assert b"badge.textContent='485.7.229-r427-permissions-lab-unified1'" in h
               for n in ('restore_transfer.js','local_restore_r323.js','same_device_r324.js','r331_storage_settings.js','r333_storage_dashboard.js'):
                   assert 'assets/'+n in z.namelist(),n
               assert any(n.startswith('assets/r425-art/') for n in z.namelist())
@@ -1024,16 +1047,16 @@ jobs:
               assert b'r427VerifySupervisorPrice' in h and b'r427PriceSnapshot' in h and b'v250LockScreen' in h
               assert b'r427-staff-layout' in h and b'r427StaffLayout' in h and b'data-staff-group' in h
               assert b'r427-shortcut-policy' in h and b'r427PrintStaffReceipt' in h and b'r427PrintStaffVoucher' in h and b'r427-staff-preview-style' in h
-              assert b'r427-invoice-entry' in h and b'r427InvoiceEntry' in h and b'r427StaffInvoice' in h
+              assert b'r427-unified-invoices' in h and b'pos173DraftAccess' in h and b'r427StaffInvoice' not in h and b'r427InvoiceEntry' not in h
               Path('output').mkdir(exist_ok=True)
-              Path('output/POS7_R427_Staff3_Store.html').write_bytes(h)
+              Path('output/POS7_R427_Unified1_Store.html').write_bytes(h)
           PY
-          cp "$apk" output/POS7_R427_Staff3_Store.apk
+          cp "$apk" output/POS7_R427_Unified1_Store.apk
           sha256sum output/*.apk output/*.html > output/SHA256SUMS.txt
           printf 'Offline test only; separate application; restore a test copy locally, no cloud sync.\n' > output/README.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: POS7-R427-Staff3-Store
+          name: POS7-R427-Unified1-Store
           path: output/
           if-no-files-found: error
       - name: Delete temporary signing material
