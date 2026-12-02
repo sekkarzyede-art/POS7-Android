@@ -663,6 +663,28 @@ jobs:
           assert raw.count('485.7.229-r427-permissions-lab-quick1')==1
           g.write_text(raw.replace('485.7.229-r427-permissions-lab-quick1','485.7.229-r427-permissions-lab-tap1'))
           PY
+      - name: Apply Group1 presentation with ten titled command groups
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          app=Path('r305-android/tab2/POS7_Tablet/app')
+          p=app/'src/main/assets/index.html'
+          h=p.read_text()
+          assert hashlib.sha256(h.encode()).hexdigest()=='5f08bad03c99ad538c28f7e54ec3c7deccbf7f12c0b2e89273e3ad830cb3ba3c'
+          anchor='window.r427Quick?.mount();'
+          assert h.count(anchor)==1
+          h=h.replace(anchor,anchor+'window.r427Groups?.mount();')
+          assert h.count('485.7.229-r427-permissions-lab-tap1')==3
+          h=h.replace('485.7.229-r427-permissions-lab-tap1','485.7.229-r427-permissions-lab-group1')
+          h+='\n'+"<style id=\"r427-group-style\">/* Group1: only presentation, keep original button hitboxes and handlers. */\n#r407Commands[data-r427-grouped=\"1\"]{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:12px!important;align-items:start;direction:rtl}\n#r407Commands[data-r427-grouped=\"1\"]>.r407-row:not(.r427-group){display:none!important}\n#r407Commands[data-r427-grouped=\"1\"]>.r427-group{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px!important;padding:10px!important;margin:0!important;min-width:0;box-sizing:border-box;align-items:stretch;overflow:visible!important;background:var(--r427-group-bg)!important;border:1px solid var(--r427-group-border)!important;border-radius:15px!important;box-shadow:none}\n#r407Commands[data-r427-grouped=\"1\"]>.r427-group[hidden]{display:none!important}\n#r407Commands .r427-group-title{grid-column:1/-1;margin:0 0 3px!important;padding:1px 3px 10px!important;position:relative;font-size:clamp(17px,2.4vw,25px);font-weight:850;color:#14365d;text-align:right;line-height:1.35;background:none!important;border:0!important;pointer-events:none}\n#r407Commands .r427-group-title::after{content:'';position:absolute;bottom:0;right:3px;left:3px;height:3px;border-radius:5px;background:linear-gradient(to left,#278cdd 0%,#17568e 42%,rgba(20,44,76,.15) 100%);pointer-events:none}\n#r407Commands .r427-group>button[data-command]{background:#fff!important;border-radius:10px;min-width:0;isolation:isolate}\n#r407Commands .r427-group>button[data-command].r413-pressed,#r407Commands .r427-group>button[data-command]:active{background:#e1effc!important}\n@media(max-width:520px){#r407Commands[data-r427-grouped=\"1\"]{gap:8px!important}#r407Commands[data-r427-grouped=\"1\"]>.r427-group{gap:4px!important;padding:6px!important;border-radius:11px!important}#r407Commands .r427-group-title{font-size:17px;padding-bottom:8px!important}}\n</style>\n<script id=\"r427-group-script\">(function(root){'use strict';\nconst groups=[\n ['quick','الأوامر السريعة','#f0f6ff','#cfdef4',['homeCards','quickSales','quickPurchases','quickCashDay','quickCustomerDebt','quickSupplierDebt','quickCashTotal','quickExpenses','calculator']],\n ['sales','المبيعات','#eef8ff','#d1e5f5',['sale','saleReturn','allSaleInvoices','editSaleInvoice','monthlyInvoiceProfit']],\n ['purchase','المشتريات','#eff9f3','#d0e7d8',['purchase','purchaseReturn','allPurchaseInvoices','editPurchaseInvoice']],\n ['suppliers','الموردون','#fff7ed','#eadbc8',['suppliers','newSupplier','editSupplier','supplierStatement','pay','monthlySupplierProfit','supplierBalancesPrint']],\n ['customers','العملاء','#f5f2fc','#e1d8f2',['customers','newCustomer','editCustomer','customerStatement','receive','monthlyCustomerProfit','customerBalancesPrint','customerViability','absentCustomer']],\n ['stock','المخزون','#eff9f8','#cde5e2',['stock','newProduct','newCategory','name','price','quantity','r427StockMinimum','r427StockZero','cost','productMovementMonth','inventoryReports','productPhoto','syncProductPhotos','expiryAlerts','mostProfit','leastProfit','bestSelling','dormantProducts','moveDormantStock','monthlyProductProfit','monthlyCategoryProfit','r423Inventory','r423Dormant']],\n ['inquiries','الاستعلامات','#f7f8ee','#e1e5c9',['r423CustomerBalance','supplierBalance','dueDates','r423SalesDay','r423SalesMonth']],\n ['cash','الصندوق والمصاريف','#fff8ed','#ecdfc8',['cashbox','cashMovement','cashAdjust','cashRemit','cashExchange','cashLBP','cashUSD','cashCombined','exchangeRate','dailyCash','dailyCashPrint','expensesCard','quickExpense','allExpenses']],\n ['reports','الأرباح والتقارير','#eef3fa','#d4dfed',['reportsCard','profitToday','profitCurrentMonth','profitPreviousMonth','profitYear','r423Capital','r424Pulse','performanceMonitor']],\n ['settings','الإعدادات والصلاحيات','#f5f6f8','#dce0e7',['choosePrinter','printCurrency','receiptAppearance','allowCredit','belowCost','editSalePrice','showSaleDate','usersPermissions','addUser','backupCard','shareBackup']]\n];\nconst ids=groups.flatMap(g=>g[4]);\nfunction mount(){\n const card=document.getElementById('r407Commands');if(!card||!card.dataset.r426Ready)return false;\n const buttons=[...card.querySelectorAll('button[data-command]')],map=new Map(buttons.map(b=>[b.dataset.command,b]));\n if(map.size!==buttons.length||new Set(ids).size!==ids.length||buttons.some(b=>!ids.includes(b.dataset.command))){console.error('Group1: unknown or duplicate command');return false;}\n for(const [key,title,bg,border,commands] of groups){\n  let row=document.getElementById('r427Group-'+key);\n  if(!row){row=document.createElement('section');row.id='r427Group-'+key;row.className='r407-row r427-group';row.style.setProperty('--r427-group-bg',bg);row.style.setProperty('--r427-group-border',border);const h=document.createElement('h3');h.id=row.id+'-title';h.className='r427-group-title';h.textContent=title;row.setAttribute('aria-labelledby',h.id);row.append(h);card.append(row);}\n  const ordered=commands.map(id=>map.get(id)).filter(Boolean);\n  if(ordered.some((b,i)=>row.children[i+1]!==b)){const frag=document.createDocumentFragment();for(const b of ordered)frag.append(b);row.append(frag);}\n  row.hidden=ordered.length===0;\n }\n card.dataset.r427Grouped='1';return true;\n}\nroot.r427Groups=Object.freeze({mount});\nif(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();\n})(window);\n</script>"+'\n'
+          assert hashlib.sha256(h.encode()).hexdigest()=='f11491af008b3d938ab587c1bbb93893612eeb9b312a6dd2ab9ea6405b8b94fe'
+          p.write_bytes(h.encode())
+          g=app/'build.gradle'
+          raw=g.read_text()
+          assert raw.count('485.7.229-r427-permissions-lab-tap1')==1
+          g.write_text(raw.replace('485.7.229-r427-permissions-lab-tap1','485.7.229-r427-permissions-lab-group1'))
+          PY
       - name: Set upgrade versionCode
         env:
           INSTALLED_CODE: ${{ inputs.installed_version_code }}
@@ -721,7 +743,7 @@ jobs:
           "$sdk/apksigner" verify --verbose "$apk"
           actual=$("$sdk/apksigner" verify --print-certs "$apk" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print $2}' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')
           test "$actual" = "$POS7_SIGNING_CERT_SHA256"
-          "$sdk/aapt" dump badging "$apk" | grep -F "package: name='com.sokkarzeyedeh.pos7.permissionslab427' versionCode='$POS7_VERSION_CODE' versionName='485.7.229-r427-permissions-lab-tap1'"
+          "$sdk/aapt" dump badging "$apk" | grep -F "package: name='com.sokkarzeyedeh.pos7.permissionslab427' versionCode='$POS7_VERSION_CODE' versionName='485.7.229-r427-permissions-lab-group1'"
           "$sdk/aapt" dump permissions "$apk" > /tmp/lab-permissions.txt
           if grep -F 'android.permission.INTERNET' /tmp/lab-permissions.txt; then echo 'Unsafe internet permission'; exit 1; fi
           python3 - <<'PY'
@@ -730,9 +752,9 @@ jobs:
           apk=Path('r305-android/tab2/POS7_Tablet/app/build/outputs/apk/release/app-release.apk')
           with zipfile.ZipFile(apk) as z:
               h=z.read('assets/index.html')
-              assert hashlib.sha256(h).hexdigest()=='5f08bad03c99ad538c28f7e54ec3c7deccbf7f12c0b2e89273e3ad830cb3ba3c'
+              assert hashlib.sha256(h).hexdigest()=='f11491af008b3d938ab587c1bbb93893612eeb9b312a6dd2ab9ea6405b8b94fe'
               assert b'function batchCommit(ctx)' in h and b'r427StockMinimum' in h and b'r427StockZero' in h
-              assert b"badge.textContent='485.7.229-r427-permissions-lab-tap1'" in h
+              assert b"badge.textContent='485.7.229-r427-permissions-lab-group1'" in h
               for n in ('restore_transfer.js','local_restore_r323.js','same_device_r324.js','r331_storage_settings.js','r333_storage_dashboard.js'):
                   assert 'assets/'+n in z.namelist(),n
               assert any(n.startswith('assets/r425-art/') for n in z.namelist())
@@ -740,14 +762,14 @@ jobs:
               for name in ('quickSales','quickPurchases','quickCashDay','quickCustomerDebt','quickSupplierDebt','quickCashTotal','quickExpenses','stockZero'):
                   assert 'assets/r427-quick/'+name+'.webp' in z.namelist(),name
               Path('output').mkdir(exist_ok=True)
-              Path('output/POS7_R427_Permissions_Tap1.html').write_bytes(h)
+              Path('output/POS7_R427_Permissions_Group1.html').write_bytes(h)
           PY
-          cp "$apk" output/POS7_R427_Permissions_Tap1.apk
+          cp "$apk" output/POS7_R427_Permissions_Group1.apk
           sha256sum output/*.apk output/*.html > output/SHA256SUMS.txt
           printf 'Offline test only; separate application; restore a test copy locally, no cloud sync.\n' > output/README.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: POS7-R427-Permissions-Tap1
+          name: POS7-R427-Permissions-Group1
           path: output/
           if-no-files-found: error
       - name: Delete temporary signing material
