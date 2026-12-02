@@ -541,6 +541,13 @@ jobs:
           for marker in ['id="pos7-r426-layout"','id="pos7-r427-nav"','id="pos7-r420-gates"','isolated offline lab only: employee login enabled','R427-P — OFFLINE TEST','r420PrintDerived']:
               assert marker in h,marker
           assert 'دخول الموظفين غير مفعل في مرحلة التطوير' not in h
+          full='485.7.229-r427-permissions-lab'
+          for a,b in [("badge.textContent='R427-P'",f"badge.textContent='{full}'"),("إصدار البرنامج R427-P (مرشح دمج الصلاحيات)",f"إصدار البرنامج {full} (مرشح دمج الصلاحيات)"),('R427-P — OFFLINE TEST',full+' — OFFLINE TEST')]:
+              assert h.count(a)==1,(a,h.count(a))
+              h=h.replace(a,b)
+          h+='\n<style id="pos7-r427-full-version">header#r425Header.homeTop.top.r425-header #pos7HeaderVersion{font:800 14px/1.25 Arial,sans-serif!important;padding:4px 8px!important;background:#fff!important;color:#123b70!important;max-width:calc(100% - 12px)!important;white-space:normal!important;overflow-wrap:anywhere!important;box-sizing:border-box!important}@media(max-width:520px){header#r425Header.homeTop.top.r425-header #pos7HeaderVersion{font-size:11px!important;padding:3px 5px!important}}</style>\n'
+          raw=h.encode('utf-8')
+          assert hashlib.sha256(raw).hexdigest()=='a6897a84b485aa3404b625a66257652c6d8b096d5afccdb78df5357dc4bab3e8'
           (root/'src/main/assets/index.html').write_bytes(raw)
           g=root/'build.gradle'
           s=g.read_text()
@@ -639,7 +646,8 @@ jobs:
           apk=Path('r305-android/tab2/POS7_Tablet/app/build/outputs/apk/release/app-release.apk')
           with zipfile.ZipFile(apk) as z:
               h=z.read('assets/index.html')
-              assert hashlib.sha256(h).hexdigest()=='808db42b711039dd9c6e9defc63f4f2ad0589537031272694b9ab3febd2e2694'
+              assert hashlib.sha256(h).hexdigest()=='a6897a84b485aa3404b625a66257652c6d8b096d5afccdb78df5357dc4bab3e8'
+              assert b"badge.textContent='485.7.229-r427-permissions-lab'" in h
               for n in ('restore_transfer.js','local_restore_r323.js','same_device_r324.js','r331_storage_settings.js','r333_storage_dashboard.js'):
                   assert 'assets/'+n in z.namelist(),n
               assert any(n.startswith('assets/r425-art/') for n in z.namelist())
