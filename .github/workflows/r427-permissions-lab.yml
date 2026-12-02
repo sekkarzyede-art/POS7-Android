@@ -685,6 +685,36 @@ jobs:
           assert raw.count('485.7.229-r427-permissions-lab-tap1')==1
           g.write_text(raw.replace('485.7.229-r427-permissions-lab-tap1','485.7.229-r427-permissions-lab-group1'))
           PY
+      - name: Apply Group2 resume-aware idempotent presentation repair
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,subprocess
+          app=Path('r305-android/tab2/POS7_Tablet/app')
+          p=app/'src/main/assets/index.html'
+          h=p.read_text()
+          assert hashlib.sha256(h.encode()).hexdigest()=='f11491af008b3d938ab587c1bbb93893612eeb9b312a6dd2ab9ea6405b8b94fe'
+          a=h.index('const ids=groups.flatMap(g=>g[4]);',h.index('id="r427-group-script"'))
+          b=h.index('})(window);',a)
+          h=h[:a]+"const ids=groups.flatMap(g=>g[4]);\nconst known=new Set(ids);\nlet observed=null,homeObserver=null,cardObserver=null,home=null,queued=false,restoring=false;\nconst $=id=>document.getElementById(id);\nfunction mount(){\n const card=$('r407Commands');if(!card)return false;\n const buttons=[...card.querySelectorAll('button[data-command]')],map=new Map(buttons.map(b=>[b.dataset.command,b]));\n // A partial legacy mount must not hide commands; never manufacture or duplicate them.\n if(!buttons.length||map.size!==buttons.length||known.size!==ids.length){delete card.dataset.r427Grouped;return false;}\n const extra=buttons.filter(b=>!known.has(b.dataset.command)).map(b=>b.dataset.command);\n const plan=extra.length?[...groups,['other','أوامر أخرى','#f5f6f8','#dce0e7',extra]]:groups;\n restoring=true;\n try{\n  for(const [key,title,bg,border,commands] of plan){\n   let row=$('r427Group-'+key);\n   if(!row||row.parentNode!==card){row=document.createElement('section');row.id='r427Group-'+key;card.append(row);}\n   if(row.className!=='r407-row r427-group')row.className='r407-row r427-group';\n   if(row.style.getPropertyValue('--r427-group-bg')!==bg)row.style.setProperty('--r427-group-bg',bg);\n   if(row.style.getPropertyValue('--r427-group-border')!==border)row.style.setProperty('--r427-group-border',border);\n   let heading=row.querySelector(':scope > .r427-group-title');\n   if(!heading){heading=document.createElement('h3');heading.className='r427-group-title';row.prepend(heading);}\n   if(heading.id!==row.id+'-title')heading.id=row.id+'-title';\n   if(heading.textContent!==title)heading.textContent=title;\n   if(row.getAttribute('aria-labelledby')!==heading.id)row.setAttribute('aria-labelledby',heading.id);\n   const ordered=commands.map(id=>map.get(id)).filter(Boolean);\n   if(ordered.some((button,i)=>row.children[i+1]!==button)){const frag=document.createDocumentFragment();for(const button of ordered)frag.append(button);row.append(frag);}\n   if(row.hidden!==(ordered.length===0))row.hidden=ordered.length===0;\n  }\n  const other=$('r427Group-other');if(other&&!extra.length)other.remove();\n  // Restore section order only if it actually changed. Existing button handlers are retained.\n  const expected=plan.map(g=>$('r427Group-'+g[0]));\n  const actual=[...card.children].filter(e=>e.classList.contains('r427-group'));\n  if(expected.some((row,i)=>actual[i]!==row)){const frag=document.createDocumentFragment();for(const row of expected)frag.append(row);card.append(frag);}\n  if(card.dataset.r427Grouped!=='1')card.dataset.r427Grouped='1';\n  return true;\n }finally{restoring=false;cardObserver?.takeRecords();}\n}\nfunction watch(){\n const nextHome=$('home'),card=$('r407Commands');\n if(nextHome!==home){homeObserver?.disconnect();home=nextHome;if(home){homeObserver=new MutationObserver(schedule);homeObserver.observe(home,{childList:true,attributes:true,attributeFilter:['class','data-r415-view']});}}\n if(card!==observed){cardObserver?.disconnect();observed=card;if(card){cardObserver=new MutationObserver(records=>{if(restoring)return;for(const record of records){const t=record.target;if(record.type==='attributes'?(t===card||t.classList?.contains('r427-group')||t.id?.startsWith('r427Group-')):(t===card||t.classList?.contains('r407-row')||t.classList?.contains('r427-group-title'))){schedule();break;}}});cardObserver.observe(card,{childList:true,subtree:true,attributes:true,attributeFilter:['data-r427-grouped','class','hidden','style']});}}\n}\nfunction reconcile(){queued=false;if(document.hidden)return;watch();mount();}\nfunction schedule(){if(queued||document.hidden)return;queued=true;requestAnimationFrame(reconcile);}\nfunction start(){watch();mount();}\nroot.r427Groups=Object.freeze({mount:()=>{watch();return mount();}});\nif(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();\ndocument.addEventListener('visibilitychange',()=>{if(!document.hidden)schedule();});\nroot.addEventListener('pageshow',schedule);root.addEventListener('focus',schedule);"+'\n'+h[b:]
+          old='#r407Commands[data-r427-grouped="1"]{display:grid!important;'
+          new='#home[data-r415-view="commands"]>#r407Commands[data-r427-grouped="1"]{display:grid!important;'
+          assert h.count(old)==1
+          h=h.replace(old,new,1)
+          anchor='#r407Commands[data-r427-grouped="1"]>.r427-group[hidden]{display:none!important}'
+          assert h.count(anchor)==1
+          h=h.replace(anchor,anchor+'\n#home[data-r415-view="cards"]>#r407Commands[data-r427-grouped="1"]{display:none!important}',1)
+          assert h.count('485.7.229-r427-permissions-lab-group1')==3
+          h=h.replace('485.7.229-r427-permissions-lab-group1','485.7.229-r427-permissions-lab-group2')
+          assert hashlib.sha256(h.encode()).hexdigest()=='32f3c7784c08ac52d56a8b35b15ae0f2b4b70a71e2c6bc3b62c3017dc1ef7d73'
+          script=h.split('<script id="r427-group-script">',1)[1].split('</script>',1)[0]
+          subprocess.run(['node','--check'],input=script,text=True,check=True)
+          p.write_bytes(h.encode())
+          g=app/'build.gradle'
+          raw=g.read_text()
+          assert raw.count('485.7.229-r427-permissions-lab-group1')==1
+          g.write_text(raw.replace('485.7.229-r427-permissions-lab-group1','485.7.229-r427-permissions-lab-group2'))
+          PY
       - name: Set upgrade versionCode
         env:
           INSTALLED_CODE: ${{ inputs.installed_version_code }}
@@ -743,7 +773,7 @@ jobs:
           "$sdk/apksigner" verify --verbose "$apk"
           actual=$("$sdk/apksigner" verify --print-certs "$apk" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print $2}' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')
           test "$actual" = "$POS7_SIGNING_CERT_SHA256"
-          "$sdk/aapt" dump badging "$apk" | grep -F "package: name='com.sokkarzeyedeh.pos7.permissionslab427' versionCode='$POS7_VERSION_CODE' versionName='485.7.229-r427-permissions-lab-group1'"
+          "$sdk/aapt" dump badging "$apk" | grep -F "package: name='com.sokkarzeyedeh.pos7.permissionslab427' versionCode='$POS7_VERSION_CODE' versionName='485.7.229-r427-permissions-lab-group2'"
           "$sdk/aapt" dump permissions "$apk" > /tmp/lab-permissions.txt
           if grep -F 'android.permission.INTERNET' /tmp/lab-permissions.txt; then echo 'Unsafe internet permission'; exit 1; fi
           python3 - <<'PY'
@@ -752,9 +782,9 @@ jobs:
           apk=Path('r305-android/tab2/POS7_Tablet/app/build/outputs/apk/release/app-release.apk')
           with zipfile.ZipFile(apk) as z:
               h=z.read('assets/index.html')
-              assert hashlib.sha256(h).hexdigest()=='f11491af008b3d938ab587c1bbb93893612eeb9b312a6dd2ab9ea6405b8b94fe'
+              assert hashlib.sha256(h).hexdigest()=='32f3c7784c08ac52d56a8b35b15ae0f2b4b70a71e2c6bc3b62c3017dc1ef7d73'
               assert b'function batchCommit(ctx)' in h and b'r427StockMinimum' in h and b'r427StockZero' in h
-              assert b"badge.textContent='485.7.229-r427-permissions-lab-group1'" in h
+              assert b"badge.textContent='485.7.229-r427-permissions-lab-group2'" in h
               for n in ('restore_transfer.js','local_restore_r323.js','same_device_r324.js','r331_storage_settings.js','r333_storage_dashboard.js'):
                   assert 'assets/'+n in z.namelist(),n
               assert any(n.startswith('assets/r425-art/') for n in z.namelist())
@@ -762,14 +792,14 @@ jobs:
               for name in ('quickSales','quickPurchases','quickCashDay','quickCustomerDebt','quickSupplierDebt','quickCashTotal','quickExpenses','stockZero'):
                   assert 'assets/r427-quick/'+name+'.webp' in z.namelist(),name
               Path('output').mkdir(exist_ok=True)
-              Path('output/POS7_R427_Permissions_Group1.html').write_bytes(h)
+              Path('output/POS7_R427_Permissions_Group2.html').write_bytes(h)
           PY
-          cp "$apk" output/POS7_R427_Permissions_Group1.apk
+          cp "$apk" output/POS7_R427_Permissions_Group2.apk
           sha256sum output/*.apk output/*.html > output/SHA256SUMS.txt
           printf 'Offline test only; separate application; restore a test copy locally, no cloud sync.\n' > output/README.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: POS7-R427-Permissions-Group1
+          name: POS7-R427-Permissions-Group2
           path: output/
           if-no-files-found: error
       - name: Delete temporary signing material
