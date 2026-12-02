@@ -548,13 +548,41 @@ jobs:
           h+='\n<style id="pos7-r427-full-version">header#r425Header.homeTop.top.r425-header #pos7HeaderVersion{font:800 14px/1.25 Arial,sans-serif!important;padding:4px 8px!important;background:#fff!important;color:#123b70!important;max-width:calc(100% - 12px)!important;white-space:normal!important;overflow-wrap:anywhere!important;box-sizing:border-box!important}@media(max-width:520px){header#r425Header.homeTop.top.r425-header #pos7HeaderVersion{font-size:11px!important;padding:3px 5px!important}}</style>\n'
           raw=h.encode('utf-8')
           assert hashlib.sha256(raw).hexdigest()=='a6897a84b485aa3404b625a66257652c6d8b096d5afccdb78df5357dc4bab3e8'
+          start=h.index('function restoreFreshBackup(backup){')
+          end=h.index("if(bridge&&typeof bridge.pos322ReadState",start)
+          h=h[:start]+h[end:]
+          a=h.index('   if(old===null){\n    fault=')
+          b=h.index('   migrated=true;',a)+len('   migrated=true;')
+          assert 'showFreshRestore();' in h[a:b] and 'current=nativeRead();' in h[a:b]
+          h=h[:a]+'''   const fresh=old===null;
+             if(fresh){
+              // R427 lab: only a confirmed empty native file AND absent legacy state can start a new project.
+              old=JSON.stringify({products:[],customers:{},suppliers:{},sales:[],purchases:[],customerPayments:[],supplierPayments:[],expenses:[],cashTransfers:[],cashClosings:[],cashAdjustments:[],cashOpening:{daily:0,main:0},categories:[],autoBarcodeCounter:1000000});
+             }
+             valid(old);
+             if(bridge.pos322WriteState(old)!==true)
+              throw Error('R322: تعذّر حفظ النسخة الأولية في ملف أندرويد');
+             current=nativeRead();
+             if(current!==old)throw Error('R322: فشل التحقق من تطابق النسخة المنقولة');
+             migrated=!fresh;
+             if(fresh)window.pos427NewProject=true;'''+h[b:]
+          def replace_once(a,b):
+              global h
+              assert h.count(a)==1,(a[:100],h.count(a))
+              h=h.replace(a,b,1)
+          replace_once('<h2>تسجيل الدخول — المتجر</h2><label>اسم المستخدم</label>', '<h2>تسجيل الدخول — المتجر</h2>\'+(window.pos427NewProject?\'<p role="status" style="background:#eaf7ee;color:#14532d;padding:12px;border-radius:8px;line-height:1.6">هذا مشروع جديد. تم إنشاء قاعدة بيانات فارغة بنجاح. يمكنك البدء مباشرة أو استعادة نسخة احتياطية لاحقًا من الإعدادات.</p>\':\'\')+\'<label>اسم المستخدم</label>')
+          replace_once("unlock();document.getElementById('v250Login')?.remove();home();bar();","unlock();window.pos427NewProject=false;document.getElementById('v250Login')?.remove();home();bar();")
+          assert h.count('485.7.229-r427-permissions-lab')==3
+          h=h.replace('485.7.229-r427-permissions-lab','485.7.229-r427-permissions-lab-fresh1')
+          raw=h.encode('utf-8')
+          assert hashlib.sha256(raw).hexdigest()=='20fa73dee2a98696c9a65a54eeeb1f6c078795cf1b070a200595471ab52f9f04'
           (root/'src/main/assets/index.html').write_bytes(raw)
           g=root/'build.gradle'
           s=g.read_text()
           s,n=re.subn(r"""(applicationId\s+['"])com\.sokkarzeyedeh\.pos7(['"])""",r'\g<1>com.sokkarzeyedeh.pos7.permissionslab427\2',s)
           assert n==1
           assert "485.7.229-r427-tab2" in s
-          g.write_text(s.replace("485.7.229-r427-tab2","485.7.229-r427-permissions-lab"))
+          g.write_text(s.replace("485.7.229-r427-tab2","485.7.229-r427-permissions-lab-fresh1"))
           manifest=root/'src/main/AndroidManifest.xml'
           android='http://schemas.android.com/apk/res/android'
           tools='http://schemas.android.com/tools'
@@ -637,7 +665,7 @@ jobs:
           "$sdk/apksigner" verify --verbose "$apk"
           actual=$("$sdk/apksigner" verify --print-certs "$apk" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print $2}' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')
           test "$actual" = "$POS7_SIGNING_CERT_SHA256"
-          "$sdk/aapt" dump badging "$apk" | grep -F "package: name='com.sokkarzeyedeh.pos7.permissionslab427' versionCode='$POS7_VERSION_CODE' versionName='485.7.229-r427-permissions-lab'"
+          "$sdk/aapt" dump badging "$apk" | grep -F "package: name='com.sokkarzeyedeh.pos7.permissionslab427' versionCode='$POS7_VERSION_CODE' versionName='485.7.229-r427-permissions-lab-fresh1'"
           "$sdk/aapt" dump permissions "$apk" > /tmp/lab-permissions.txt
           if grep -F 'android.permission.INTERNET' /tmp/lab-permissions.txt; then echo 'Unsafe internet permission'; exit 1; fi
           python3 - <<'PY'
@@ -646,8 +674,8 @@ jobs:
           apk=Path('r305-android/tab2/POS7_Tablet/app/build/outputs/apk/release/app-release.apk')
           with zipfile.ZipFile(apk) as z:
               h=z.read('assets/index.html')
-              assert hashlib.sha256(h).hexdigest()=='a6897a84b485aa3404b625a66257652c6d8b096d5afccdb78df5357dc4bab3e8'
-              assert b"badge.textContent='485.7.229-r427-permissions-lab'" in h
+              assert hashlib.sha256(h).hexdigest()=='20fa73dee2a98696c9a65a54eeeb1f6c078795cf1b070a200595471ab52f9f04'
+              assert b"badge.textContent='485.7.229-r427-permissions-lab-fresh1'" in h
               for n in ('restore_transfer.js','local_restore_r323.js','same_device_r324.js','r331_storage_settings.js','r333_storage_dashboard.js'):
                   assert 'assets/'+n in z.namelist(),n
               assert any(n.startswith('assets/r425-art/') for n in z.namelist())
