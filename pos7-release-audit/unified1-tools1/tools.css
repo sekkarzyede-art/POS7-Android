@@ -1,0 +1,8 @@
+@media screen{
+#home #homeProfitValues{font-size:0!important}
+#home #homeProfitValues::after{content:"الأرباح محمية بكلمة سر";font-size:13px;font-weight:700}
+#home #todayProfit{visibility:hidden!important}
+#r407Commands button[data-command],#r420StaffActions button[data-command]{touch-action:pan-y pinch-zoom}
+#r407Commands button[data-command="negativeStockSale"][data-enabled="true"]{outline:2px solid #15965d;outline-offset:-2px}
+#r407Commands button[data-command="negativeStockSale"][data-enabled="false"]{outline:2px solid #b94444;outline-offset:-2px}
+}
