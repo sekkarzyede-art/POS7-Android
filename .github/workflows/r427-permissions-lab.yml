@@ -604,7 +604,11 @@ jobs:
           m=tree.getroot()
           app=m.find('application')
           assert app is not None and not m.get(a+'sharedUserId')
-          app.set(a+'label','سكر زيادة - تجربة الصلاحيات R427')
+          app.set(a+'label','سكر زيادة')
+          for component in list(app.findall('activity'))+list(app.findall('activity-alias')):
+              for intent in component.findall('intent-filter'):
+                  if any(x.get(a+'name')=='android.intent.category.LAUNCHER' for x in intent.findall('category')):
+                      component.set(a+'label','سكر زيادة')
           app.set(a+'allowBackup','false')
           app.set(a+'fullBackupContent','false')
           app.attrib.pop(a+'dataExtractionRules',None)
@@ -836,6 +840,9 @@ jobs:
           actual=$("$sdk/apksigner" verify --print-certs "$apk" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print $2}' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')
           test "$actual" = "$POS7_SIGNING_CERT_SHA256"
           "$sdk/aapt" dump badging "$apk" | grep -F "package: name='com.sokkarzeyedeh.pos7.permissionslab427' versionCode='$POS7_VERSION_CODE' versionName='485.7.229-r427-permissions-lab-bt1'"
+          "$sdk/aapt" dump badging "$apk" > /tmp/bt1-badging.txt
+          grep -Fx "application-label:'سكر زيادة'" /tmp/bt1-badging.txt
+          if grep -E '^(application-label|launchable-activity:).*تجربة' /tmp/bt1-badging.txt; then echo 'Unexpected trial launcher label'; exit 1; fi
           "$sdk/aapt" dump permissions "$apk" > /tmp/lab-permissions.txt
           if grep -F 'android.permission.INTERNET' /tmp/lab-permissions.txt; then echo 'Unsafe internet permission'; exit 1; fi
           python3 - <<'PY'
@@ -856,14 +863,14 @@ jobs:
               assert len([n for n in z.namelist() if n.startswith('assets/r427-print/') and n.endswith('.webp')])==12
               assert b'r427EditLastById' in h and b'r427-print-script' in h
               Path('output').mkdir(exist_ok=True)
-              Path('output/POS7_R427_Permissions_BT1.html').write_bytes(h)
+              Path('output/POS7_R427_BT1_Store.html').write_bytes(h)
           PY
-          cp "$apk" output/POS7_R427_Permissions_BT1.apk
+          cp "$apk" output/POS7_R427_BT1_Store.apk
           sha256sum output/*.apk output/*.html > output/SHA256SUMS.txt
           printf 'Offline test only; separate application; restore a test copy locally, no cloud sync.\n' > output/README.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: POS7-R427-Permissions-BT1
+          name: POS7-R427-BT1-Store
           path: output/
           if-no-files-found: error
       - name: Delete temporary signing material
