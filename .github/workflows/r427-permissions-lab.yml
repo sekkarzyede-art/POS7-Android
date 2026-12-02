@@ -715,6 +715,31 @@ jobs:
           assert raw.count('485.7.229-r427-permissions-lab-group1')==1
           g.write_text(raw.replace('485.7.229-r427-permissions-lab-group1','485.7.229-r427-permissions-lab-group2'))
           PY
+      - name: Apply Print1 twelve command shortcuts and original lossless crops
+        run: |
+          set -euo pipefail
+          p=pos7-release-audit/r427-print1
+          base64 --decode "$p/payload.b64" > "$p/payload.zip"
+          printf '%s  %s\n' '165e61ae0b84e0db479a6354f7697a99f4a88847875beb1e5af322ed7b14ba49' "$p/payload.zip" | sha256sum -c -
+          unzip -o "$p/payload.zip" -d "$p"
+          app=r305-android/tab2/POS7_Tablet/app
+          /tmp/pos413-pillow/bin/python "$p/patch.py" "$app/src/main/assets/index.html" "$p/original.jpg"
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,subprocess
+          app=Path('r305-android/tab2/POS7_Tablet/app')
+          h=(app/'src/main/assets/index.html').read_text()
+          assert hashlib.sha256(h.encode()).hexdigest()=='918ddd866ced51de9c9953329c3645f793ae4d3c980cf272eeba54721a16a2fb'
+          for name in ('pos7-v293-edit-invoice-menu','r427-print-script','r427-group-script','pos408-print-script'):
+              marker='<script id="'+name+'">'
+              if name=='pos408-print-script' and marker not in h:continue
+              subprocess.run(['node','--check'],input=h.split(marker,1)[1].split('</script>',1)[0],text=True,check=True)
+          assert len(list((app/'src/main/assets/r427-print').glob('*.webp')))==12
+          p=app/'build.gradle'
+          raw=p.read_text()
+          assert raw.count('485.7.229-r427-permissions-lab-group2')==1
+          p.write_text(raw.replace('485.7.229-r427-permissions-lab-group2','485.7.229-r427-permissions-lab-print1'))
+          PY
       - name: Set upgrade versionCode
         env:
           INSTALLED_CODE: ${{ inputs.installed_version_code }}
@@ -773,7 +798,7 @@ jobs:
           "$sdk/apksigner" verify --verbose "$apk"
           actual=$("$sdk/apksigner" verify --print-certs "$apk" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print $2}' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')
           test "$actual" = "$POS7_SIGNING_CERT_SHA256"
-          "$sdk/aapt" dump badging "$apk" | grep -F "package: name='com.sokkarzeyedeh.pos7.permissionslab427' versionCode='$POS7_VERSION_CODE' versionName='485.7.229-r427-permissions-lab-group2'"
+          "$sdk/aapt" dump badging "$apk" | grep -F "package: name='com.sokkarzeyedeh.pos7.permissionslab427' versionCode='$POS7_VERSION_CODE' versionName='485.7.229-r427-permissions-lab-print1'"
           "$sdk/aapt" dump permissions "$apk" > /tmp/lab-permissions.txt
           if grep -F 'android.permission.INTERNET' /tmp/lab-permissions.txt; then echo 'Unsafe internet permission'; exit 1; fi
           python3 - <<'PY'
@@ -782,24 +807,26 @@ jobs:
           apk=Path('r305-android/tab2/POS7_Tablet/app/build/outputs/apk/release/app-release.apk')
           with zipfile.ZipFile(apk) as z:
               h=z.read('assets/index.html')
-              assert hashlib.sha256(h).hexdigest()=='32f3c7784c08ac52d56a8b35b15ae0f2b4b70a71e2c6bc3b62c3017dc1ef7d73'
+              assert hashlib.sha256(h).hexdigest()=='918ddd866ced51de9c9953329c3645f793ae4d3c980cf272eeba54721a16a2fb'
               assert b'function batchCommit(ctx)' in h and b'r427StockMinimum' in h and b'r427StockZero' in h
-              assert b"badge.textContent='485.7.229-r427-permissions-lab-group2'" in h
+              assert b"badge.textContent='485.7.229-r427-permissions-lab-print1'" in h
               for n in ('restore_transfer.js','local_restore_r323.js','same_device_r324.js','r331_storage_settings.js','r333_storage_dashboard.js'):
                   assert 'assets/'+n in z.namelist(),n
               assert any(n.startswith('assets/r425-art/') for n in z.namelist())
               assert b'window.r427Quick?.mount()' in h and b'deadline=performance.now()+2000' in h
               for name in ('quickSales','quickPurchases','quickCashDay','quickCustomerDebt','quickSupplierDebt','quickCashTotal','quickExpenses','stockZero'):
                   assert 'assets/r427-quick/'+name+'.webp' in z.namelist(),name
+              assert len([n for n in z.namelist() if n.startswith('assets/r427-print/') and n.endswith('.webp')])==12
+              assert b'r427EditLastById' in h and b'r427-print-script' in h
               Path('output').mkdir(exist_ok=True)
-              Path('output/POS7_R427_Permissions_Group2.html').write_bytes(h)
+              Path('output/POS7_R427_Permissions_Print1.html').write_bytes(h)
           PY
-          cp "$apk" output/POS7_R427_Permissions_Group2.apk
+          cp "$apk" output/POS7_R427_Permissions_Print1.apk
           sha256sum output/*.apk output/*.html > output/SHA256SUMS.txt
           printf 'Offline test only; separate application; restore a test copy locally, no cloud sync.\n' > output/README.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: POS7-R427-Permissions-Group2
+          name: POS7-R427-Permissions-Print1
           path: output/
           if-no-files-found: error
       - name: Delete temporary signing material
