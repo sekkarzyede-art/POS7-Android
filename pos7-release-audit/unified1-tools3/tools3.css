@@ -1,0 +1,13 @@
+/* In-flow cash preview avoids intercepting quick command taps. */
+#r427Commands>#r427Cash2Preview{position:relative!important;inset:auto!important;z-index:2!important;width:100%!important;max-height:none!important;margin:0!important;overflow:visible!important;grid-column:1/-1}
+#r427Cash2Preview .r427Cash3Actions{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;align-items:center}
+#r427Cash2Preview .r427Cash3Actions button{flex:1 1 130px;min-height:44px}
+#r427Cash2Preview .r427Cash3Remit{background:#187b46!important;color:white!important}
+#r407Commands button:is([data-command="deliveryToggle"],[data-command="negativeStockSale"])>.r407-circle{position:relative}
+#r407Commands button:is([data-command="deliveryToggle"],[data-command="negativeStockSale"])>.r407-circle:after{content:"✕";position:absolute;top:4px;right:4px;z-index:3;background:#bd252d;color:#fff;border:2px solid #fff;border-radius:50%;width:24px;height:24px;display:grid;place-items:center;font:900 17px Arial;box-shadow:0 2px 4px #0003;pointer-events:none}
+#r407Commands button:is([data-command="deliveryToggle"],[data-command="negativeStockSale"])[aria-pressed="true"]>.r407-circle:after{content:"✓";background:#168044}
+#saleDeliveryTile[aria-pressed="false"]:before{content:"✕ ";color:#b82929}
+#toast{top:calc(var(--r427-header-height,90px) + 12px)!important;z-index:12050!important;max-width:calc(100vw - 24px);box-sizing:border-box;text-align:center;pointer-events:none!important}
+.r427PeriodFixed{position:sticky!important;top:calc(var(--r427-header-height,90px) + 4px)!important;z-index:8!important;background:var(--r429-panel,#fff)!important;box-shadow:0 4px 12px #12354c24!important;isolation:isolate}
+#queries #reportsHub{scroll-margin-top:calc(var(--r427-header-height,90px) + var(--r427-report-period-height,130px) + 10px)!important}
+@media print{.r427PeriodFixed{position:static!important;box-shadow:none!important}#r427Cash2Preview{display:none!important}}

@@ -1,0 +1,2 @@
+# Tools3
+Exact delivered Tools2 SHA256 gate. Cash display independent of native print lock; native timeout preserved; no replay on ambiguous result. Existing R361 guarded atomic original-currency remittance; manager invoice shortcuts use existing reports; staff permission scope unchanged. Delivery one session state; success consumes matching revision. Static report filter sticky; physical BT test pending. Tab1 unchanged.
