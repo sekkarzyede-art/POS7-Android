@@ -1,0 +1,2 @@
+# Tools6
+Exact Tools5 APK HTML hash. Fixed left Favorites rail in home only, reserved space, own scroll, bottom gear. Default 20 existing permitted commands or fewer for restricted users. Three responsive size presets, default larger half-area approximation. Local per-user configuration, add/remove/reorder, original images and original guarded click handlers. No change to invoice/accounting code, Tab1 untouched. Tests are fixtures; tablet field test pending.

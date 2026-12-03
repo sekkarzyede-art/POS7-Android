@@ -1,0 +1,32 @@
+/* Separate reserved space on the home screen, no overlap and no invoice layout changes. */
+html[data-r427-fav-size="quarter"]{--r427-fav-w:clamp(54px,7vw,100px)}
+html[data-r427-fav-size="medium"]{--r427-fav-w:clamp(64px,8.5vw,120px)}
+html[data-r427-fav-size="half"]{--r427-fav-w:clamp(74px,10vw,140px)}
+html.r427-fav-active #home.home-page.active{padding-left:calc(var(--r427-fav-w) + 12px)!important;box-sizing:border-box!important;min-width:0!important}
+#r427Favorites6[hidden]{display:none!important}
+#r427Favorites6{position:fixed!important;left:4px!important;right:auto!important;top:var(--fav-top,100px)!important;bottom:var(--fav-bottom,4px)!important;width:var(--r427-fav-w,90px);max-width:calc(100vw - 16px);display:flex;flex-direction:column;box-sizing:border-box;padding:4px;gap:4px;background:var(--r429-panel,#eaf2fa);color:var(--r429-text,#17395b);border:1px solid #a5bdd2;border-radius:12px;z-index:90;overflow:hidden}
+#r427Favorites6 h3{font-size:clamp(10px,1.25vw,16px);text-align:center;margin:2px 0;flex:none;line-height:1.2}
+#r427Favorites6 .r427FavList{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;display:flex;flex-direction:column;gap:4px;scrollbar-width:thin}
+#r427Favorites6 .r427FavItem{flex:none;display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:2px;width:100%;min-width:0;min-height:44px;box-sizing:border-box;padding:3px!important;margin:0!important;border:1px solid #c4d4e2;border-radius:9px;background:#fff!important;color:#193956!important;white-space:normal;touch-action:pan-y}
+#r427Favorites6 .r427FavArt{position:relative;width:100%;aspect-ratio:4/3;display:grid;place-items:center;overflow:hidden;border-radius:6px;font-size:22px}
+#r427Favorites6 .r427FavArt img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
+#r427Favorites6 .r427FavLabel{font-size:clamp(10px,1.15vw,15px);font-weight:800;line-height:1.25;overflow-wrap:anywhere;text-align:center}
+#r427Favorites6 .r427FavMark{position:absolute;top:1px;right:1px;width:18px;height:18px;border-radius:50%;background:#b72535;color:white;display:grid;place-items:center;font:bold 14px Arial;border:1px solid white}
+#r427Favorites6 .r427FavItem[aria-pressed=true] .r427FavMark{background:#168044}
+#r427Favorites6 .r427FavValue{position:absolute;inset:0;display:grid;place-items:center;background:#eff8ffed;color:#153d59;overflow-wrap:anywhere;font-size:clamp(10px,1.4vw,17px);font-weight:900}
+#r427Favorites6 .r427FavGear{flex:none;min-height:44px;width:100%;margin:0!important;padding:2px!important;border-radius:9px;background:var(--r429-accent,#234b76)!important;color:var(--r429-on,#fff)!important;font-size:25px;line-height:1.2}
+#r427Favorites6 .r427FavEmpty{font-size:11px;text-align:center;overflow-wrap:anywhere}
+#r427Fav6Settings{width:min(540px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:12px;border:1px solid #a5bdd2;border-radius:16px;background:var(--r429-panel,#fff);color:var(--r429-text,#183a59);box-sizing:border-box;overflow:hidden}
+#r427Fav6Settings[open]{display:flex;flex-direction:column;gap:8px}
+#r427Fav6Settings::backdrop{background:#112a4960}
+#r427Fav6Settings header,#r427Fav6Settings footer,#r427Fav6Settings .r427FavSizes{display:flex;align-items:center;gap:6px;flex:none;flex-wrap:wrap}
+#r427Fav6Settings h3{flex:1;margin:0;font-size:18px}
+#r427Fav6Settings button{min-height:40px;padding:5px 8px;border-radius:9px}
+#r427Fav6Settings .r427FavSizes button{flex:1}
+#r427Fav6Settings button[aria-pressed=true]{background:#244f79!important;color:#fff!important}
+#r427Fav6Settings .r427FavSettingsScroll{overflow-y:auto;min-height:0;flex:1 1 auto;overscroll-behavior:contain}
+#r427Fav6Settings .r427FavSettingRow{display:flex;gap:4px;align-items:center;padding:4px 0;border-bottom:1px solid #d9e2eb}
+#r427Fav6Settings .r427FavSettingRow span{flex:1;min-width:0;font-size:14px;overflow-wrap:anywhere}
+#r427Fav6Settings .r427FavSettingRow button{min-width:38px}
+#r427Fav6Settings footer span{flex:1}
+@media print{#r427Favorites6,#r427Fav6Settings{display:none!important}html.r427-fav-active #home.home-page.active{padding-left:12px!important}}
