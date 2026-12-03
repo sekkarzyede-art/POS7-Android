@@ -1004,6 +1004,11 @@ jobs:
           python3 pos7-release-audit/unified1-tools4/patch.py "$app/src/main/assets/index.html"
           node --check pos7-release-audit/unified1-tools4/debt.js
           NODE_PATH=/tmp/pos407/node_modules node pos7-release-audit/unified1-tools4/test.cjs "$app/src/main/assets/index.html"
+      - name: Apply requested compact purchase controls to verified Tools4
+        run: |
+          app=r305-android/tab2/POS7_Tablet/app
+          python3 pos7-release-audit/unified1-tools4/purchase.py "$app/src/main/assets/index.html"
+          NODE_PATH=/tmp/pos407/node_modules node pos7-release-audit/unified1-tools4/purchase-test.cjs "$app/src/main/assets/index.html"
       - name: Set upgrade versionCode
         env:
           INSTALLED_CODE: ${{ inputs.installed_version_code }}
@@ -1062,7 +1067,7 @@ jobs:
           "$sdk/apksigner" verify --verbose "$apk"
           actual=$("$sdk/apksigner" verify --print-certs "$apk" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print $2}' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')
           test "$actual" = "$POS7_SIGNING_CERT_SHA256"
-          "$sdk/aapt" dump badging "$apk" | grep -F "package: name='com.sokkarzeyedeh.pos7.permissionslab427' versionCode='$POS7_VERSION_CODE' versionName='485.7.229-r427-permissions-lab-unified1-themes1-tools1-layout1-art1-tools2-tools3-tools4'"
+          "$sdk/aapt" dump badging "$apk" | grep -F "package: name='com.sokkarzeyedeh.pos7.permissionslab427' versionCode='$POS7_VERSION_CODE' versionName='485.7.229-r427-permissions-lab-unified1-themes1-tools1-layout1-art1-tools2-tools3-tools4-purchase1'"
           "$sdk/aapt" dump badging "$apk" > /tmp/bt1-badging.txt
           grep -Fx "application-label:'سكر زيادة'" /tmp/bt1-badging.txt
           if grep -E '^(application-label|launchable-activity:).*تجربة' /tmp/bt1-badging.txt; then echo 'Unexpected trial launcher label'; exit 1; fi
@@ -1074,7 +1079,7 @@ jobs:
           apk=Path('r305-android/tab2/POS7_Tablet/app/build/outputs/apk/release/app-release.apk')
           with zipfile.ZipFile(apk) as z:
               h=z.read('assets/index.html')
-              assert hashlib.sha256(h).hexdigest()==Path('/tmp/unified1-tools4.sha').read_text()
+              assert hashlib.sha256(h).hexdigest()==Path('/tmp/unified1-tools4-purchase.sha').read_text()
               assert h.count(b'id="r427-art1-large-icons"')==1
               assert h.count(b'id="r427-tools2-core"')==1 and h.count(b'id="r427-tools2-ui"')==1 and h.count(b'id="r427-tools2-style"')==1
               m=json.loads(Path('pos7-release-audit/unified1-layout1-art1/manifest.json').read_text())
@@ -1083,7 +1088,7 @@ jobs:
                   assert len(data)==v['bytes'] and hashlib.sha256(data).hexdigest()==v['sha256'],key
               assert h.count(b'id="pos7-r429-themes"')==1 and h.count(b'id="pos7-r429-theme-style"')==1
               assert b'function batchCommit(ctx)' in h and b'r427StockMinimum' in h and b'r427StockZero' in h
-              assert b"badge.textContent='485.7.229-r427-permissions-lab-unified1-themes1-tools1-layout1-art1-tools2-tools3-tools4'" in h
+              assert b"badge.textContent='485.7.229-r427-permissions-lab-unified1-themes1-tools1-layout1-art1-tools2-tools3-tools4-purchase1'" in h
               for n in ('restore_transfer.js','local_restore_r323.js','same_device_r324.js','r331_storage_settings.js','r333_storage_dashboard.js'):
                   assert 'assets/'+n in z.namelist(),n
               assert any(n.startswith('assets/r425-art/') for n in z.namelist())
@@ -1098,14 +1103,14 @@ jobs:
               assert b'r427-shortcut-policy' in h and b'r427PrintStaffReceipt' in h and b'r427PrintStaffVoucher' in h and b'r427-staff-preview-style' in h
               assert b'r427-unified-invoices' in h and b'pos173DraftAccess' in h and b'r427StaffInvoice' not in h and b'r427InvoiceEntry' not in h
               Path('output').mkdir(exist_ok=True)
-              Path('output/POS7_R427_Unified1_Themes1_Tools1_Layout1_Art1_Tools4.html').write_bytes(h)
+              Path('output/POS7_R427_Unified1_Themes1_Tools1_Layout1_Art1_Tools4_Purchase1.html').write_bytes(h)
           PY
-          cp "$apk" output/POS7_R427_Unified1_Themes1_Tools1_Layout1_Art1_Tools4.apk
+          cp "$apk" output/POS7_R427_Unified1_Themes1_Tools1_Layout1_Art1_Tools4_Purchase1.apk
           sha256sum output/*.apk output/*.html > output/SHA256SUMS.txt
           printf 'Offline test only; separate application; restore a test copy locally, no cloud sync.\n' > output/README.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: POS7-R427-Unified1-Themes1-Tools1-Layout1-Art1-Tools4
+          name: POS7-R427-Unified1-Themes1-Tools1-Layout1-Art1-Tools4-Purchase1
           path: output/
           if-no-files-found: error
       - name: Delete temporary signing material

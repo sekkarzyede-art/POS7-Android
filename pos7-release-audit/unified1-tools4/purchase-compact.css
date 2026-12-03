@@ -1,0 +1,6 @@
+/* Hide the old purchase controls only after the existing circular toolbar is mounted. */
+#purchase.r419-ready .sale-picker-pane>label,#purchase.r419-ready .sale-picker-pane>button[aria-controls="pSearch"],#purchase.r419-ready #pos297BackPurchaseInvoice,#purchase.r419-ready .sale-search-wrap>button[aria-label="تركيز البحث"]{display:none!important}
+#purchase.r419-ready .sale-picker-pane .sale-search-wrap{display:block!important;position:static!important;margin:0 0 4px!important;padding:0!important;min-height:0!important}
+#purchase.r419-ready .sale-picker-pane .sale-search-wrap>#pSearch{display:block!important;width:100%!important;max-width:none!important;min-height:44px!important;height:44px!important;margin:0!important;padding:8px 10px!important;box-sizing:border-box!important}
+#purchase.r419-ready #r419PurchaseTools{flex-wrap:wrap!important;min-width:0!important;max-width:100%!important}
+@media(max-width:620px){#purchase.r419-ready .pos7-sale-heading{flex-wrap:wrap!important}#purchase.r419-ready #r419PurchaseTools{justify-content:flex-start!important}}
