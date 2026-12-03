@@ -15,6 +15,7 @@ function setDelivery(value){if(!admin())return false;enabledSession=value?actor(
 function consume(){if(active())setDelivery(false);}
 function el(p,t,txt){const n=document.createElement(t);if(txt!=null)n.textContent=txt;p.append(n);return n;}
 function close(){context=null;$('r427Cash2Preview')?.remove();}
+function reset(){enabledSession=null;close();$('saleDeliveryTile')?.setAttribute('aria-pressed','false');syncDelivery();}
 function alive(){return !!(context&&canCash()&&actor()?.sessionId===context.session);}
 const money=n=>(n<0?'−':'')+'$'+(Math.abs(n)/100).toFixed(2);
 function render(r){
@@ -49,7 +50,7 @@ function art(id){
 }
 function mount(card){
  if(!card)return;
- if(!admin()){for(const id of Object.keys(labels))card.querySelector('[data-command="'+id+'"]')?.remove();close();enabledSession=null;return;}
+ if(!admin()){for(const id of Object.keys(labels))card.querySelector('[data-command="'+id+'"]')?.remove();reset();return;}
  for(const [id,label] of Object.entries(labels)){
   if(card.querySelector('[data-command="'+id+'"]'))continue;
   const b=el(card,'button');b.type='button';b.dataset.command=id;b.title=label;b.setAttribute('aria-label',label);
@@ -59,7 +60,7 @@ function mount(card){
  syncDelivery();
 }
 function check(){if(context&&!alive())close();if(!active()&&enabledSession){enabledSession=null;const tile=$('saleDeliveryTile');tile?.setAttribute('aria-pressed','false');syncDelivery();}}
-function start(){const h=$('home');if(h)new MutationObserver(check).observe(h,{attributes:true,attributeFilter:['class','data-r415-view']});document.addEventListener('click',check,true);document.addEventListener('visibilitychange',check);root.addEventListener('pageshow',check);}
-root.r427Next=Object.freeze({mount,deliveryActive:active,setDelivery,consume,press,close});
+function start(){const h=$('home');if(h)new MutationObserver(check).observe(h,{attributes:true,attributeFilter:['class','data-r415-view']});new MutationObserver(check).observe(document.documentElement,{attributes:true,attributeFilter:['class']});document.addEventListener('click',check,true);document.addEventListener('visibilitychange',check);root.addEventListener('pageshow',check);}
+root.r427Next=Object.freeze({mount,deliveryActive:active,setDelivery,consume,press,close,reset});
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })(window);
