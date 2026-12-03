@@ -1,0 +1,1 @@
+Exact Tools1 source SHA from delivered APK. Three-column principal tiles, distinct filtered due-date shortcuts, printer settings card, existing group routes and permissions preserved. No Tab1/cloud/native/financial change. Physical device validation remains.
