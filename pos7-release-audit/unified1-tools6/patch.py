@@ -17,6 +17,8 @@ subprocess.run(['node','--check'],input=body,text=True,check=True)
 h=left+'<style id="r427-product-viewport6-style">'+(base/'product-viewport.css').read_text()+'</style>\n<script id="r427-product-viewport6">'+(base/'product-viewport.js').read_text()+'</script>\n'+a+body+'</script>'+right
 
 h=h.replace(old,new)+'\n<style id="r427-tools6-favorites-style">'+(base/'favorites.css').read_text()+'</style>\n<script id="r427-tools6-favorites">'+(base/'favorites.js').read_text()+'</script>\n'
+subprocess.run(['node','--check',str(base/'section-nav.js')],check=True)
+h+='\n<style id="r427-section-nav6-style">'+(base/'section-nav.css').read_text()+'</style>\n<script id="r427-section-nav6">'+(base/'section-nav.js').read_text()+'</script>\n'
 p.write_bytes(h.encode());g=p.parents[3]/'build.gradle';raw=g.read_text();assert raw.count(old)==1;g.write_text(raw.replace(old,new))
 Path('/tmp/unified1-tools6.sha').write_text(hashlib.sha256(p.read_bytes()).hexdigest())
 print('PASS exact delivered Tools5; append-only Favorites6; original actions unchanged')

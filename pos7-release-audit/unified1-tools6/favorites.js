@@ -34,7 +34,8 @@ function hide(){
 function layout(){
  if(!rail||rail.hidden)return;
  const top=document.querySelector('header.top,.top'),r=top?.getBoundingClientRect();
- const y=Math.max(4,Math.min(innerHeight-60,Math.ceil(r?.bottom||0)+4)),nav=document.querySelector('nav.bottom'),nr=nav?.getBoundingClientRect(),bottom=nr&&nr.height&&getComputedStyle(nav).display!=='none'?Math.max(4,innerHeight-nr.top+4):4;
+ const bar=$('r427SectionNav6'),barBottom=bar&&!bar.hidden?bar.getBoundingClientRect().bottom:0;
+ const y=Math.max(4,Math.min(innerHeight-60,Math.ceil(Math.max(r?.bottom||0,barBottom))+4)),nav=document.querySelector('nav.bottom'),nr=nav?.getBoundingClientRect(),bottom=nr&&nr.height&&getComputedStyle(nav).display!=='none'?Math.max(4,innerHeight-nr.top+4):4;
  rail.style.setProperty('--fav-top',y+'px');rail.style.setProperty('--fav-bottom',bottom+'px');
 }
 function invoke(id,expectedSession){

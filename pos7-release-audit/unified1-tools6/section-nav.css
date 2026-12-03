@@ -1,0 +1,9 @@
+#r427SectionNav6[hidden]{display:none!important}
+#r427SectionNav6{position:sticky!important;top:var(--r427-section-top,0px)!important;z-index:999!important;display:flex;flex-wrap:nowrap;align-items:stretch;gap:4px;padding:4px 6px;box-sizing:border-box;width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;touch-action:pan-x;scrollbar-width:thin;background:var(--r429-panel,#edf4fa);border-bottom:1px solid #a5bdd2;direction:rtl}
+#r427SectionNav6>button{flex:1 0 clamp(67px,8.4vw,114px);min-width:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;padding:3px 4px!important;margin:0!important;min-height:48px;border:1px solid #c3d4e4;border-radius:9px;background:#fff!important;color:#183a59!important;white-space:normal;box-sizing:border-box}
+#r427SectionNav6>button[aria-current="location"]{background:#234e79!important;color:white!important;border-color:#234e79}
+#r427SectionNav6 .r427SectionArt{display:grid;place-items:center;width:100%;height:clamp(23px,3.5vw,36px);font-size:22px;line-height:1;overflow:hidden}
+#r427SectionNav6 .r427SectionArt img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
+#r427SectionNav6 .r427SectionLabel{font-size:clamp(10px,1.18vw,14px);font-weight:800;line-height:1.25;text-align:center;overflow-wrap:anywhere}
+@media(max-height:420px){#r427SectionNav6 .r427SectionArt{height:21px}#r427SectionNav6>button{min-height:40px;padding:2px!important}}
+@media print{#r427SectionNav6{display:none!important}}
