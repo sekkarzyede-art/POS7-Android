@@ -1019,6 +1019,7 @@ jobs:
           app=r305-android/tab2/POS7_Tablet/app
           python3 pos7-release-audit/unified1-tools6/patch.py "$app/src/main/assets/index.html"
           NODE_PATH=/tmp/pos407/node_modules node pos7-release-audit/unified1-tools6/test.cjs "$app/src/main/assets/index.html"
+          NODE_PATH=/tmp/pos407/node_modules node pos7-release-audit/unified1-tools6/product-viewport-test.cjs "$app/src/main/assets/index.html"
       - name: Set upgrade versionCode
         env:
           INSTALLED_CODE: ${{ inputs.installed_version_code }}
