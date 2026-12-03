@@ -9,3 +9,6 @@ body>#r427Cash2Preview>header{position:sticky;top:-14px;background:inherit;z-ind
 #productModal .r427Product5Shell>.pos182-left-actions,#purchaseNewProductModal .r427Product5Shell>.pos182-left-actions{position:static!important;transform:none!important;display:flex!important;flex-direction:row!important;flex:none;width:100%!important;max-width:none!important;padding:8px!important;box-sizing:border-box!important;gap:8px;background:#f1f6fb;box-shadow:0 -3px 8px #0001}
 .r427Product5Shell>.pos182-left-actions button{flex:1!important;width:auto!important;min-height:44px!important;margin:0!important}.r427Product5Shell .pos182-actions-heading{display:none!important}
 @media print{#r427Cash2Preview,#r427Profit5Dialog{display:none!important}}
+
+/* Closed product dialogs must never intercept taps outside them. */
+#productModal:not(.show),#purchaseNewProductModal:not(.show){display:none!important;pointer-events:none!important}
