@@ -1,0 +1,9 @@
+const assert=require('node:assert/strict'),fs=require('fs'),{chromium}=require('playwright');
+const h=fs.readFileSync(process.argv[2],'utf8'),version='485.7.229-r427-permissions-lab-unified1-themes1-tools1-layout1-art1-tools2-tools3-tools4-purchase1-tools5-tools6-tools7';
+(async()=>{const browser=await chromium.launch({headless:true,args:['--no-sandbox']});const p=await browser.newPage({viewport:{width:1280,height:800}});
+await p.setContent('<main id="fixture"></main>');
+await p.evaluate(({h,version})=>{const src=new DOMParser().parseFromString(h,'text/html');for(const style of src.querySelectorAll('style'))document.head.append(style.cloneNode(true));const header=src.querySelector('header.homeTop').cloneNode(true);header.id='r425Header';header.classList.add('r425-header');const badge=document.createElement('span');badge.id='pos7HeaderVersion';badge.textContent=version;header.append(badge);document.body.prepend(header);const settings=src.getElementById('saleSettingsPage').cloneNode(true);settings.classList.add('active');document.getElementById('fixture').append(settings);},{h,version});
+const about=p.locator('#r427About7'),badge=p.locator('#pos7HeaderVersion'),v=p.locator('#r427AboutVersion7');
+for(const [width,height] of [[1280,800],[640,960],[390,844]]){await p.setViewportSize({width,height});assert.equal(await badge.evaluate(n=>getComputedStyle(n).display),'none');assert(!await v.isVisible());await about.locator('summary').click();assert(await v.isVisible());assert.equal(await v.textContent(),version);assert(await v.evaluate(n=>n.scrollWidth<=n.clientWidth+1));await about.locator('summary').click();}
+await browser.close();console.log('PASS version hidden from header, About Program under settings, exact release version, responsive at three widths.');
+})().catch(e=>{console.error(e);process.exit(1)});

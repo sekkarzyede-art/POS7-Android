@@ -29,7 +29,12 @@ replace("version:VERSION,device:'TAB2',durationSeconds:","version:VERSION,device
 old='485.7.229-r427-permissions-lab-unified1-themes1-tools1-layout1-art1-tools2-tools3-tools4-purchase1-tools5-tools6'
 new=old+'-tools7'
 assert h.count(old)==3
-h=h.replace(old,new);p.write_bytes(h.encode())
+h=h.replace(old,new)
+# Keep legacy version hooks for diagnostics but remove the visual badge from all home layouts.
+# The about entry is static, collapsed, and uses the exact same version as the signed package.
+replace('<h2>⚙️ إعدادات البيع والبرنامج</h2>','<h2>⚙️ إعدادات البيع والبرنامج</h2>\n<details class="panel" id="r427About7"><summary>حول البرنامج</summary><div class="r427AboutBody"><b>سكر زيادة</b><div>رقم النسخة</div><span id="r427AboutVersion7" dir="ltr">'+new+'</span></div></details>')
+h+='\n<style id="r427-about7-style">html body #pos7HeaderVersion,html body header#r425Header.homeTop.top.r425-header #pos7HeaderVersion{display:none!important;visibility:hidden!important;pointer-events:none!important}#r427About7{margin:0 0 14px}#r427About7 summary{cursor:pointer;font-weight:800;padding:8px 0;min-height:32px}#r427About7 .r427AboutBody{display:grid;gap:8px;padding:8px 0}#r427AboutVersion7{display:block;max-width:100%;overflow-wrap:anywhere;word-break:break-word;user-select:text;text-align:left;font-size:13px}</style>\n'
+p.write_bytes(h.encode())
 g=p.parents[3]/'build.gradle';s=g.read_text();assert s.count(old)==1;g.write_text(s.replace(old,new))
 Path('/tmp/unified1-tools7.sha').write_text(hashlib.sha256(p.read_bytes()).hexdigest())
 print('PASS exact Tools6; UI invalidation optimizations, +15% section sizes, redundant debt-label computations bypassed, durable writes unchanged')
