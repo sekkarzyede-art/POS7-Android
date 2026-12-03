@@ -1,0 +1,2 @@
+# Tools5
+Exact Purchase1 asset SHA256. Historical local calendar days with known historical FX and estimated fallback when missing; remittance today only. Floating cash and product panels. Profit PIN separate salted PBKDF2 local setting; legacy 1212 until changed. New product minimum 10% markup rounded up to cents, higher allowed; existing historical products not mass edited. Draft checks scoped to intended invoice and current basket, no deletion of other baskets. Physical device test pending. Tab1 unchanged.
