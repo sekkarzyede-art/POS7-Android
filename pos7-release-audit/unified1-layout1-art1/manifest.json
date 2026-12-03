@@ -1,0 +1,56 @@
+{
+  "homeCards": {
+    "sha256": "295da4588fa51a628cf0ae8e73c24b98f791908e7c72bf3ed10274d3fa110a2a",
+    "bytes": 32326,
+    "width": 640,
+    "height": 480
+  },
+  "sale": {
+    "sha256": "2234574e83f90b03d3745746c2424708f4ed148457fba1ad5af94f9e9cdec73b",
+    "bytes": 28232,
+    "width": 640,
+    "height": 480
+  },
+  "purchase": {
+    "sha256": "9d0f2e6364c7288c31aa0a9e6ff91a26275ff63b32dc87d112b2846a3a66d7dc",
+    "bytes": 35232,
+    "width": 640,
+    "height": 480
+  },
+  "supplierStatement": {
+    "sha256": "9f911b0dc6f472a20d691e63f53ae377e06762dac461f933b0dee8d0586cbfe5",
+    "bytes": 29292,
+    "width": 640,
+    "height": 480
+  },
+  "customerStatement": {
+    "sha256": "5bd3120ddbb8341f7ddeaf33a1c7760228a5a11037ecdfdec49e2b55c3772b0f",
+    "bytes": 32800,
+    "width": 640,
+    "height": 480
+  },
+  "stock": {
+    "sha256": "64eb98c180aff469ba872e3382ef6fe2c7686766c69cb78bc014b797acaa2300",
+    "bytes": 39384,
+    "width": 640,
+    "height": 480
+  },
+  "cashbox": {
+    "sha256": "648fdd448fb6e4d51d592bff5391163277d947eca3880bcbd9b0f7eb5bb32b1a",
+    "bytes": 38336,
+    "width": 640,
+    "height": 480
+  },
+  "reportsCard": {
+    "sha256": "1356b08253d18ce99b8afb3070bf07d987d837dc26ada4f7085ddbf11ce3ef8e",
+    "bytes": 36276,
+    "width": 640,
+    "height": 480
+  },
+  "printerCard": {
+    "sha256": "4863ed5b1da505451be730327cf4d40d1c285a23b4ee32e75fee3288c159625c",
+    "bytes": 27502,
+    "width": 640,
+    "height": 480
+  }
+}
