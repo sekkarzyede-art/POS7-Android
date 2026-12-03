@@ -1,0 +1,2 @@
+# Tools4
+Exact delivered Tools3 APK asset SHA256. Default-enabled manager-controlled local policy blocks credit when outstanding invoice age exceeds 30 calendar days from invoice date; existing remaining-invoice calculation retained, general credit setting remains independent. New/edit commit guards, no automatic cash conversion. Native-only cash report path, no chooser, no Android print fallback, no automatic replay; output confirmation means bytes accepted, physical print pending. Tab1 untouched.

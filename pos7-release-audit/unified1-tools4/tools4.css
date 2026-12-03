@@ -1,0 +1,7 @@
+#r427Debt30Settings[hidden]{display:none!important}
+#r427Debt30Settings button[data-debt30="on"][aria-pressed="true"]{background:#187d48!important;color:white!important}
+#r427Debt30Settings button[data-debt30="off"][aria-pressed="true"]{background:#b82c38!important;color:white!important}
+#r427Debt30Settings button[aria-pressed="false"]{background:#eef1f5!important;color:#263e56!important}
+#r407Commands button[data-command="credit30Block"]>.r407-circle{position:relative}
+#r407Commands button[data-command="credit30Block"]>.r407-circle:after{content:"✕";position:absolute;top:4px;right:4px;z-index:3;background:#bd252d;color:#fff;border:2px solid #fff;border-radius:50%;width:24px;height:24px;display:grid;place-items:center;font:900 17px Arial;box-shadow:0 2px 4px #0003;pointer-events:none}
+#r407Commands button[data-command="credit30Block"][aria-pressed="true"]>.r407-circle:after{content:"✓";background:#168044}
