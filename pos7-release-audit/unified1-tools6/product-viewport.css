@@ -25,3 +25,6 @@
 :is(#productModal,#purchaseNewProductModal).r427-prod-narrow .r427Product5Shell .row2{grid-template-columns:minmax(0,1fr)!important}
 :is(#productModal,#purchaseNewProductModal).r427-prod-short .r427Product5Shell>header{padding:3px 8px!important;min-height:24px!important}
 :is(#productModal,#purchaseNewProductModal).r427-prod-short .r427Product5Shell>.pos182-left-actions{padding:4px!important;gap:4px!important}
+
+/* Prevent inherited position transitions during viewport changes. */
+:is(#productModal,#purchaseNewProductModal),:is(#productModal,#purchaseNewProductModal)>.r427Product5Shell{transition:none!important;animation:none!important}

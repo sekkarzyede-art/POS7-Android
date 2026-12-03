@@ -19,7 +19,7 @@ function bind(modal,shell,head){
  head.addEventListener('pointermove',e=>{if(drag?.id!==e.pointerId)return;const r=modal.getBoundingClientRect();position={x:e.clientX-r.left-drag.x,y:e.clientY-r.top-drag.y};fit();});
  for(const t of ['pointerup','pointercancel','lostpointercapture'])head.addEventListener(t,()=>{drag=null;});
  new MutationObserver(records=>{if(records.some(r=>r.oldValue?.split(/\s+/).includes('show')!==modal.classList.contains('show')))visible();}).observe(modal,{attributes:true,attributeFilter:['class'],attributeOldValue:true});
- root.addEventListener('resize',schedule,{passive:true});root.visualViewport?.addEventListener('resize',schedule,{passive:true});root.visualViewport?.addEventListener('scroll',schedule,{passive:true});
+ const resize=()=>{fit();schedule();};root.addEventListener('resize',resize,{passive:true});root.visualViewport?.addEventListener('resize',resize,{passive:true});root.visualViewport?.addEventListener('scroll',resize,{passive:true});
  if(root.ResizeObserver)new ResizeObserver(schedule).observe(shell);
  modal.addEventListener('focusin',e=>{if(!e.target.matches('input,select,textarea'))return;schedule();requestAnimationFrame(()=>{const box=shell.querySelector('.modalbox');if(!box?.contains(e.target))return;const r=e.target.getBoundingClientRect(),b=box.getBoundingClientRect();if(r.bottom>b.bottom||r.top<b.top)e.target.scrollIntoView({block:'nearest',inline:'nearest'});});});
  visible();

@@ -10,13 +10,22 @@ for(const id of ['productModal','purchaseNewProductModal']){
  await modal.evaluate(n=>n.classList.add('show'));
  for(const [w,hh] of [[640,960],[960,640],[1280,800],[800,1280],[390,844],[844,390],[390,300],[640,260]]){
   await page.setViewportSize({width:w,height:hh});
-  await page.waitForFunction(id=>{const n=document.querySelector('#'+id+' .r427Product5Shell'),r=n.getBoundingClientRect(),v=visualViewport;return r.width>0&&r.left>=v.offsetLeft+7&&r.right<=v.offsetLeft+v.width-7&&r.top>=v.offsetTop+7&&r.bottom<=v.offsetTop+v.height-7;},id);
-  const r=await shell.boundingBox(),f=await footer.boundingBox();
-  assert(f&&f.y>=r.y&&f.y+f.height<=r.y+r.height+1,JSON.stringify({id,w,hh,r,f}));
-  assert(await box.evaluate(n=>n.clientWidth>0&&n.clientHeight>0&&n.scrollWidth<=n.clientWidth+2),JSON.stringify({id,w,hh}));
-  await box.evaluate(n=>n.scrollTop=n.scrollHeight);
-  assert(await box.evaluate(n=>n.scrollTop+n.clientHeight>=n.scrollHeight-2));
-  const fields=box.locator('input:not([type=hidden]),select,textarea');for(let i=0;i<await fields.count();i++){const e=fields.nth(i);if(!await e.isVisible())continue;const a=await e.boundingBox(),b=await box.boundingBox();assert(a.x>=b.x-1&&a.x+a.width<=b.x+b.width+1,JSON.stringify({id,w,hh,a,b}));}
+  // Wait for the fit to use the new viewport, not merely an old smaller rectangle that happens to fit.
+  await page.waitForFunction(({id,w,hh})=>{const m=document.getElementById(id),v=visualViewport,r=m.querySelector('.r427Product5Shell').getBoundingClientRect();return parseFloat(m.style.getPropertyValue('--r427-prod-w'))===w&&parseFloat(m.style.getPropertyValue('--r427-prod-h'))===hh&&r.width>0&&r.left>=v.offsetLeft+7&&r.right<=v.offsetLeft+v.width-7&&r.top>=v.offsetTop+7&&r.bottom<=v.offsetTop+v.height-7;},{id,w,hh});
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  const metrics=await modal.evaluate(n=>{
+   const shell=n.querySelector('.r427Product5Shell'),box=shell.querySelector('.modalbox'),footer=shell.querySelector('.pos182-left-actions');
+   const rect=e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height,right:r.right,bottom:r.bottom}};
+   box.scrollTop=box.scrollHeight;
+   return {shell:rect(shell),body:rect(box),footer:rect(footer),clientWidth:box.clientWidth,clientHeight:box.clientHeight,scrollWidth:box.scrollWidth,scrollHeight:box.scrollHeight,scrollTop:box.scrollTop,fields:[...box.querySelectorAll('input:not([type=hidden]),select,textarea')].filter(e=>e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden').map(e=>({id:e.id,...rect(e)}))};
+  });
+  const {shell:r,body:br,footer:f}=metrics;
+  assert(r.x>=7&&r.y>=7&&r.right<=w-7&&r.bottom<=hh-7,JSON.stringify({id,w,hh,r}));
+  assert(f.y>=r.y&&f.bottom<=r.bottom+1,JSON.stringify({id,w,hh,r,f}));
+  assert(metrics.clientWidth>0&&metrics.clientHeight>0&&metrics.scrollWidth<=metrics.clientWidth+2,JSON.stringify({id,w,hh,metrics}));
+  assert(metrics.scrollTop+metrics.clientHeight>=metrics.scrollHeight-2);
+  for(const field of metrics.fields)assert(field.x>=br.x-1&&field.right<=br.right+1,JSON.stringify({id,w,hh,field,br}));
+
  }
  await modal.evaluate(n=>n.classList.remove('show'));assert(!await modal.isVisible());
 }
