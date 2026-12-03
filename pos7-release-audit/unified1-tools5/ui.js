@@ -1,7 +1,7 @@
 (function(root){'use strict';
 const $=id=>document.getElementById(id),actor=()=>root.v250CurrentActor?.(),manager=()=>actor()?.userId==='USR-SUPER-1';
 function bind(panel,handle,get,set){
- const fit=()=>{if(!panel.isConnected)return;const v=root.visualViewport,w=v?.width||innerWidth,h=v?.height||innerHeight,l=v?.offsetLeft||0,t=v?.offsetTop||0;
+ const fit=()=>{if(!panel.isConnected||!panel.getClientRects().length)return;const v=root.visualViewport,w=v?.width||innerWidth,h=v?.height||innerHeight,l=v?.offsetLeft||0,t=v?.offsetTop||0;
  panel.style.maxWidth=Math.max(0,w-16)+'px';panel.style.maxHeight=Math.max(0,h-16)+'px';const r=panel.getBoundingClientRect(),p=get()||{x:l+(w-r.width)/2,y:t+(h-r.height)/2};
  panel.style.left=Math.max(l+8,Math.min(l+w-r.width-8,p.x))+'px';panel.style.top=Math.max(t+8,Math.min(t+h-r.height-8,p.y))+'px';};
  let drag=null;handle.style.touchAction='none';handle.addEventListener('pointerdown',e=>{if(e.button!==0||e.target.closest('button,input,select'))return;const r=panel.getBoundingClientRect();drag={id:e.pointerId,x:e.clientX-r.left,y:e.clientY-r.top};handle.setPointerCapture(e.pointerId);e.preventDefault()});
@@ -56,10 +56,10 @@ root.r427Product5={price,validate,checkNewRows};
 function arrange(id,prefix){const modal=$(id),box=modal?.querySelector('.modalbox'),actions=modal?.querySelector('.pos182-left-actions');if(!box||!actions)return;
  // Preserve original elements and their handlers; one scrollable body and fixed footer.
  const shell=document.createElement('div');shell.className='r427Product5Shell';const head=document.createElement('header');head.textContent='بيانات الصنف';shell.append(head,box,actions);modal.append(shell);let position=null;
- const opened=()=>{if(!modal.classList.contains('show')){position=null;return;}position=null;shell.style.left='';shell.style.top='';root.r427Float5.bind(shell,head,()=>position,v=>position=v);};
- // Bind drag only once; open uses viewport fit by CSS and reset.
- root.r427Float5.bind(shell,head,()=>position,v=>position=v);
- new MutationObserver(()=>{if(!modal.classList.contains('show')){position=null;shell.style.left='';shell.style.top='';}}).observe(modal,{attributes:true,attributeFilter:['class']});
+ const fit=root.r427Float5.bind(shell,head,()=>position,v=>position=v);
+ const resize=()=>{if(modal.classList.contains('show'))fit();};
+ root.addEventListener('resize',resize,{passive:true});root.visualViewport?.addEventListener('resize',resize,{passive:true});root.visualViewport?.addEventListener('scroll',resize,{passive:true});
+ new MutationObserver(()=>{if(!modal.classList.contains('show')){position=null;shell.style.left='';shell.style.top='';}else{fit();requestAnimationFrame(fit);}}).observe(modal,{attributes:true,attributeFilter:['class']});
  for(const suffix of ['Name','Barcode','Cost','Sell','PiecesPerBox'])$(prefix+suffix)?.setAttribute('required','');
  for(const suffix of ['Cost','Margin','Sell'])$(prefix+suffix)?.addEventListener('input',()=>{
  if(prefix==='m'&&typeof editingProductId!=='undefined'&&editingProductId)return;
