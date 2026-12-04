@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),fs=require('fs'),path=require('path'),{chromium}=require('playwright');
-const filename=process.argv[2],h=fs.readFileSync(filename,'utf8'),assetDir=path.dirname(filename),get=(tag,id)=>h.split('<'+tag+' id="'+id+'">')[1].split('</'+tag+'>')[0];
+const filename=process.argv[2],h=fs.readFileSync(filename,'utf8'),assetDir=path.resolve(path.dirname(filename)),get=(tag,id)=>h.split('<'+tag+' id="'+id+'">')[1].split('</'+tag+'>')[0];
 const art=['homeCards','sale','purchase','supplierStatement','customerStatement','stock','cashbox','reportsCard','printerCard'];
 const print=['editLatestCustomerSale','editLatestPurchase','editLatestSupplierPurchase','printCustomerBalance','printExpensesDay','printExpensesMonth','printLatestCustomerReceipt','printLatestCustomerSale','printLatestSale','printLatestSupplierPayment','printLatestSupplierPurchase','printSupplierBalance'];
 const style=get('style','r427-tools8-harmony-style');
