@@ -1,0 +1,1 @@
+Tools19 on verified Tools18: stronger frosted group wallpaper backdrop (10px); top navigation label font +20%, weight 900. Preserve top-aligned artwork, labels without clipping, original signature and separate offline Tab2 package. No Tab1 modifications.
