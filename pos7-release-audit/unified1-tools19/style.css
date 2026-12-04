@@ -1,0 +1,13 @@
+@media screen{
+/* Frost the wallpaper behind groups only, not the images, labels or controls. */
+html[data-r429-theme][data-r427-wallpaper] :is(#r407Commands[data-r427-grouped="1"],#r420StaffActions)>.r427-group{
+ -webkit-backdrop-filter:blur(10px)!important;
+ backdrop-filter:blur(10px)!important;
+}
+/* +20% relative to Tools18 (10px / 1.18vw / 14px); keep top alignment and wrapping. */
+html #r427SectionNav6>button>.r427SectionLabel{
+ font-size:clamp(12px,1.416vw,16.8px)!important;
+ font-weight:900!important;
+ line-height:1.25!important;
+}
+}
