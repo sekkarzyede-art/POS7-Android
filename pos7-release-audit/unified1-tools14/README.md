@@ -1,0 +1,2 @@
+# Tools14
+Manager-only owner wallet quick icon under quick commands on home. First tap displays actual cash in USD equivalent (native USD and LBP via current FX; split in title), excludes due profits and owner debts. Second tap within 3s opens existing owner wallet; timeout hides amount; clear on logout/navigation. Read-only canonical walletBalance and no new transaction. Additional 20% height and art slot vs Tools13; widths preserved. Tests use canonical wallet calculation with fixture, not physical tablet. Tab1 untouched.
