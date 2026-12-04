@@ -1,0 +1,2 @@
+# Tools13
+Screen-only CSS: +30% actual section-nav button height and artwork slot height relative to Tools12, downward extension without changing widths, horizontal geometry, label height, original art, modal isolation, permissions or accounting. Local Chromium measurement at 640x960, 1280x800, 390x844, 844x390 confirmed ratios. Physical tablet verification pending. Isolated Tab2 only.
