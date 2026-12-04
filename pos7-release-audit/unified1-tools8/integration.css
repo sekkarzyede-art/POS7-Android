@@ -1,0 +1,16 @@
+/* Screen-only palette integration. Preserve dimensions, icon art, financial semantic colors and print output. */
+@media screen{
+html[data-r429-theme] #r407Commands[data-r427-grouped="1"]>.r427-group,html[data-r429-theme] #r420StaffActions>.r427-group{background:var(--r429-bg)!important;border-color:var(--r429-line)!important}
+html[data-r429-theme] :is(#r407Commands,#r420StaffActions)>.r427-group>button{background:var(--r429-tile)!important;border-color:var(--r429-line)!important}
+html[data-r429-theme] :is(#r407Commands,#r420StaffActions)>.r427-group>button>span:last-child{background:var(--r429-tile)!important;color:var(--r429-text)!important;border-color:var(--r429-line)!important}
+html[data-r429-theme] :is(#r407Commands,#r420StaffActions) .r427-group-title{color:var(--r429-head)!important}
+html[data-r429-theme] :is(.top,.homeTop,.back,#r415Back,.nav.active){background:var(--r429-head)!important;color:var(--r429-on)!important}
+html[data-r429-theme] #r427SectionNav6,html[data-r429-theme] #r427Favorites6{background:var(--r429-bg)!important;border-color:var(--r429-line)!important;color:var(--r429-head)!important}
+html[data-r429-theme] #r427SectionNav6>button,html[data-r429-theme] #r427Favorites6 .r427FavItem{background:var(--r429-tile)!important;color:var(--r429-text)!important;border-color:var(--r429-line)!important}
+html[data-r429-theme] #r427SectionNav6>button[aria-current="location"],html[data-r429-theme] #r427Favorites6 .r427FavGear,html[data-r429-theme] #r427Fav6Settings button[aria-pressed=true]{background:var(--r429-head)!important;color:#fff!important;border-color:var(--r429-accent)!important}
+html[data-r429-theme] #r427Fav6Settings{background:var(--r429-tile)!important;color:var(--r429-text)!important;border-color:var(--r429-line)!important}
+html[data-r429-theme] #r429ThemePreview{background:var(--r429-tile);color:var(--r429-text);border-color:var(--r429-line)}
+#r429ThemePreview{max-width:calc(100vw - 24px);min-width:0;box-sizing:border-box}
+#r429ThemePreview .r429-pair{width:100%;justify-content:center}
+#r429ThemePreview .r429-swatch{width:clamp(28px,8vw,58px);flex-shrink:1}
+}

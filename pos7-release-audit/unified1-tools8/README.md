@@ -1,0 +1,2 @@
+# Tools8
+Replace existing theme choices with eight approved palettes. Keep original theme button, manager permission, three-second debounce, device-only persistence and illustrations. Unrecognized/legacy theme defaults to pearl-navy. Existing dimensions, invoice logic, print and semantic red/green untouched. No Tab1 change. Based on exact delivered Tools7 APK asset SHA256. Browser test required; physical display verification pending.
