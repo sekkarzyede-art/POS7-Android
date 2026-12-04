@@ -1,0 +1,21 @@
+/* Detach product editors from the clipped invoice layout. One visual viewport only. */
+@media screen{
+body>#productModal.show,body>#purchaseNewProductModal.show{
+ position:fixed!important;inset:auto!important;left:var(--r427-prod-x,0px)!important;top:var(--r427-prod-y,0px)!important;
+ width:var(--r427-prod-w,100vw)!important;height:var(--r427-prod-h,100dvh)!important;max-width:none!important;max-height:none!important;
+ min-width:0!important;min-height:0!important;box-sizing:border-box!important;padding:0!important;margin:0!important;
+ z-index:2147483500!important;overflow:hidden!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transform:none!important;
+}
+body>#productModal.show>.r427Product5Shell,body>#purchaseNewProductModal.show>.r427Product5Shell{
+ position:absolute!important;inset:auto!important;left:var(--r427-prod-left,8px)!important;top:var(--r427-prod-top,8px)!important;
+ width:var(--r427-prod-shell-w,min(820px,calc(100% - 16px)))!important;max-width:calc(100% - 16px)!important;
+ max-height:calc(100% - 16px)!important;margin:0!important;transform:none!important;box-sizing:border-box!important;
+}
+html:has(body>#purchaseNewProductModal.show) #purchasePickerWrap,
+html:has(body>#purchaseNewProductModal.show) #purchasePickerResults{visibility:hidden!important;pointer-events:none!important}
+html:has(body>#productModal.show) #nameSuggestions{visibility:hidden!important;pointer-events:none!important}
+body>#productModal .r427Product5Shell>.modalbox,body>#purchaseNewProductModal .r427Product5Shell>.modalbox{overscroll-behavior:contain!important;min-width:0!important;max-width:100%!important}
+body>#productModal .r427Product5Shell>header,body>#purchaseNewProductModal .r427Product5Shell>header{z-index:auto!important}
+body>#productModal .r427Product5Shell>.pos182-left-actions,body>#purchaseNewProductModal .r427Product5Shell>.pos182-left-actions{flex:0 0 auto!important;position:static!important}
+html:has(body>#productModal.show) #pos153Modal.open{z-index:2147483600!important}
+}
