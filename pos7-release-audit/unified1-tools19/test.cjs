@@ -1,0 +1,22 @@
+const assert=require('node:assert/strict'),fs=require('fs'),path=require('path'),{chromium}=require('playwright');
+const file=process.argv[2],h=fs.readFileSync(file,'utf8'),css=h.split('<style id="r427-tools19-frosted-bold">')[1].split('</style>')[0];
+const names=['الأوامر السريعة','المبيعات','المشتريات','الموردون','العملاء','المخزون','الصندوق والمصاريف','الأرباح والتقارير','الطباعة عبر Bluetooth','الإعدادات والصلاحيات'];
+const keys=['homeCards','sale','purchase','supplierStatement','customerStatement','stock','cashbox','reportsCard','printerCard','usersPermissions'];
+const imgs=keys.map(k=>'data:image/webp;base64,'+fs.readFileSync(path.join(path.dirname(file),k==='usersPermissions'?'r413-icons':'r427-large-icons',k+'.webp')).toString('base64'));
+(async()=>{const b=await chromium.launch({headless:true,args:['--no-sandbox']}),p=await b.newPage();
+try{for(const [width,height] of [[640,815],[1280,800],[390,844],[844,390]]){
+await p.setViewportSize({width,height});await p.setContent('<!doctype html><html data-r429-theme="creamcoffee"><body><div id="r427SectionNav6"></div></body></html>');
+await p.evaluate(({h,names,imgs})=>{const d=new DOMParser().parseFromString(h,'text/html');for(const s of d.querySelectorAll('style'))if(s.id!=='r427-tools19-frosted-bold')document.head.append(s.cloneNode(true));const nav=document.querySelector('#r427SectionNav6');names.forEach((n,i)=>{const b=document.createElement('button'),a=document.createElement('span'),im=document.createElement('img'),l=document.createElement('span');a.className='r427SectionArt';l.className='r427SectionLabel';im.src=imgs[i];a.append(im);l.textContent=n;b.append(a,l);nav.append(b)})},{h,names,imgs});
+await p.evaluate(()=>Promise.all([...document.querySelectorAll('#r427SectionNav6 img')].map(i=>i.decode())));
+const measure=()=>p.evaluate(()=>[...document.querySelectorAll('#r427SectionNav6>button')].map(b=>{const a=b.querySelector('.r427SectionArt'),im=a.querySelector('img'),l=b.querySelector('.r427SectionLabel'),r=b.getBoundingClientRect(),ar=a.getBoundingClientRect(),ir=im.getBoundingClientRect(),lr=l.getBoundingClientRect(),s=getComputedStyle(im);return {w:r.width,h:r.height,top:r.top,bottom:r.bottom,artTop:ar.top,artBottom:ar.bottom,imageTop:ir.top,imageBottom:ir.bottom,imageWidth:ir.width,imageHeight:ir.height,pos:s.objectPosition,fit:s.objectFit,labelTop:lr.top,labelBottom:lr.bottom,client:l.clientHeight,scroll:l.scrollHeight,natural:im.naturalWidth,font:parseFloat(getComputedStyle(l).fontSize),weight:Number(getComputedStyle(l).fontWeight)}}));
+const before=await measure();assert(before.every(x=>x.w>0&&x.h>0&&x.natural>0));
+await p.addStyleTag({content:css});const after=await measure();
+for(let i=0;i<after.length;i++){const x=before[i],z=after[i];assert(Math.abs(x.w-z.w)<1,JSON.stringify({x,z}));assert(Math.abs(z.font/x.font-1.2)<.005&&z.weight===900,JSON.stringify({x,z}));assert(z.imageTop-z.top<=6&&Math.abs(z.imageTop-z.artTop)<1,JSON.stringify(z));assert(z.imageHeight>0&&z.imageWidth>0&&z.imageBottom<=z.artBottom+1,JSON.stringify(z));assert(z.fit==='contain'&&z.pos==='50% 0%',JSON.stringify(z));assert(z.labelBottom<=z.bottom+1&&z.labelTop>=z.artBottom-1&&z.scroll<=z.client+1,JSON.stringify(z));}
+console.log(width,height,'image top offset',after[0].imageTop-after[0].top,'height',before[0].h,'=>',after[0].h,'all ten images and labels visible');
+}
+await p.setContent('<!doctype html><html data-r429-theme="creamcoffee" data-r427-wallpaper="custom"><body><div id="r407Commands" data-r427-grouped="1"><section class="r427-group"><button>المبيعات</button></section></div><div id="r420StaffActions"><section class="r427-group"><button>المبيعات</button></section></div></body></html>');
+await p.evaluate(h=>{const d=new DOMParser().parseFromString(h,'text/html');for(const s of d.querySelectorAll('style'))document.head.append(s.cloneNode(true))},h);
+assert(await p.evaluate(()=>[...document.querySelectorAll('.r427-group')].every(g=>getComputedStyle(g).backdropFilter==='blur(10px)'&&getComputedStyle(g.querySelector('button')).filter==='none'&&getComputedStyle(g.querySelector('button')).backdropFilter==='none')));
+await p.evaluate(()=>delete document.documentElement.dataset.r427Wallpaper);
+assert(await p.evaluate(()=>[...document.querySelectorAll('.r427-group')].every(g=>getComputedStyle(g).backdropFilter!=='blur(10px)')));
+console.log('PASS Tools19: group-only blur 10px, full artwork and labels, 20% larger font weight 900, widths unchanged on four screens');}finally{await b.close()}})().catch(e=>{console.error(e);process.exit(1)});
