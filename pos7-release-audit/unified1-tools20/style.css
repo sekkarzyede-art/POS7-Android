@@ -1,0 +1,6 @@
+@media screen{
+/* Compact only invoice list rows; preserve column widths, text, action order and print layout. */
+.statement-table>tbody>tr:has(>td>.pos732-row-actions>button[data-pos732-invoice])>td{padding-block:3px!important;vertical-align:middle!important}
+.statement-table>tbody>tr>td>.pos732-row-actions:has(>button[data-pos732-invoice]){row-gap:2px!important}
+.statement-table>tbody>tr>td>.pos732-row-actions>button[data-pos732-invoice]{padding-block:3px!important;min-height:28px!important;height:auto!important;line-height:1.2!important;box-sizing:border-box!important}
+}
