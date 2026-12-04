@@ -1,0 +1,2 @@
+# Tools12
+Two card-to-cash and cash-to-card draft shortcuts in existing cashbox transfer panel; USD/LBP and main/cashier selectable, default USD/main. Canonical wish_usd/wish_lbp only. No posting from the preset. Existing confirmation, permission guard, source balance, journal, and atomic R361 transaction remain unchanged. Eight direction/currency/cashbox tests with simulated persistence boundary; physical tablet verification pending. Offline Tab2 only.
