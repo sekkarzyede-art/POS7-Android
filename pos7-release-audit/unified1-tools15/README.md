@@ -1,0 +1,2 @@
+# Tools15
+Add manager-only editLatestSale command directly in Sales group, reusing original editLatestCustomerSale artwork and invoice(s,true,'edit') / r427EditLastById. Select latest saved noncancelled sale by date and serial; preserve draft, receipt, permission and session guard; no new invoice. Tools14 wallet and navigation retained. Automated fixture tests exercise existing selection and guard code, final editSale call stubbed. Tab1 unchanged.
