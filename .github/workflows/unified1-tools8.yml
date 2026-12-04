@@ -1033,6 +1033,7 @@ jobs:
           app=r305-android/tab2/POS7_Tablet/app
           python3 pos7-release-audit/unified1-tools8/patch.py "$app/src/main/assets/index.html"
           NODE_PATH=/tmp/pos407/node_modules node pos7-release-audit/unified1-tools8/test.cjs "$app/src/main/assets/index.html"
+          NODE_PATH=/tmp/pos407/node_modules node pos7-release-audit/unified1-tools8/harmony-test.cjs "$app/src/main/assets/index.html"
       - name: Set upgrade versionCode
         env:
           INSTALLED_CODE: ${{ inputs.installed_version_code }}
@@ -1105,7 +1106,7 @@ jobs:
               h=z.read('assets/index.html')
               assert hashlib.sha256(h).hexdigest()==Path('/tmp/unified1-tools8.sha').read_text()
               assert h.count(b'id="r427AboutVersion7"')==1 and b'id="r427-about7-style"' in h
-              assert h.count(b'id="r427-tools8-palette-style"')==1
+              assert h.count(b'id="r427-tools8-palette-style"')==1 and h.count(b'id="r427-tools8-harmony-style"')==1
               assert h.count(b'id="r427-art1-large-icons"')==1
               assert h.count(b'id="r427-tools2-core"')==1 and h.count(b'id="r427-tools2-ui"')==1 and h.count(b'id="r427-tools2-style"')==1
               m=json.loads(Path('pos7-release-audit/unified1-layout1-art1/manifest.json').read_text())

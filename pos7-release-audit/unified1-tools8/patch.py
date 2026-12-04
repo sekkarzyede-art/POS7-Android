@@ -24,6 +24,33 @@ assert n==5,'remove every previous palette'
 # Keep old shared selectors, replace only their palette definitions.
 h=left+start+'\n'+(base/'palette.css').read_text()+'\n'+style+'</style>'+right
 h+='\n<style id="r427-tools8-palette-style">'+(base/'integration.css').read_text()+'</style>\n'
+# Keep the nine existing large icon style blocks intact; append only scoped card styling.
+h+='\n<style id="r427-tools8-harmony-style">'+(base/'harmony.css').read_text()+'</style>\n'
+# Prefer the actual packaged Art1 files for copies in the navigation and favorites.
+large_ids=["homeCards","sale","purchase","supplierStatement","customerStatement","stock","cashbox","reportsCard","printerCard"]
+# JSON array literal is also valid Python here (strings only).
+start='<script id="r427-section-nav6">'
+left,tail=h.split(start,1);body,right=tail.split('</script>',1)
+body=one(body,"const img=imageButton?.querySelector('.r407-circle img')?.getAttribute('src')||'';","const img="+json.dumps(large_ids)+".includes(imageButton?.dataset.command)?'r427-large-icons/'+imageButton.dataset.command+'.webp':imageButton?.querySelector('.r407-circle img')?.getAttribute('src')||'';")
+subprocess.run(['node','--check'],input=body,text=True,check=True)
+h=left+start+body+'</script>'+right
+start='<script id="r427-tools6-favorites">'
+left,tail=h.split(start,1);body,right=tail.split('</script>',1)
+body=one(body,"function art(b){return b?.querySelector('.r407-circle img')?.getAttribute('src')||'';}","function art(b){return "+json.dumps(large_ids)+".includes(b?.dataset.command)?'r427-large-icons/'+b.dataset.command+'.webp':b?.querySelector('.r407-circle img')?.getAttribute('src')||'';}")
+subprocess.run(['node','--check'],input=body,text=True,check=True)
+h=left+start+body+'</script>'+right
+# Verify all original print assets actually exist in the generated Android assets tree.
+asset_dir=p.parent
+for name in ['editLatestCustomerSale','editLatestPurchase','editLatestSupplierPurchase','printCustomerBalance','printExpensesDay','printExpensesMonth','printLatestCustomerReceipt','printLatestCustomerSale','printLatestSale','printLatestSupplierPayment','printLatestSupplierPurchase','printSupplierBalance']:
+ assert (asset_dir/'r427-print'/(name+'.webp')).is_file(),name
+for name in large_ids:
+ assert (asset_dir/'r427-large-icons'/(name+'.webp')).is_file(),name
+start='<script id="r427-print-script">'
+left,tail=h.split(start,1);body,right=tail.split('</script>',1)
+body=one(body,"img.decoding='async';img.loading='lazy';img.draggable=false;","img.decoding='async';img.loading='eager';img.draggable=false;img.addEventListener('error',()=>{if(id!=='printLatestSale')img.src='r427-print/printLatestSale.webp';},{once:true});")
+subprocess.run(['node','--check'],input=body,text=True,check=True)
+h=left+start+body+'</script>'+right
+
 old='485.7.229-r427-permissions-lab-unified1-themes1-tools1-layout1-art1-tools2-tools3-tools4-purchase1-tools5-tools6-tools7'
 new=old+'-tools8'
 assert h.count(old)==4
