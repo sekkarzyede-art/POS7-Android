@@ -1,0 +1,1 @@
+Tools20 on verified Tools19. User requested vertical spacing only. Compact invoice lists on screen (sales/purchases); preserve width, font, order, actions, accounting, and print layout. Local Chromium against actual Tools19 HTML: 81.5px -> 64.5px at 640px width; columns and button widths/heights unchanged. Tab1 untouched.
