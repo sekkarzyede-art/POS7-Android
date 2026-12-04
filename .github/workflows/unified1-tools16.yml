@@ -1071,20 +1071,17 @@ jobs:
           app=r305-android/tab2/POS7_Tablet/app
           python3 pos7-release-audit/unified1-tools15/patch.py "$app/src/main/assets/index.html"
           NODE_PATH=/tmp/pos407/node_modules node pos7-release-audit/unified1-tools15/test.cjs "$app/src/main/assets/index.html"
-      - name: Apply Tools16 fixed wallpapers and adjacent settings shortcut
+      - name: Apply Tools16 arbitrary local image wallpaper and adjacent settings shortcut
         run: |
           app=r305-android/tab2/POS7_Tablet/app
           python3 pos7-release-audit/unified1-tools16/patch.py "$app/src/main/assets/index.html"
+          grep -q 'onShowFileChooser' "$app/src/main/java/com/sokkarzeyedeh/pos7/MainActivity.java"
           /tmp/pos413-pillow/bin/python - <<'PY'
-          import base64,json,io
           from PIL import Image
-          from pathlib import Path
-          o={'format':'POS7-wallpaper-v1'}
-          for k,c in [('dark','#07192b'),('light','#eeeeee')]:
-              b=io.BytesIO();Image.new('RGB',(941,1672),c).save(b,'WEBP');o[k]=base64.b64encode(b.getvalue()).decode()
-          Path('/tmp/tools16-wallpaper-test.json').write_text(json.dumps(o))
+          Image.new('RGB',(1000,2000),'#07192b').save('/tmp/tools16-test.png')
+          Image.new('RGB',(640,480),'#eeeeee').save('/tmp/tools16-test.jpg')
           PY
-          NODE_PATH=/tmp/pos407/node_modules node pos7-release-audit/unified1-tools16/test.cjs "$app/src/main/assets/index.html" /tmp/tools16-wallpaper-test.json
+          NODE_PATH=/tmp/pos407/node_modules node pos7-release-audit/unified1-tools16/test.cjs "$app/src/main/assets/index.html" /tmp/tools16-test.png /tmp/tools16-test.jpg
       - name: Set upgrade versionCode
         env:
           INSTALLED_CODE: ${{ inputs.installed_version_code }}

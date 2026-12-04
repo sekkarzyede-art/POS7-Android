@@ -1,72 +1,57 @@
 (function(root){'use strict';
-const $=id=>document.getElementById(id),key='pos7.r427.wallpaper.v1',ids=['dark','light'],names={dark:'كحلي — أزرق وأخضر',light:'أبيض — فضي ورمادي'};
-const actor=()=>root.v250CurrentActor?.(),manager=()=>actor()?.userId==='USR-SUPER-1';
-let choice='',session=null,urls={},ready=false,busy=false,dbPromise=null;
-try{const x=localStorage.getItem(key);if(ids.includes(x))choice=x;}catch(e){}
-function db(){
- if(!dbPromise)dbPromise=new Promise((resolve,reject)=>{const r=indexedDB.open('POS7_LOCAL_WALLPAPERS_V1',1);r.onupgradeneeded=()=>r.result.createObjectStore('images');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.onblocked=()=>reject(Error('storage blocked'));}).catch(e=>{dbPromise=null;throw e});
- return dbPromise;
-}
-async function load(){const d=await db();return new Promise((resolve,reject)=>{const t=d.transaction('images','readonly'),r=t.objectStore('images').get('pair');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
-async function store(pair){const d=await db();return new Promise((resolve,reject)=>{const t=d.transaction('images','readwrite');t.objectStore('images').put(pair,'pair');t.oncomplete=resolve;t.onerror=()=>reject(t.error);t.onabort=()=>reject(t.error||Error('storage aborted'));});}
-function refresh(){
- const layer=$('r427WallpaperLayer16'),active=ids.includes(choice)&&urls[choice];
- if(layer){layer.style.backgroundImage=active?'url("'+urls[choice]+'")':'';}
- if(active)document.documentElement.dataset.r427Wallpaper=choice;else delete document.documentElement.dataset.r427Wallpaper;
+const $=id=>document.getElementById(id),actor=()=>root.v250CurrentActor?.(),manager=()=>actor()?.userId==='USR-SUPER-1';
+let dbPromise, url='', ready=false,busy=false,session=null;
+function authorized(s){return manager()&&s!=null&&actor()?.sessionId===s}
+function db(){if(!dbPromise)dbPromise=new Promise((resolve,reject)=>{const r=indexedDB.open('POS7_LOCAL_WALLPAPERS_V1',1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('images'))r.result.createObjectStore('images')};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.onblocked=()=>reject(Error('storage blocked'))}).catch(e=>{dbPromise=null;throw e});return dbPromise}
+async function read(){const d=await db();return new Promise((resolve,reject)=>{const t=d.transaction('images','readonly'),r=t.objectStore('images').get('custom');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
+async function write(blob){const d=await db();return new Promise((resolve,reject)=>{const t=d.transaction('images','readwrite'),s=t.objectStore('images');if(blob)s.put(blob,'custom');else s.delete('custom');t.oncomplete=resolve;t.onerror=()=>reject(t.error);t.onabort=()=>reject(t.error||Error('storage aborted'))})}
+function refresh(){const layer=$('r427WallpaperLayer16');if(layer)layer.style.backgroundImage=url?'url("'+url+'")':'';if(url)document.documentElement.dataset.r427Wallpaper='custom';else delete document.documentElement.dataset.r427Wallpaper;
  const d=$('r427WallpaperPicker16');if(!d)return;
- for(const b of d.querySelectorAll('[data-wallpaper]')){const u=urls[b.dataset.wallpaper],img=b.querySelector('img');b.disabled=!u||busy;b.setAttribute('aria-pressed',String(!!u&&choice===b.dataset.wallpaper));if(u){if(img.src!==u)img.src=u;img.hidden=false;}else{img.removeAttribute('src');img.hidden=true;}}
- $('r427WallpaperStatus16').textContent=busy?'جارٍ حفظ الصورتين…':!ready?'جارٍ قراءة الخلفيات…':urls.dark&&urls.light?'اختر إحدى الخلفيتين':'استورد ملف خلفيات المتجر مرة واحدة لإظهار الصورتين.';
- $('r427WallpaperImport16').disabled=busy;
+ const im=$('r427WallpaperPreview16');if(url){if(im.src!==url)im.src=url;im.hidden=false}else{im.removeAttribute('src');im.hidden=true}
+ $('r427WallpaperImport16').disabled=!ready||busy;
+ $('r427WallpaperReset16').disabled=!ready||busy||!url;
+ $('r427WallpaperStatus16').textContent=busy?'جارٍ حفظ الخلفية…':!ready?'جارٍ قراءة الخلفية…':url?'الخلفية الحالية محفوظة على الجهاز':'اختر أي صورة من الجهاز (JPG أو PNG أو WebP).';
 }
-function setPair(pair){
- if(!pair||!ids.every(k=>pair[k] instanceof Blob&&pair[k].type==='image/webp'))return false;
- const old=urls;urls={dark:URL.createObjectURL(pair.dark),light:URL.createObjectURL(pair.light)};refresh();for(const u of Object.values(old))URL.revokeObjectURL(u);return true;
-}
-function close(){const d=$('r427WallpaperPicker16');if(d?.open)d.close();session=null;}
-function authorized(s){return manager()&&actor()?.sessionId===s&&s!=null;}
-function choose(v){if(!authorized(session)){close();return;}if(v&&!urls[v])return;choice=ids.includes(v)?v:'';try{if(choice)localStorage.setItem(key,choice);else localStorage.removeItem(key)}catch(e){root.toast?.('تعذر حفظ اختيار الخلفية');}refresh();close();}
-async function decode(v){
- if(typeof v!=='string'||v.length>1400000||!v.length)throw Error('حجم الصورة غير صالح');
- const s=atob(v),b=Uint8Array.from(s,c=>c.charCodeAt(0));
- if(b.length<20||b.length>1048576||String.fromCharCode(...b.slice(0,4))!=='RIFF'||String.fromCharCode(...b.slice(8,12))!=='WEBP')throw Error('صيغة الصورة غير صالحة');
- const blob=new Blob([b],{type:'image/webp'}),u=URL.createObjectURL(blob),im=new Image();
- try{im.src=u;await im.decode();if(im.naturalWidth!==941||im.naturalHeight!==1672)throw Error('أبعاد الصورة غير مطابقة');}finally{URL.revokeObjectURL(u);}
- return blob;
+function setImage(blob){const old=url;url=blob instanceof Blob&&blob.type.startsWith('image/')?URL.createObjectURL(blob):'';refresh();if(old)URL.revokeObjectURL(old)}
+function close(){const d=$('r427WallpaperPicker16');if(d?.open)d.close();session=null}
+async function prepare(file){
+ if(!file||file.size<=0||file.size>24*1024*1024)throw Error('اختر صورة بحجم لا يتجاوز 24 ميغابايت');
+ const head=new Uint8Array(await file.slice(0,12).arrayBuffer());
+ const png=head.length>=8&&[137,80,78,71,13,10,26,10].every((v,i)=>head[i]===v);
+ const jpg=head[0]===255&&head[1]===216&&head[2]===255;
+ const webp=head.length>=12&&String.fromCharCode(...head.slice(0,4))==='RIFF'&&String.fromCharCode(...head.slice(8,12))==='WEBP';
+ if(!png&&!jpg&&!webp)throw Error('الصيغ المدعومة JPG وPNG وWebP فقط');
+ const source=URL.createObjectURL(file),im=new Image();let canvas;
+ try{im.src=source;await im.decode();const w=im.naturalWidth,h=im.naturalHeight;if(w<1||h<1||w*h>48000000)throw Error('أبعاد الصورة كبيرة جدًا');
+ const scale=Math.min(1,1600/Math.max(w,h));canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(w*scale));canvas.height=Math.max(1,Math.round(h*scale));
+ const ctx=canvas.getContext('2d');if(!ctx)throw Error('تعذر تجهيز الصورة');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(im,0,0,canvas.width,canvas.height);
+ let blob=await new Promise(r=>canvas.toBlob(r,'image/webp',.82));if(!blob||blob.type!=='image/webp')blob=await new Promise(r=>canvas.toBlob(r,'image/jpeg',.82));if(!blob||blob.size>2*1024*1024)throw Error('تعذر ضغط الصورة');return blob;
+ }finally{URL.revokeObjectURL(source);if(canvas){canvas.width=1;canvas.height=1}}
 }
 async function importFile(file,s){
- if(!file||busy||!authorized(s))return;
- busy=true;refresh();
- try{
-  if(file.size>3000000)throw Error('الملف كبير جدًا');
-  const o=JSON.parse(await file.text());if(o.format!=='POS7-wallpaper-v1')throw Error('اختر ملف خلفيات المتجر المخصص');
-  const pair={dark:await decode(o.dark),light:await decode(o.light)};
-  if(!authorized(s))return;
-  await store(pair);setPair(pair);root.toast?.('تم حفظ الخلفيتين على الجهاز');
- }catch(e){if(authorized(s))root.toast?.('تعذر استيراد الخلفيات: '+(e.message||'خطأ في الملف'));}
- finally{busy=false;ready=true;refresh();}
+ if(!ready||busy||!file||!authorized(s))return;busy=true;refresh();
+ try{const blob=await prepare(file);if(!authorized(s))return;await write(blob);setImage(blob);if(authorized(s)){root.toast?.('تم اعتماد الخلفية');close()}}
+ catch(e){if(authorized(s))root.toast?.('تعذر اعتماد الصورة: '+(e.message||'خطأ في الملف'))}
+ finally{busy=false;refresh()}
 }
-function open(){if(!manager())return;session=actor()?.sessionId;
- let d=$('r427WallpaperPicker16');if(!d){
-  d=document.createElement('dialog');d.id='r427WallpaperPicker16';d.dir='rtl';d.setAttribute('aria-label','تغيير الخلفية');
-  const title=document.createElement('h3');title.textContent='تغيير الخلفية';d.append(title);
-  const status=document.createElement('p');status.id='r427WallpaperStatus16';status.setAttribute('role','status');d.append(status);
-  const grid=document.createElement('div');grid.className='r427WallpaperChoices16';
-  for(const k of ids){const b=document.createElement('button');b.type='button';b.dataset.wallpaper=k;const img=document.createElement('img');img.alt='';img.width=941;img.height=1672;img.hidden=true;const text=document.createElement('span');text.textContent=names[k];b.append(img,text);b.onclick=()=>choose(k);grid.append(b);}d.append(grid);
-  const file=document.createElement('input');file.type='file';file.accept='.json,application/json';file.id='r427WallpaperFile16';file.hidden=true;file.onchange=()=>{const f=file.files?.[0];file.value='';void importFile(f,session);};d.append(file);
-  const imp=document.createElement('button');imp.type='button';imp.id='r427WallpaperImport16';imp.textContent='استيراد الخلفيتين مرة واحدة';imp.onclick=()=>{if(authorized(session))file.click();};d.append(imp);
-  const actions=document.createElement('div');actions.className='r427WallpaperActions16';
-  for(const [label,handler] of [['استعادة الخلفية الأصلية',()=>choose('')],['إلغاء',close]]){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=handler;actions.append(b);}d.append(actions);d.addEventListener('close',()=>{session=null;});document.body.append(d);
- }refresh();if(!d.open)d.showModal();
+async function reset(){const s=session;if(!ready||busy||!authorized(s))return;busy=true;refresh();try{await write(null);setImage(null);if(authorized(s))close()}catch(e){if(authorized(s))root.toast?.('تعذر استعادة الخلفية الأصلية')}finally{busy=false;refresh()}}
+function open(){if(!manager()||busy)return;session=actor()?.sessionId;if(!authorized(session))return;
+ let d=$('r427WallpaperPicker16');if(!d){d=document.createElement('dialog');d.id='r427WallpaperPicker16';d.dir='rtl';d.setAttribute('aria-label','تغيير الخلفية');
+ const title=document.createElement('h3');title.textContent='تغيير الخلفية';d.append(title);
+ const status=document.createElement('p');status.id='r427WallpaperStatus16';status.setAttribute('role','status');d.append(status);
+ const preview=document.createElement('img');preview.id='r427WallpaperPreview16';preview.alt='الخلفية الحالية';preview.hidden=true;d.append(preview);
+ const input=document.createElement('input');input.type='file';input.accept='image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp';input.id='r427WallpaperFile16';input.hidden=true;input.onchange=()=>{const f=input.files?.[0],s=session;input.value='';void importFile(f,s)};d.append(input);
+ for(const [id,label,handler] of [['r427WallpaperImport16','اختيار صورة من الجهاز',()=>{if(authorized(session)&&ready&&!busy)input.click()}],['r427WallpaperReset16','استعادة الخلفية الأصلية',reset],['r427WallpaperClose16','إلغاء',close]]){const b=document.createElement('button');b.id=id;b.type='button';b.textContent=label;b.onclick=handler;d.append(b)}
+ d.addEventListener('close',()=>{if(!d.open)session=null});document.body.append(d)
+ }refresh();if(!d.open)d.showModal()
 }
-function mount(card){
- const existing=$('r427WallpaperButton16');if(!manager()){existing?.remove();close();return;}if(!card||(existing&&card.contains(existing)))return;existing?.remove();
+function mount(card){const existing=$('r427WallpaperButton16');if(!manager()){existing?.remove();close();return}if(!card||(existing&&card.contains(existing)))return;existing?.remove();
  const b=document.createElement('button');b.type='button';b.id='r427WallpaperButton16';b.dataset.command='wallpaper';b.title='تغيير الخلفية';b.setAttribute('aria-label','تغيير الخلفية');
- const art=document.createElement('span');art.className='r407-circle';art.textContent='▧';art.setAttribute('aria-hidden','true');const label=document.createElement('span');label.textContent='تغيير الخلفية';b.append(art,label);b.onclick=open;card.append(b);
+ const art=document.createElement('span');art.className='r407-circle';art.setAttribute('aria-hidden','true');art.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 176 132"><rect x="25" y="15" width="126" height="102" rx="13" fill="#e4e9ee" stroke="#385d83" stroke-width="4"/><circle cx="118" cy="44" r="13" fill="#efb94c"/><path d="M29 104l39-45 25 29 15-17 39 38H29z" fill="#477a92"/><path d="M30 104l38-45 25 29-13 16z" fill="#74b0aa"/></svg>';const label=document.createElement('span');label.textContent='تغيير الخلفية';b.append(art,label);b.onclick=open;card.append(b)
 }
-function start(){
- if(!$('r427WallpaperLayer16')){const layer=document.createElement('div');layer.id='r427WallpaperLayer16';layer.setAttribute('aria-hidden','true');document.body.prepend(layer);}
- const h=$('home');if(h)new MutationObserver(()=>{if(!h.classList.contains('active')||!manager())close();}).observe(h,{attributes:true,attributeFilter:['class','data-r415-view']});
- load().then(setPair).catch(()=>{}).finally(()=>{ready=true;refresh();});
+function start(){if(!$('r427WallpaperLayer16')){const l=document.createElement('div');l.id='r427WallpaperLayer16';l.setAttribute('aria-hidden','true');document.body.prepend(l)}
+ read().then(setImage).catch(()=>{}).finally(()=>{ready=true;refresh()});
+ // Do not close on home rerender or native file picker focus transitions. Guard every privileged action instead.
 }
-root.r427Wallpaper16=Object.freeze({mount,close});if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+root.r427Wallpaper16=Object.freeze({mount,close});if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start()
 })(window);

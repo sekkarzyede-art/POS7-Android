@@ -22,4 +22,4 @@ assert h.count(old)==4
 h=h.replace(old,new);p.write_bytes(h.encode())
 g=p.parents[3]/'build.gradle';s=g.read_text();assert s.count(old)==1;g.write_text(s.replace(old,new))
 Path('/tmp/unified1-tools16.sha').write_text(hashlib.sha256(p.read_bytes()).hexdigest())
-print('PASS Tools16: manager settings wallpaper shortcut next to theme, independent local image store, original invoice route retained')
+print('PASS Tools16: manager settings wallpaper shortcut next to theme, arbitrary JPG PNG WebP local image store, original invoice route retained')
