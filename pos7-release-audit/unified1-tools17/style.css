@@ -1,0 +1,21 @@
+@media screen{
+/* Invert the broad headings using the current theme's highlight and foreground. */
+html[data-r429-theme] :is(#r407Commands,#r420StaffActions) .r427-group-title,
+html[data-r429-theme][data-r427-wallpaper] :is(#r407Commands,#r420StaffActions) .r427-group-title{
+ color:var(--r429-on,#fff)!important;
+ background:var(--r429-head,#193D65)!important;
+ border-radius:8px!important;
+ padding:6px 10px 9px!important;
+}
+html[data-r429-theme] :is(#r407Commands,#r420StaffActions) .r427-group-title::after{
+ background:var(--r429-accent,#357BC0)!important;
+ right:10px!important;left:10px!important;bottom:3px!important;height:2px!important;
+}
+/* 1.56 x 1.20 = 1.872; width, wrapping and label sizing remain unchanged. */
+html[data-r429-theme] #r427SectionNav6>button,#r427SectionNav6>button{min-height:calc(1.872 * max(72px,calc(clamp(39.675px,6.0375vw,62.1px) + clamp(25px,2.95vw,35px) + 11px)))!important}
+#r427SectionNav6 .r427SectionArt{height:clamp(74.2716px,11.3022vw,116.2512px)!important}
+@media(max-height:420px){
+html[data-r429-theme] #r427SectionNav6>button,#r427SectionNav6>button{min-height:calc(1.872 * max(60px,calc(36.225px + clamp(25px,2.95vw,35px) + 7px)))!important}
+#r427SectionNav6 .r427SectionArt{height:67.8132px!important}
+}
+}

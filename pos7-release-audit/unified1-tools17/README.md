@@ -1,0 +1,1 @@
+Tools17 visual-only change on the successful Tools16. Section titles use the current theme highlight background and its contrasting foreground. Top horizontal buttons and artwork height increase by another 20% relative to Tools16; widths, labels, actions, permissions and wallpaper persistence unchanged. Browser test covers all 8 themes with/without wallpaper and 4 viewports.
