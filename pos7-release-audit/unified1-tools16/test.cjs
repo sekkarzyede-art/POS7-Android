@@ -19,7 +19,7 @@ const styles=[...h.matchAll(/<style(?:\s[^>]*)?>([\s\S]*?)<\/style>/g)].map(x=>x
  await init();await choose();
  assert(await p.locator('#r427WallpaperReset16').isDisabled());
  await file.setInputFiles(process.argv[3]);
- await p.waitForFunction(()=>document.documentElement.dataset.r427Wallpaper==='custom');await d.waitFor({state:'hidden'});
+ await p.waitForFunction(()=>document.documentElement.dataset.r427Wallpaper==='custom'&&!document.getElementById('r427WallpaperImport16').disabled);assert(await d.isVisible());await p.locator('#r427WallpaperClose16').click();await d.waitFor({state:'hidden'});
  const layer=p.locator('#r427WallpaperLayer16');
  for(const [width,height] of [[640,960],[1280,800],[390,844],[844,390]]){
   await p.setViewportSize({width,height});const before=await layer.boundingBox();assert.equal(before.width,width);assert.equal(before.height,height);
@@ -31,8 +31,8 @@ const styles=[...h.matchAll(/<style(?:\s[^>]*)?>([\s\S]*?)<\/style>/g)].map(x=>x
  const theme=await p.locator('html').getAttribute('data-r429-theme');
  await file.setInputFiles({name:'bad.png',mimeType:'image/png',buffer:Buffer.from('not an image')});await p.waitForFunction(()=>messages.some(m=>m.includes('تعذر اعتماد')));
  assert.equal(await p.locator('html').getAttribute('data-r427-wallpaper'),'custom');assert(await d.isVisible());
- await file.setInputFiles(process.argv[4]);await d.waitFor({state:'hidden'});await choose();assert.deepEqual(await p.locator('#r427WallpaperPreview16').evaluate(async e=>{await e.decode();return [e.naturalWidth,e.naturalHeight]}),[640,480]);
- await p.locator('#r427WallpaperReset16').click();await d.waitFor({state:'hidden'});assert.equal(await p.locator('html').getAttribute('data-r427-wallpaper'),null);
+ await file.setInputFiles(process.argv[4]);await p.waitForFunction(()=>!document.getElementById('r427WallpaperImport16').disabled&&document.getElementById('r427WallpaperPreview16').naturalWidth===640);assert(await d.isVisible());assert.deepEqual(await p.locator('#r427WallpaperPreview16').evaluate(async e=>{await e.decode();return [e.naturalWidth,e.naturalHeight]}),[640,480]);
+ await p.locator('#r427WallpaperReset16').click();await p.waitForFunction(()=>!document.documentElement.dataset.r427Wallpaper&&!document.getElementById('r427WallpaperClose16').disabled);assert(await d.isVisible());assert.equal(await p.locator('html').getAttribute('data-r427-wallpaper'),null);await p.locator('#r427WallpaperClose16').click();await d.waitFor({state:'hidden'});
  assert.equal(await p.locator('html').getAttribute('data-r429-theme'),theme);
  await init();await choose();assert(await p.locator('#r427WallpaperReset16').isDisabled());await p.locator('#r427WallpaperClose16').click();
  await p.evaluate(()=>{actor={userId:'staff',sessionId:'B'};r427Groups.mount()});assert.equal(await btn.count(),0);

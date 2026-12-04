@@ -15,3 +15,4 @@ html[data-r429-theme][data-r427-wallpaper] :is(#r407Commands,#r420StaffActions) 
 #r427WallpaperPicker16 [hidden]{display:none!important}
 #r427WallpaperStatus16{font-size:13px;text-align:center;margin:0}
 }
+@media screen{#r427WallpaperPicker16>button,#r427WallpaperPicker16>h3,#r427WallpaperPicker16>p,#r427WallpaperPreview16{flex:0 0 auto!important;visibility:visible!important}#r427WallpaperPicker16[open]{overscroll-behavior:contain!important;min-height:0!important}}

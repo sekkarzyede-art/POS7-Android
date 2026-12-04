@@ -9,7 +9,7 @@ function refresh(){const layer=$('r427WallpaperLayer16');if(layer)layer.style.ba
  const d=$('r427WallpaperPicker16');if(!d)return;
  const im=$('r427WallpaperPreview16');if(url){if(im.src!==url)im.src=url;im.hidden=false}else{im.removeAttribute('src');im.hidden=true}
  $('r427WallpaperImport16').disabled=!ready||busy;
- $('r427WallpaperReset16').disabled=!ready||busy||!url;
+ $('r427WallpaperReset16').disabled=!ready||busy||!url;$('r427WallpaperClose16').disabled=busy;
  $('r427WallpaperStatus16').textContent=busy?'جارٍ حفظ الخلفية…':!ready?'جارٍ قراءة الخلفية…':url?'الخلفية الحالية محفوظة على الجهاز':'اختر أي صورة من الجهاز (JPG أو PNG أو WebP).';
 }
 function setImage(blob){const old=url;url=blob instanceof Blob&&blob.type.startsWith('image/')?URL.createObjectURL(blob):'';refresh();if(old)URL.revokeObjectURL(old)}
@@ -30,19 +30,19 @@ async function prepare(file){
 }
 async function importFile(file,s){
  if(!ready||busy||!file||!authorized(s))return;busy=true;refresh();
- try{const blob=await prepare(file);if(!authorized(s))return;await write(blob);setImage(blob);if(authorized(s)){root.toast?.('تم اعتماد الخلفية');close()}}
+ try{const blob=await prepare(file);if(!authorized(s))return;await write(blob);setImage(blob);if(authorized(s)){root.toast?.('تم اعتماد الخلفية')}}
  catch(e){if(authorized(s))root.toast?.('تعذر اعتماد الصورة: '+(e.message||'خطأ في الملف'))}
  finally{busy=false;refresh()}
 }
-async function reset(){const s=session;if(!ready||busy||!authorized(s))return;busy=true;refresh();try{await write(null);setImage(null);if(authorized(s))close()}catch(e){if(authorized(s))root.toast?.('تعذر استعادة الخلفية الأصلية')}finally{busy=false;refresh()}}
+async function reset(){const s=session;if(!ready||busy||!authorized(s))return;busy=true;refresh();try{await write(null);setImage(null);if(authorized(s))root.toast?.('تم استعادة الخلفية الأصلية')}catch(e){if(authorized(s))root.toast?.('تعذر استعادة الخلفية الأصلية')}finally{busy=false;refresh()}}
 function open(){if(!manager()||busy)return;session=actor()?.sessionId;if(!authorized(session))return;
  let d=$('r427WallpaperPicker16');if(!d){d=document.createElement('dialog');d.id='r427WallpaperPicker16';d.dir='rtl';d.setAttribute('aria-label','تغيير الخلفية');
  const title=document.createElement('h3');title.textContent='تغيير الخلفية';d.append(title);
  const status=document.createElement('p');status.id='r427WallpaperStatus16';status.setAttribute('role','status');d.append(status);
  const preview=document.createElement('img');preview.id='r427WallpaperPreview16';preview.alt='الخلفية الحالية';preview.hidden=true;d.append(preview);
  const input=document.createElement('input');input.type='file';input.accept='image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp';input.id='r427WallpaperFile16';input.hidden=true;input.onchange=()=>{const f=input.files?.[0],s=session;input.value='';void importFile(f,s)};d.append(input);
- for(const [id,label,handler] of [['r427WallpaperImport16','اختيار صورة من الجهاز',()=>{if(authorized(session)&&ready&&!busy)input.click()}],['r427WallpaperReset16','استعادة الخلفية الأصلية',reset],['r427WallpaperClose16','إلغاء',close]]){const b=document.createElement('button');b.id=id;b.type='button';b.textContent=label;b.onclick=handler;d.append(b)}
- d.addEventListener('close',()=>{if(!d.open)session=null});document.body.append(d)
+ for(const [id,label,handler] of [['r427WallpaperImport16','اختيار صورة من الجهاز',()=>{if(authorized(session)&&ready&&!busy)input.click()}],['r427WallpaperReset16','استعادة الخلفية الأصلية',reset],['r427WallpaperClose16','إغلاق',close]]){const b=document.createElement('button');b.id=id;b.type='button';b.textContent=label;b.onclick=handler;d.append(b)}
+ d.addEventListener('cancel',e=>{if(busy)e.preventDefault()});d.addEventListener('close',()=>{if(!d.open)session=null});document.body.append(d)
  }refresh();if(!d.open)d.showModal()
 }
 function mount(card){const existing=$('r427WallpaperButton16');if(!manager()){existing?.remove();close();return}if(!card||(existing&&card.contains(existing)))return;existing?.remove();
