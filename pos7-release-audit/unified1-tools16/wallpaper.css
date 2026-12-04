@@ -1,18 +1,10 @@
-#r427WallpaperLayer16{display:none}
+#r427WallpaperLayer16,#r427WallpaperFile16{display:none!important}
 @media screen{
 html[data-r427-wallpaper="custom"] #r427WallpaperLayer16{display:block!important;position:fixed!important;inset:0!important;z-index:-1!important;pointer-events:none!important;background-position:center!important;background-size:cover!important;background-repeat:no-repeat!important;background-color:var(--r429-bg,#e8eff6)}
 html[data-r429-theme][data-r427-wallpaper] :is(body,.app,main,.home-page,#home[data-r415-view="commands"],#home[data-r415-view="commands"]>#r407Commands){background:transparent!important}
 html[data-r429-theme][data-r427-wallpaper] :is(.page.active:not(#home),.customer-menu-page,#pos315CustomerQueries,#pos406SupplierQueries){background:color-mix(in srgb,var(--r429-bg,#edf4fc) 86%,transparent)!important}
 html[data-r429-theme][data-r427-wallpaper] :is(#r407Commands[data-r427-grouped="1"],#r420StaffActions)>.r427-group{background:color-mix(in srgb,var(--r429-bg,#edf4fc) 60%,transparent)!important}
 html[data-r429-theme][data-r427-wallpaper] :is(#r407Commands,#r420StaffActions) .r427-group-title{color:var(--r429-text,#172b40)!important;background:var(--r429-panel,#fff)!important;border-radius:6px;padding-inline:8px!important}
-#r427WallpaperButton16>.r407-circle svg{width:100%;height:100%;pointer-events:none}
-#r427WallpaperPicker16:not([open]){display:none!important}
-#r427WallpaperPicker16[open]{display:flex!important;flex-direction:column!important;gap:10px!important;position:fixed!important;inset:0!important;margin:auto!important;width:min(90vw,480px)!important;height:max-content!important;max-height:90dvh!important;overflow:auto!important;box-sizing:border-box!important;padding:16px!important;border:1px solid var(--r429-line,#ccc)!important;border-radius:14px!important;background:var(--r429-panel,#fff)!important;color:var(--r429-text,#172b40)!important;visibility:visible!important;opacity:1!important;z-index:2147483000!important}
-#r427WallpaperPicker16::backdrop{background:#0008}
-#r427WallpaperPicker16 h3{margin:0;text-align:center}
-#r427WallpaperPicker16>button{min-height:48px!important;width:100%!important;white-space:normal!important;border-radius:9px;background:var(--r429-panel,#fff)!important;color:var(--r429-text,#172b40)!important;border:1px solid var(--r429-line,#ccc)!important}
-#r427WallpaperPreview16{width:100%;height:clamp(100px,34dvh,280px);object-fit:contain;border-radius:8px}
-#r427WallpaperPicker16 [hidden]{display:none!important}
-#r427WallpaperStatus16{font-size:13px;text-align:center;margin:0}
+html[data-r429-theme][data-r427-wallpaper] body{isolation:isolate}
+:is(#r427WallpaperButton16,#r427WallpaperReset16)>.r407-circle{font-size:clamp(30px,5vw,50px);display:grid!important;place-items:center}
 }
-@media screen{#r427WallpaperPicker16>button,#r427WallpaperPicker16>h3,#r427WallpaperPicker16>p,#r427WallpaperPreview16{flex:0 0 auto!important;visibility:visible!important}#r427WallpaperPicker16[open]{overscroll-behavior:contain!important;min-height:0!important}}

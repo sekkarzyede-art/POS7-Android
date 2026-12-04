@@ -10,7 +10,7 @@ def edit(id,pairs):
   s=s.replace(old,new,1)
  subprocess.run(['node','--check'],input=s,text=True,check=True)
  h=a+tag+s+'</script>'+c
-edit('r427-group-script',[("'addUser','backupCard','shareBackup']]","'addUser','backupCard','shareBackup','wallpaper']]"),('root.r427WalletQuick14?.mount(card);','root.r427WalletQuick14?.mount(card);root.r427Wallpaper16?.mount(card);')])
+edit('r427-group-script',[("'addUser','backupCard','shareBackup']]","'addUser','backupCard','shareBackup','wallpaperReset','wallpaper']]"),('root.r427WalletQuick14?.mount(card);','root.r427WalletQuick14?.mount(card);root.r427Wallpaper16?.mount(card);')])
 edit('pos7-r429-themes',[("const row=card&&[...card.children].filter(e=>e.classList.contains('r427-group')&&!e.hidden).at(-1);","const row=card?.querySelector('#r427Group-settings');")])
 tag='<script id="r427-group-script">';assert h.count(tag)==1
 src=(d/'wallpaper.js').read_text();subprocess.run(['node','--check'],input=src,text=True,check=True)
