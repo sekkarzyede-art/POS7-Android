@@ -1,0 +1,2 @@
+# Tools11
+Exact signed Tools10. Handle numeric scanner Tab suffix at capture phase, in addition to Enter. A bounded trailing suffix window prevents focus traversal after a timer-completed scan; preserve intentional supplier selection and blank/textual Tab, existing guarded basket dispatch, frozen/unknown behavior and supplier-required save. Test actual purchase controls, indexed barcode lookup and base basket function. Physical scanner suffix not verified. Tab1 unchanged.
