@@ -2,7 +2,7 @@ const assert=require('node:assert/strict'),fs=require('fs'),{chromium}=require('
 const h=fs.readFileSync(process.argv[2],'utf8'),get=id=>h.split('<script id="'+id+'">')[1].split('</script>')[0];
 (async()=>{
  const b=await chromium.launch({headless:true,args:['--no-sandbox']}),p=await b.newPage();
- await p.setContent('<section id="home" class="active"><div id="r407Commands"></div></section><div id="r420StaffActions"></div>');
+ const path=require('node:path'),{pathToFileURL}=require('node:url');const f=path.join(path.dirname(process.argv[2]),'__tools15_test.html');fs.writeFileSync(f,'<!doctype html><section id="home" class="active"><div id="r407Commands"></div></section><div id="r420StaffActions"></div>');await p.goto(pathToFileURL(f).href);fs.unlinkSync(f);
  await p.evaluate(()=>{
   window.actor={userId:'USR-SUPER-1',sessionId:'A'};window.v250CurrentActor=()=>actor;
   window.state={sales:[{id:'laterCancelled',number:'SAL-000009',date:'2026-12-04T11:00:00Z',cancelled:true},{id:'a',number:'SAL-000006',date:'2026-12-04T10:00:00Z',customer:'A'},{id:'b',number:'SAL-000007',date:'2026-12-04T10:00:00Z',customer:'B'},{id:'older',number:'SAL-000008',date:'2026-12-03T10:00:00Z'}],purchases:[],customerPayments:[]};
@@ -14,7 +14,7 @@ const h=fs.readFileSync(process.argv[2],'utf8'),get=id=>h.split('<script id="'+i
  await p.addScriptTag({content:get('r427-group-script')});
  const btn=p.locator('#r427Group-sales button[data-command="editLatestSale"]');
  await btn.waitFor();assert.equal(await btn.count(),1);assert.equal(await btn.getAttribute('aria-label'),'تعديل آخر فاتورة بيع');
- assert.equal(await btn.locator('img').getAttribute('src'),'r427-print/editLatestCustomerSale.webp');
+ assert.equal(await btn.locator('img').evaluate(async e=>{await e.decode();return e.naturalWidth>0&&e.getAttribute('src')==='r427-print/editLatestCustomerSale.webp'}),true);
  const before=await p.evaluate(()=>JSON.stringify(state));
  await btn.click();assert.deepEqual(await p.evaluate(()=>edits),['b']);assert.equal(await p.evaluate(()=>JSON.stringify(state)),before);
  await p.evaluate(()=>draft=true);await btn.click();assert.deepEqual(await p.evaluate(()=>edits),['b']);assert.match(await p.evaluate(()=>messages.at(-1)),/مسودة/);
