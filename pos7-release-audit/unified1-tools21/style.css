@@ -1,0 +1,10 @@
+@media screen{
+/* Same fixed wallpaper and tint; pre-rendered blur replaces expensive live backdrop only after it is available. */
+html[data-r429-theme][data-r427-wallpaper][data-r427-blur-ready="1"] :is(#r407Commands[data-r427-grouped="1"],#r420StaffActions)>.r427-group{
+ --r427-group-tint:color-mix(in srgb,var(--r429-bg,#edf4fc) 60%,transparent);
+ background-image:linear-gradient(var(--r427-group-tint),var(--r427-group-tint)),var(--r427-blurred-wallpaper)!important;
+ background-color:transparent!important;background-attachment:fixed,fixed!important;background-position:center,center!important;background-size:cover,cover!important;background-repeat:no-repeat,no-repeat!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+:is(#r427SectionNav6,#r427Favorites6,#r407Commands,#r420StaffActions) button{touch-action:manipulation}
+}
