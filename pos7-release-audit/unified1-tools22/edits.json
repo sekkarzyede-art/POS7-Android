@@ -1,0 +1,172 @@
+{
+  "before": "30b3d4dabf65863959babb39e9786f82333642bf41e22d176984694d83d7b6f1",
+  "draft": "ff42676c877ae24d0593633d624fcfa5fd90ce7a4c9fba886caadf58765cdf17",
+  "after": "fc4bc66162a7766db27dff3c3916b9be6d8b9898893dcc33728b2ffcc7180a6a",
+  "edits": [
+    [
+      2331,
+      2333,
+      "  const probe=window.pos22SaveProbe;\n  const t=probe?.startWrite();\n  let wrote=false;\n  try{\n    pos7R100PrepareStockRevisions();\n    probe?.stage(t,'revisions');\n    const encoded=JSON.stringify(state);\n    probe?.stage(t,'serialize');\n    localStorage.setItem(KEY,encoded);\n    wrote=true;\n  }finally{probe?.endWrite(t,wrote)}\n"
+    ],
+    [
+      2454,
+      2455,
+      "function renderProducts(){let input=document.getElementById('search'),raw=(input?.value||'').trim(),q=raw.toLowerCase(),wrap=document.getElementById('productsWrap'),box=document.getElementById('products');if(!box||!wrap)return;clearTimeout(barcodeAutoTimer);barcodeAutoTimer=null;barcodeAutoValue='';if(!q){wrap.classList.remove('show');box.innerHTML='';return}let exactBarcode=window.pos719ProductByBarcode?window.pos719ProductByBarcode(raw,false):state.products.find(p=>!p.frozen&&normalizeBarcode(p.barcode)===normalizeBarcode(raw));if(exactBarcode){wrap.classList.remove('show');box.innerHTML='';const expected=normalizeBarcode(raw);barcodeAutoValue=expected;let productId=exactBarcode.id;barcodeAutoTimer=setTimeout(()=>{barcodeAutoTimer=null;let cur=document.getElementById('search');if(cur&&expected&&barcodeAutoValue===expected&&normalizeBarcode(cur.value)===expected){cur.value='';barcodeAutoValue='';addSaleItem(productId,true);setTimeout(()=>cur.focus({preventScroll:true}),30)}},90);return}let matches=window.pos719SearchProducts?window.pos719SearchProducts(q,20):state.products.filter(p=>!p.frozen&&String(p.name||'').toLowerCase().includes(q)).sort((a,b)=>{let an=String(a.name||'').toLowerCase(),bn=String(b.name||'').toLowerCase(),as=an.startsWith(q)?0:1,bs=bn.startsWith(q)?0:1;return as-bs||an.localeCompare(bn,'ar')}).slice(0,20);box.innerHTML=matches.map(p=>'<div class=\"sale-name-suggestion\" onclick=\"chooseSaleSuggestion('+p.id+')\">'+esc(p.name)+'</div>').join('')||'<div class=\"sale-name-suggestion\" style=\"color:#7b8690\">لا يوجد صنف مطابق</div>';wrap.classList.add('show')}\n"
+    ],
+    [
+      2461,
+      2462,
+      "function handleProductEnter(e){if(e.key!=='Enter')return;e.preventDefault();clearTimeout(barcodeAutoTimer);barcodeAutoTimer=null;barcodeAutoValue='';let raw=String(e.target?.value??'').trim(),q=raw.toLowerCase(),nq=normalizeBarcode(raw);if(!nq||e.repeat||e.isComposing)return;let frozen=window.pos719ProductByBarcode?window.pos719ProductByBarcode(raw,true):state.products.find(x=>x.frozen&&normalizeBarcode(x.barcode)===nq);if(frozen)return toast('هذا المنتج مجمّد عن البيع والشراء. أزل التجميد من المخزون أولاً.');let p=(window.pos719ProductByBarcode&&window.pos719ProductByBarcode(raw,false))||(window.pos719SearchProducts&&window.pos719SearchProducts(q,1)[0])||state.products.find(x=>!x.frozen&&normalizeBarcode(x.barcode)===nq)||state.products.filter(x=>!x.frozen&&x.name.toLowerCase().includes(q)).sort((a,b)=>(a.name.toLowerCase().startsWith(q)?0:1)-(b.name.toLowerCase().startsWith(q)?0:1))[0];if(!p){if(raw&&typeof window.pos160MissingSound==='function')window.pos160MissingSound();barcodeAutoValue='';e.target.focus({preventScroll:true});e.target.select();return toast('المنتج غير موجود — امسح الباركود التالي لاستبداله');}let input=e.target,w=document.getElementById('productsWrap'),box=document.getElementById('products');barcodeAutoValue='';input.value='';if(w)w.classList.remove('show');if(box)box.innerHTML='';addSaleItem(p.id,true);setTimeout(()=>input.focus({preventScroll:true}),40)}\n"
+    ],
+    [
+      3477,
+      3479,
+      "  let seen=new Set(),duplicates=new Set(),dups=[];\n  function scan(x){if(!x||!x.recordNo)return;let r=String(x.recordNo);if(seen.has(r)&&!duplicates.has(r)){duplicates.add(r);dups.push(r)}seen.add(r)}\n"
+    ],
+    [
+      12310,
+      12311,
+      " var oldPurchase=window.savePurchase;if(typeof oldPurchase===\"function\"&&!oldPurchase._pos464){var wrapPurchase=function(){var r=oldPurchase.apply(this,arguments);productsRef=null;query=\"\\u0000\";if(document.getElementById(\"stock\")&&document.getElementById(\"stock\").classList.contains(\"active\"))render(true);return r};wrapPurchase._pos464=true;window.savePurchase=savePurchase=wrapPurchase}\n"
+    ],
+    [
+      16040,
+      16041,
+      "if(!wasEditing&&typeof pos7AllowNegativeStock==='function'&&!pos7AllowNegativeStock()){const totals=new Map();saleCart.forEach(x=>totals.set(String(x.id),Number(totals.get(String(x.id))||0)+nv(x.qty)));const products=state.products||[],index=totals.size>3?new Map():null;if(index)for(const p of products){const k=String(p.id);if(!index.has(k))index.set(k,p)}for(const [id,qty]of totals){const p=index?index.get(id):products.find(x=>String(x.id)===id);if(!p||qty>nv(p.stock)+0.000001){toast('راجع الكمية المتوفرة للصنف: '+(p?.name||id)+'؛ قد تكون بيعت من سلة أخرى');return false}}}\n"
+    ],
+    [
+      16274,
+      16274,
+      " // Tools22: expose the existing nested batch to the final save entry point.\n window.pos22HomeBatch=function(fn,ctx,args){depth++;try{return fn.apply(ctx,args)}finally{depth--;if(depth===0&&dirty){dirty=false;renderHome()}}};\n"
+    ],
+    [
+      18474,
+      18475,
+      "   const rows=(typeof purchaseCart!=='undefined'?purchaseCart:[]);\n   const byBarcode=new Map(),byId=new Map();\n   const collect=(map,k,p)=>{let a=map.get(k);if(!a)map.set(k,a=[]);a.push(p)};\n   const started=performance.now();\n   if(rows.some(item=>String(item?.barcode||'').trim()))for(const p of state.products||[]){collect(byBarcode,key(p.barcode),p);collect(byId,String(p.id),p)}\n   window.pos185Diag?.part('Tools22: فهرسة هوية أصناف الشراء',performance.now()-started);\n   for(const item of rows){\n"
+    ],
+    [
+      18476,
+      18477,
+      "    const list=byBarcode.get(key(barcode))||[],sameId=item.id!=null?(byId.get(String(item.id))||[]):[];\n"
+    ],
+    [
+      19183,
+      19184,
+      "const VERSION='Tools22-diagnostics-draft', MAX=250;\nconst modes={all:'تشخيص شامل',boot:'قياس الإقلاع',sale:'قياس حفظ البيع',purchase:'قياس حفظ الشراء',scroll:'قياس التمرير',nav:'قياس التنقل والعودة',errors:'متابعة الأخطاء'};\nconst KEY='POS7_TOOLS22_DIAG_BASELINES_V1';\nconst admin=()=>{try{return window.v250CurrentActor?.()?.userId==='USR-SUPER-1'}catch(e){return false}};\nconst session=()=>window.v250CurrentActor?.()?.sessionId;\nconst errors=[];let errorSeq=0;\nfunction noteError(kind){if(errors.length>=100)errors.shift();errors.push({seq:++errorSeq,kind,atMs:round(clock()),page:page()})}\nwindow.addEventListener('error',e=>noteError(e.target===window?'script-error':'resource-error'),true);\nwindow.addEventListener('unhandledrejection',()=>noteError('unhandled-rejection'));\nfunction stats(values){const a=values.filter(x=>typeof x==='number'&&Number.isFinite(x)&&x>=0).sort((x,y)=>x-y);return {count:a.length,medianMs:a.length?round(a.length%2?a[(a.length-1)/2]:(a[a.length/2-1]+a[a.length/2])/2):null,p95Ms:a.length?round(a[Math.ceil(a.length*.95)-1]):null,maxMs:a.length?round(a[a.length-1]):null}}\nfunction fingerprint(){return {ua:navigator.userAgent.slice(0,500),screen:[screen.width,screen.height],dpr:devicePixelRatio}}\nfunction getBases(){try{const v=JSON.parse(localStorage.getItem(KEY)||'{}');return v&&typeof v==='object'&&!Array.isArray(v)?v:{}}catch(e){return {}}}\nfunction metricRows(report){const r=report||{},x=r.metrics||{},list=[];const push=(key,label,value,count,high=false)=>{if(typeof value==='number'&&Number.isFinite(value)&&value>=0&&count>0)list.push({key,label,value:round(value),count,high})};\n const add=(k,label,z)=>{push(k+'Median',label+' (وسيط ms)',z?.medianMs,z?.count);push(k+'P95',label+' (P95 ms)',z?.p95Ms,z?.count)};\n if(['all','boot'].includes(r.mode)){push('bootReady','الإقلاع حتى جاهزية الواجهة (ms)',r.startup?.readyMs,1);push('bootHidden','اختفاء شاشة الإقلاع (ms)',r.startup?.hiddenMs,1);push('stateLoad','تحميل البيانات (ms)',r.startup?.stateLoadMs,1)}\n if(['all','sale'].includes(r.mode))add('sale','حفظ البيع',x.sale);if(['all','purchase'].includes(r.mode))add('purchase','حفظ الشراء',x.purchase);\n if(['all','scroll'].includes(r.mode)){push('scrollFps','إطارات أثناء التمرير (FPS)',x.scrollFps,x.scrollFrames,true);add('scrollGap','فاصل إطارات التمرير',x.scrollGap)}\n if(['all','nav'].includes(r.mode)){add('nav','التنقل',x.navigation);add('back','العودة للرئيسية',x.returnHome);add('click','الضغط إلى إطار لاحق',x.click)}return list}\nfunction compact(r){return {schema:1,version:String(r.version||'').slice(0,80),mode:r.mode,created:r.created,device:r.deviceFingerprint,workload:r.workload,metrics:metricRows(r).map(({key,value,count})=>({key,value,count}))}}\nfunction compare(a,b){if(!a||!b||a.mode!==b.mode)return 'لا توجد نتيجة مرجعية لهذا الاختبار.';const same=JSON.stringify(a.deviceFingerprint)===JSON.stringify(b.device);const w=a.workload||{},v=b.workload||{};const match=['products','sales','purchases'].every(k=>typeof w[k]==='number'&&typeof v[k]==='number'&&w[k]===v[k]);let lines=[`المرجع: ${b.version} — ${b.created||''}`,same?'بيئة العرض والمتصفح متطابقة ظاهريًا.':'تحذير: بيئة الجهاز أو المتصفح مختلفة/غير معروفة.',match?'أعداد الأصناف والفواتير متساوية.':'تحذير: حجم البيانات مختلف أو غير معروف.','قارن نفس خطوات العمل وعدد الأصناف في السلة؛ المقارنة ليست اختبارًا مضبوطًا تلقائيًا.'];\n for(const m of metricRows(a)){const old=b.metrics?.find(z=>z.key===m.key);if(!old||!Number.isFinite(old.value)||old.value<=0)continue;const delta=(m.high?m.value-old.value:old.value-m.value)/old.value*100;lines.push(`${m.label}: ${old.value} ← ${m.value} | ${delta>=0?'تحسن':'تراجع'} ${Math.abs(round(delta))}% (عينات ${old.count} / ${m.count})`)}return lines.join('\\n')}\n\n"
+    ],
+    [
+      19187,
+      19188,
+      "const page=()=>{const id=document.querySelector('.page.active')?.id||'other';return /^[a-zA-Z][a-zA-Z0-9_-]{0,64}$/.test(id)?id:'other'};\n"
+    ],
+    [
+      19196,
+      19198,
+      " make('h3','تشخيص الأداء والأخطاء — Tools22');\n make('p','قياس أثناء العمل الفعلي دون إنشاء فواتير اختبار. اختر الاختبار، نفّذ العمليات المعتادة ثم ارجع للإعدادات. التقارير محلية ولا تتضمن أسماء أو باركود أو مبالغ.');\n const mode=make('select');for(const [k,label] of Object.entries(modes)){const o=make('option',label,mode);o.value=k}mode.value='all';\n const menu=make('div');menu.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin:8px 0';\n for(const [k,label] of Object.entries(modes)){const b=make('button',label,menu);b.type='button';b.className='soft';b.onclick=()=>{if(!admin()||running)return;mode.value=k;modeChanged();if(k==='boot')bootReport();else start.click()}}\n const hint=make('p','');hint.className='muted';\n function modeChanged(){hint.textContent=({all:'تنقّل واحفظ ومرر بصورة طبيعية.',boot:'يعرض آخر إقلاع فعلي لهذه الصفحة، ولا يعيد تشغيل البرنامج.',sale:'احفظ فاتورة بيع حقيقية؛ لا يتم إنشاء فاتورة تلقائيًا.',purchase:'احفظ فاتورة شراء حقيقية؛ لا يتم إنشاء فاتورة تلقائيًا.',scroll:'مرّر في القوائم والسلال؛ تحسب الإطارات أثناء التمرير فقط.',nav:'افتح البطاقات ثم ارجع للرئيسية عدة مرات.',errors:'يرصد أخطاء JavaScript والموارد والتعليق خلال الاختبار.'})[mode.value]}\n mode.onchange=modeChanged;modeChanged();\n\n"
+    ],
+    [
+      19201,
+      19201,
+      " const download=make('button','تنزيل تقرير JSON');download.type='button';download.disabled=true;\n const base=make('button','حفظ النتيجة كمرجع للمقارنة');base.type='button';base.disabled=true;\n const cmp=make('button','مقارنة بالنتيجة المرجعية');cmp.type='button';cmp.disabled=true;\n const load=make('button','استيراد تقرير سابق للمقارنة');load.type='button';\n const file=make('input');file.type='file';file.accept='.json,application/json';file.hidden=true;\n const compareOut=make('pre','');compareOut.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere';\n const status=make('p','');status.setAttribute('role','status');\n const clear=make('button','مسح المراجع التشخيصية فقط');clear.type='button';clear.onclick=()=>{if(!admin()||running||!confirm('مسح نتائج المقارنة المحلية فقط؟'))return;try{localStorage.removeItem(KEY);compareOut.textContent='';status.textContent='حُذفت المراجع التشخيصية.'}catch(e){status.textContent='تعذر حذف المرجع'}};\n function context(r){const boot=window.r427Perf21Summary?.()||{};return {...r,created:new Date().toISOString(),deviceFingerprint:fingerprint(),workload:{products:boot.products,sales:boot.sales,purchases:boot.purchases},workloadNote:'أعداد البيانات عند الإقلاع؛ قد تتغير أثناء العمل.'}}\n function setReport(r){lastReport=context(r);copy.disabled=download.disabled=base.disabled=cmp.disabled=false;compareOut.textContent=compare(lastReport,getBases()[lastReport.mode]);status.textContent='النتيجة جاهزة للتنزيل أو المقارنة.'}\n function bootReport(){if(!admin()||running)return;const startup=window.r427Perf21Summary?.()||{};setReport({version:VERSION,device:'TAB2',mode:'boot',startup,metrics:{},errors:errors.slice(),notes:['Timing is from the current page navigation, not Android process launch.']});out.textContent='الإقلاع حتى جاهزية الواجهة: '+(startup.readyMs??'غير متاح')+' ms\\nاختفاء شاشة الإقلاع: '+(startup.hiddenMs??'غير متاح')+' ms\\nتحميل البيانات: '+(startup.stateLoadMs??'غير متاح')+' ms';}\n function saveBase(b){try{const bases=getBases();bases[b.mode]=b;localStorage.setItem(KEY,JSON.stringify(bases));status.textContent='تم حفظ المرجع محليًا.';return true}catch(e){status.textContent='تعذر حفظ المرجع؛ التخزين غير متاح.';return false}}\n base.onclick=()=>{if(admin()&&!running&&lastReport){saveBase(compact(lastReport));compareOut.textContent='النتيجة الحالية أصبحت المرجع للاختبار التالي.'}};\n cmp.onclick=()=>{if(admin()&&lastReport)compareOut.textContent=compare(lastReport,getBases()[lastReport.mode])};\n load.onclick=()=>{if(admin()&&!running){file.value='';file.click()}};\n file.onchange=async()=>{if(!admin()||running||!file.files?.[0])return;const owner=session();try{if(file.files[0].size>2e6)throw Error('size');const raw=JSON.parse(await file.files[0].text());if(!admin()||session()!==owner)return;const oldMode=Object.hasOwn(modes,raw.mode)?raw.mode:'all';const imported={...raw,mode:oldMode};if(!raw.metrics){imported.metrics={sale:stats((raw.savePipeline||[]).filter(x=>x.kind==='sale'&&x.returnedWrites>0&&!x.failedWrites&&x.result==='returned').map(x=>x.elapsedMs)),purchase:stats((raw.savePipeline||[]).filter(x=>x.kind==='purchase'&&x.returnedWrites>0&&!x.failedWrites&&x.result==='returned').map(x=>x.elapsedMs))}}const b=compact(imported);if(!b.metrics.length)throw Error('no comparable metrics');b.created=typeof b.created==='string'?b.created.slice(0,40):'غير محدد';b.device=b.device&&typeof b.device.ua==='string'?{ua:b.device.ua.slice(0,500),screen:Array.isArray(b.device.screen)?b.device.screen.slice(0,2).map(Number):[],dpr:Number(b.device.dpr)}:null;b.workload=Object.fromEntries(['products','sales','purchases'].map(k=>[k,Number.isFinite(b.workload?.[k])?b.workload[k]:null]));saveBase(b);if(lastReport)compareOut.textContent=compare(lastReport,b)}catch(e){status.textContent='تعذر الاستيراد: التقرير غير متوافق أو لا يتضمن قياسات قابلة للمقارنة.'}};\n download.onclick=()=>{if(!admin()||!lastReport)return;const url=URL.createObjectURL(new Blob([JSON.stringify(lastReport,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='Tools22-'+lastReport.mode+'-'+Date.now()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)};\n\n"
+    ],
+    [
+      19206,
+      19206,
+      " const selected=mode.value,owner=session(),saveStart=clock(),errorStart=errorSeq;\n"
+    ],
+    [
+      19208,
+      19208,
+      " const navigation=[],scrollGaps=[];let scrollFrames=0,scrollTotal=0,lastScroll=-Infinity,lastPage=page(),lastClick=null,navObserver=null,navPending=null,navTruncated=0,reason='completed';\n const addNavigation=()=>{const next=page();if(next===lastPage)return;const from=lastPage,at=clock();lastPage=next;if(navPending){navPending.cancelled=true;navPending=null}const entry={from,to:next,returnHome:next==='home',transitionMs:null,clickToFrameMs:null,cancelled:false};const click=lastClick&&at-lastClick.at<=3000?lastClick.at:null;if(navigation.length<MAX)navigation.push(entry);else navTruncated++;navPending=entry;const a=requestAnimationFrame(()=>{pending.delete(a);const b=requestAnimationFrame(()=>{pending.delete(b);if(!ended&&!entry.cancelled){entry.transitionMs=round(clock()-at);if(click!==null)entry.clickToFrameMs=round(clock()-click);if(navPending===entry)navPending=null}});pending.add(b)});pending.add(a)};\n navObserver=new MutationObserver(addNavigation);for(const node of document.querySelectorAll('.page'))navObserver.observe(node,{attributes:true,attributeFilter:['class']});\n\n"
+    ],
+    [
+      19217,
+      19219,
+      " const onClick=e=>{const at=clock(),where=page();if(panel.contains(e.target))return;lastClick={at};const target=e.target?.closest?.('button,[role=\"button\"],.nav,.card');let id=target?.id||'';if(!/^[a-zA-Z][a-zA-Z0-9_-]{0,48}$/.test(id)||!/(home|sale|purchase|report|search|cash|stock|settings|nav|sync|perf|cart|save|print|close|back)/i.test(id))id='';const row={page:where,control:id||target?.tagName||'other',atMs:round(at-t0),nextFrameMs:null};addBound(r.clicks,row);const token=requestAnimationFrame(()=>{pending.delete(token);if(!ended){row.nextFrameMs=round(clock()-at);row.pageAfter=page()}});pending.add(token)};\n const onScroll=()=>{lastScroll=clock();r.scrolls++;const p=page();r.scrollPages[p]=(r.scrollPages[p]||0)+1};\n"
+    ],
+    [
+      19220,
+      19221,
+      " const frame=t=>{if(ended)return;const d=t-last;last=t;r.frames++;if(t-lastScroll<=200){scrollFrames++;scrollTotal+=d;if(scrollGaps.length<MAX)scrollGaps.push(d)}if(d>34){r.slowFrames++;if(d>=100)addBound(r.samples,{function:'frame-gap',page:page(),startMs:round(t-t0-d),durationMs:round(d)})}r.maxFrameGap=Math.max(r.maxFrameGap,d);raf=requestAnimationFrame(frame)};\n"
+    ],
+    [
+      19227,
+      19231,
+      " interval=setInterval(()=>{if(!admin()||session()!==owner){reason='session-changed';finish();return}try{if(window.pos789SyncIsBusy?.())r.syncBusySamples++}catch(e){}},1000);\n const visibility=()=>{if(document.hidden){reason='backgrounded';finish()}};document.addEventListener('visibilitychange',visibility);\n raf=requestAnimationFrame(frame);start.textContent='إيقاف القياس';sel.disabled=mode.disabled=true;copy.disabled=download.disabled=base.disabled=cmp.disabled=true;manual.hidden=true;out.textContent='القياس نشط. تنقل بين البطاقات ومرر وابحث بصورة طبيعية.';\n function finish(){if(ended)return;const end=clock();try{if(obs)readTasks(obs.takeRecords());if(eventObs)readEvents(eventObs.takeRecords())}catch(e){}ended=true;navObserver?.disconnect();document.removeEventListener('visibilitychange',visibility);clearTimeout(timer);clearInterval(interval);cancelAnimationFrame(raf);for(const n of pending)cancelAnimationFrame(n);obs?.disconnect();eventObs?.disconnect();document.removeEventListener('click',onClick,true);document.removeEventListener('scroll',onScroll,true);window.removeEventListener('online',onOnline);window.removeEventListener('offline',onOnline);window.removeEventListener('pagehide',finish);for(const undo of restore.reverse())try{undo()}catch(e){}\n const duration=Math.max(.001,(end-t0)/1000);r.network.onlineEnd=navigator.onLine;\n"
+    ],
+    [
+      19233,
+      19235,
+      " const pipeline=(window.pos22SaveProbe?.summary?.()||[]).filter(x=>typeof x.startedMs==='number'&&x.startedMs>=saveStart&&x.startedMs<=end);const observedWrite=x=>x.returnedWrites>0&&!x.failedWrites&&x.result==='returned';const saveMetrics=kind=>stats(pipeline.filter(x=>x.kind===kind&&observedWrite(x)).map(x=>x.elapsedMs));const navValues=back=>navigation.filter(x=>x.returnHome===back&&!x.cancelled).map(x=>x.clickToFrameMs);const metrics={sale:saveMetrics('sale'),purchase:saveMetrics('purchase'),scrollFps:scrollTotal>0?round(scrollFrames*1000/scrollTotal):null,scrollFrames,scrollGap:stats(scrollGaps),navigation:stats(navValues(false)),returnHome:stats(navValues(true)),click:stats(r.clicks.map(x=>x.nextFrameMs))};\n lastReport={version:VERSION,device:'TAB2',mode:selected,reason,metrics,navigation,navTruncated,errors:errors.filter(e=>e.seq>errorStart),saveWindowNote:'Write returned is not proof of durable accounting commit; only observed writes are included in comparison. Last 20 attempts retained.',startup:window.r427Perf21Summary?.(),saveAttempts:window.pos185Diag?.summary?.()||[],savePipeline:pipeline,nativeStore:window.POS7_R322_NATIVE_STORE?.perf?.()||null,wallpaper:window.r427Perf21Wallpaper?.stats?.()||null,uiActivity:{favorites:window.r427Favorites6?.stats?.(),sectionNav:window.r427SectionNav6?.stats?.()},durationSeconds:round(duration),pageStart:r.pageStart,pageEnd:page(),frames:r.frames,averageFps:round(r.frames/duration),slowFrames:r.slowFrames,maxFrameGapMs:round(r.maxFrameGap),clickCount:r.clicks.length,maxClickToNextFrameMs:Math.max(0,...r.clicks.map(x=>x.nextFrameMs||0)),clicks:r.clicks,scrollEvents:r.scrolls,scrollPages:r.scrollPages,longTaskSupported:!!obs,longTasks:tasks,eventTimingSupported:!!eventObs,interactions,functions:calls,slowSamples:r.samples,storage:r.storage,syncBusySamples:r.syncBusySamples,network:r.network,memory:{startBytes:r.memoryStart,endBytes:performance.memory?.usedJSHeapSize??null},instrumented:r.hooks,unavailable:r.missing,truncated:r.truncated,notes:['Function timings are inclusive and may overlap.','Long task attribution is temporal correlation, not a stack trace.','Click-to-next-frame is not a paint-completion guarantee.','Sync activity sampled once per second; network state is browser connectivity, not server health.','Scroll FPS uses frames within 200 ms of scroll events; gap percentiles use the first 250 samples.','Navigation samples active page changes triggered near a click; same-page section changes are covered only by click metrics.','Error entries are capped at 100 per page session; no error messages or stack payloads are stored.']};\n running=null;start.textContent='بدء التشخيص';sel.disabled=mode.disabled=false;if(admin()&&session()===owner){setReport(lastReport)}else{lastReport=null;copy.disabled=download.disabled=base.disabled=cmp.disabled=true;compareOut.textContent='';out.textContent='توقف القياس بسبب تغيير المستخدم.';stop=null;return}out.textContent='مدة القياس: '+lastReport.durationSeconds+' ثانية\\nمتوسط الإطارات: '+lastReport.averageFps+' FPS\\nأطول فاصل: '+lastReport.maxFrameGapMs+' ms\\nأقصى تأخير بعد الضغط: '+lastReport.maxClickToNextFrameMs+' ms\\nالمهام الطويلة المسجلة: '+tasks.length+'\\nأبرز الوظائف (زمن شامل):\\n'+calls.slice(0,8).map(x=>x.function+' — '+x.page+' : '+x.totalMs+' ms / '+x.count).join('\\n')+'\\n'+metricRows(lastReport).map(m=>m.label+': '+m.value+' (عينات '+m.count+')').join('\\n')+'\\nأخطاء أثناء القياس: '+lastReport.errors.length+'\\nمحاولات الحفظ المرصودة: '+pipeline.length+'\\nكتابات مرصودة ناجحة (ليست إثباتًا للتثبيت): '+pipeline.filter(observedWrite).length+'\\nزمن مراحل الحفظ المرصودة (وسيط): '+['revisions','serialize','storage'].map(k=>k+': '+(stats(pipeline.filter(observedWrite).map(x=>x.stages?.[k])).medianMs??'غير متاح')+' ms').join(' | ')+'\\nاضغط نسخ التقرير أو تنزيله. غياب العينات لا يعني عدم وجود بطء.';stop=null;\n"
+    ],
+    [
+      19239,
+      19241,
+      " start.onclick=()=>{if(!admin())return;if(stop){stop();return}if(mode.value==='boot'){bootReport();return}stop=measure(Number(sel.value)||60)};\n copy.onclick=async()=>{if(!admin()||!lastReport)return;const txt=JSON.stringify(lastReport,null,2);let copied=false;try{await navigator.clipboard.writeText(txt);copied=true}catch(e){}if(!copied){manual.hidden=false;manual.value=txt;manual.focus();manual.select();try{copied=document.execCommand('copy')}catch(e){}}if(copied){copy.textContent='تم نسخ التقرير';manual.hidden=true}else{copy.textContent='حدد النص وانسخه';manual.hidden=false}};\n"
+    ],
+    [
+      23380,
+      23381,
+      "let timer=0;\n"
+    ],
+    [
+      23383,
+      23386,
+      "function code(q){return String(q??'').trim();}\nfunction exact(q){return q?root.pos719ProductByBarcode?.(q,false)||null:null;}\nfunction frozen(q){return q?root.pos719ProductByBarcode?.(q,true)||null:null;}\n"
+    ],
+    [
+      23387,
+      23388,
+      " const input=$('pSearch');if(!p||!input||!active()||document.activeElement!==input||root.v250CurrentActor?.()?.sessionId!==session||code(input.value)!==q)return false;\n"
+    ],
+    [
+      23389,
+      23391,
+      " if(!input.value){if(document.activeElement!==input&&active())input.focus({preventScroll:true});return true;}\n"
+    ],
+    [
+      23394,
+      23396,
+      " cancel();if(!active())return;\n const input=$('pSearch'),q=code(input.value),n=normalizeBarcode(q);if(!q||n.length<6||n.length>20)return;\n"
+    ],
+    [
+      23397,
+      23398,
+      " timer=setTimeout(()=>{timer=0;if(!active()||document.activeElement!==input||code(input.value)!==q||root.v250CurrentActor?.()?.sessionId!==session)return;\n const p=exact(q);if(!p||normalizeBarcode(p.barcode)!==n)return;\n // A known prefix of a longer barcode must wait for an explicit suffix or selection.\n const candidates=root.pos719SearchProductBarcodes?.(q,100000,true);if(!Array.isArray(candidates)||candidates.some(x=>normalizeBarcode(x.barcode).length>n.length))return;\n add(p,q,session);},160);\n"
+    ],
+    [
+      23401,
+      23402,
+      ""
+    ],
+    [
+      23403,
+      23403,
+      " if(e.isComposing||e.ctrlKey||e.altKey||e.metaKey)return;\n // Capture all Enter/Tab suffixes in the scan field, including empty, delayed and Shift+Tab.\n // Deliberate supplier selection remains possible by touching/clicking its field.\n e.preventDefault();e.stopImmediatePropagation();cancel();\n if(e.repeat)return;\n"
+    ],
+    [
+      23404,
+      23413,
+      " if(!q){if(input.value)input.value='';return;}\n const p=exact(q);if(p){add(p,q,session);return;}\n"
+    ],
+    [
+      23414,
+      23414,
+      " // Never guess a product from a partial name or open product creation on a scanner suffix.\n"
+    ],
+    [
+      23420,
+      23421,
+      ""
+    ],
+    [
+      23422,
+      23426,
+      " input.addEventListener('blur',cancel);\n new MutationObserver(cancel).observe($('purchase'),{attributes:true,attributeFilter:['class']});\n new MutationObserver(cancel).observe($('purchaseNewProductModal'),{attributes:true,attributeFilter:['class']});\n"
+    ],
+    [
+      23567,
+      23567,
+      "\n<script id=\"r427-tools22-save-guard-perf\">\n(function(root){'use strict';\n if(root.pos22SaveProbe)return;\n let active=null,sequence=0;const history=[];const now=()=>performance.now();\n const round=n=>Math.round(n*100)/100;\n const stageNames=['revisions','serialize','storage'];\n const api={\n  startWrite(){return active?{entry:active,t:now(),last:now()}:null},\n  stage(t,k){if(!t||!stageNames.includes(k))return;const a=now();t.entry.stages[k]+=a-t.last;t.last=a},\n  endWrite(t,ok){if(!t)return;api.stage(t,'storage');t.entry.writeAttempts++;if(ok)t.entry.returnedWrites++;else t.entry.failedWrites++},\n  summary(){return history.map(e=>({sequence:e.sequence,startedMs:round(e.t),kind:e.kind,edit:e.edit,elapsedMs:round(e.elapsedMs),nextFrameMs:e.nextFrameMs==null?null:round(e.nextFrameMs),writeAttempts:e.writeAttempts,returnedWrites:e.returnedWrites,failedWrites:e.failedWrites,reentrantBlocked:e.reentrantBlocked,result:e.result,stages:Object.fromEntries(stageNames.map(k=>[k,round(e.stages[k])]))}))},\n  isBusy(){return !!active}\n };root.pos22SaveProbe=api;\n function install(name,kind){const prior=root[name];if(typeof prior!=='function')return;\n  function guarded(){\n   if(active){active.reentrantBlocked++;return false}\n   const e={sequence:++sequence,kind,edit:kind==='sale'?editingSaleId!=null:editingPurchaseId!=null,t:now(),elapsedMs:0,nextFrameMs:null,writeAttempts:0,returnedWrites:0,failedWrites:0,reentrantBlocked:0,result:'returned',stages:{revisions:0,serialize:0,storage:0}};\n   active=e;\n   try{const r=typeof root.pos22HomeBatch==='function'?root.pos22HomeBatch(prior,this,arguments):prior.apply(this,arguments);if(r===false)e.result='false';return r}\n   catch(err){e.result='exception';throw err}\n   finally{e.elapsedMs=now()-e.t;active=null;history.push(e);if(history.length>20)history.shift();if(typeof requestAnimationFrame==='function')requestAnimationFrame(()=>{e.nextFrameMs=now()-e.t})}\n  }\n  guarded._pos22SaveGuard=true;root[name]=guarded;if(kind==='sale')saveSale=guarded;else savePurchase=guarded;\n }\n install('saveSale','sale');install('savePurchase','purchase');\n})(window);\n</script>\n"
+    ]
+  ]
+}
