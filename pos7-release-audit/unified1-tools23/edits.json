@@ -1,0 +1,307 @@
+{
+  "before": "fc4bc66162a7766db27dff3c3916b9be6d8b9898893dcc33728b2ffcc7180a6a",
+  "draft": "ff9472039aa5975187bc8a65ede151d1dcbad0fb1a95137ba83f50594e735c82",
+  "after": "df80a33f759d1879ca92b8bdcd5a51fde43daa0a519c6d454f021db499c5d570",
+  "edits": [
+    [
+      27,
+      28,
+      " version:'Tools23-phase7 DOMContentLoaded attribution diagnostics',startRelativeMs:Math.round(t0),\n"
+    ],
+    [
+      301,
+      302,
+      "var stockSnapshot=null,perf={snapshotHits:0,snapshotMisses:0,validatedWrites:0,successfulWrites:0,validationMs:0,nativeWriteMs:0,identicalValidationHits:0,fullValidationPasses:0,failedNativeWrites:0};\n"
+    ],
+    [
+      335,
+      335,
+      "}\n// Well-formed stock snapshots contain only primitive field values. Cache this predicate by\n// immutable snapshot identity; malformed object-valued fields always take full validation.\nvar pos23ScalarSnapshot=null,pos23ScalarResult=false;\nfunction pos23SnapshotIsScalar(snapshot){\n if(pos23ScalarSnapshot===snapshot)return pos23ScalarResult;\n pos23ScalarSnapshot=snapshot;\n pos23ScalarResult=snapshot.products.every(p=>p==null||typeof p!=='object'||(Object.isFrozen(p)&&Object.values(p).every(v=>v===null||typeof v!=='object')));\n return pos23ScalarResult;\n"
+    ],
+    [
+      403,
+      406,
+      "   // Only reuse validation for the exact immutable string from the last successful write/read.\n   // Never skip the native atomic write, change its arguments, or advance cache on failure.\n   var t=performance.now(),candidate;\n   if(next===cache&&stockSnapshot&&pos23SnapshotIsScalar(stockSnapshot)){candidate=stockSnapshot;perf.identicalValidationHits++;}\n   else{candidate=valid(next);perf.fullValidationPasses++;}\n   perf.validationMs+=performance.now()-t;perf.validatedWrites++;\n   t=performance.now();var written;\n   try{written=bridge.pos322WriteState(next);}\n   catch(e){perf.failedNativeWrites++;throw e;}\n   finally{perf.nativeWriteMs+=performance.now()-t;}\n   if(written!==true){perf.failedNativeWrites++;throw Error('R322: فشل الحفظ في ملف أندرويد؛ بقيت النسخة السابقة سليمة');}\n"
+    ],
+    [
+      988,
+      989,
+      "  <div class=\"home-tile\" onclick=\"openPage('ownerWalletPage')\"><div class=\"home-icon\">💼</div><div>محفظة المالك</div><div class=\"home-mini two-lines pos746-home-status\" id=\"pos746HomeStatus\">المحفظة $0.00<br>له $0.00 • عليه $0.00</div></div>\n"
+    ],
+    [
+      2381,
+      2382,
+      "var pos378HomeNavigationDepth=0,pos378HomeFinalDebtDepth=0,pos23FinalCustomerDebtDepth=0;\n"
+    ],
+    [
+      3491,
+      3491,
+      "function pos99WarnDuplicateRecordNos(){\n  const d=pos99FindDuplicateRecordNos();\n  if(d.length){console.error('Duplicate POS7 record numbers',d);toast('تنبيه: تم اكتشاف رقم سجل مكرر ويجب مراجعته');}\n  return d;\n}\n"
+    ],
+    [
+      3497,
+      3499,
+      "  // Tools23: R310 stages intermediate writes; check the final staged records once before commit.\n  if(!window.pos310DeferNumberScan?.())pos99WarnDuplicateRecordNos();\n"
+    ],
+    [
+      3628,
+      3629,
+      "openPage=function(id){let r=pos100OpenPageBase.apply(this,arguments);if(id==='queries'){pos100InitReportDates();renderReportsHub();if(window.pos23ReportEntry)window.pos23ReportEntry.rendered=true}return r}\n"
+    ],
+    [
+      6136,
+      6138,
+      "    var items=saleCart||[],productIndex=null;\n    if(items.length>3){productIndex=new Map();for(const p of state.products){if(!productIndex.has(p.id))productIndex.set(p.id,p)}}\n    var markup=items.length?items.map(function(x){\n      var p=productIndex?productIndex.get(x.id):state.products.find(function(y){return y.id===x.id}),a=p?saleAvailable(p):0;\n"
+    ],
+    [
+      6145,
+      6145,
+      "    // Never skip rebuilding a non-empty basket (editable controls must retain original semantics).\n    if(items.length||box.innerHTML!==markup)box.innerHTML=markup;\n"
+    ],
+    [
+      6149,
+      6150,
+      "    var h=document.querySelector('#sales .sale-table-head'),head='<span>الصنف</span><span>الكمية</span><span>السعر الإفرادي</span><span>الإجمالي</span><span></span>';if(h&&h.innerHTML!==head)h.innerHTML=head;\n"
+    ],
+    [
+      10537,
+      10541,
+      "// Per-report indexes, never retained across changes to operational data.\nfunction purchaseDates(){var dates=new Map();(state.purchases||[]).forEach(function(inv){if(inv.cancelled)return;var d=new Date(inv.date);if(isNaN(d))return;(inv.items||[]).forEach(function(line){itemKeys(line).forEach(function(k){var previous=dates.get(k);if(!previous||d<previous)dates.set(k,d)})})});return dates}\nfunction addedAt(product,context){var direct=product.createdAt||product.addedAt||product.dateAdded||product.createdOn;if(direct){var d=new Date(direct);if(!isNaN(d))return d}\n var first=null;if(!context.dates)context.dates=purchaseDates();itemKeys(product).forEach(function(k){var d=context.dates.get(k);if(d&&(!first||d<first))first=d});return first}\nfunction freshItems(name,latest,last3,context){var seenKeys=new Set();last3.forEach(function(inv){(inv.items||[]).forEach(function(x){itemKeys(x).forEach(function(k){seenKeys.add(k)})})});return (state.products||[]).filter(function(p){if(n(p.stock)<=0||itemKeys(p).some(function(k){return seenKeys.has(k)}))return false;var d=addedAt(p,context);return !!d&&d>latest}).sort(function(a,b){return String(a.name||'').localeCompare(String(b.name||''),'ar')}).slice(0,3)}\nfunction favorite(name,last3){var totals={};last3.forEach(function(inv){(inv.items||[]).forEach(function(i){var k=String(i.id??i.barcode??norm(i.name));if(!totals[k])totals[k]={name:i.name||i.productName||'صنف',qty:0};totals[k].qty+=n(i.qty)})});var a=Object.values(totals).sort(function(x,y){return y.qty-x.qty});return a.length?a[0].name:''}\n"
+    ],
+    [
+      10542,
+      10543,
+      "function getRows(){var now=Date.now(),out=[],context={dates:null},salesByCustomer=new Map();(state.sales||[]).forEach(function(x){if(x.cancelled||!Array.isArray(x.items))return;var list=salesByCustomer.get(x.customer);if(!list)salesByCustomer.set(x.customer,list=[]);list.push(x)});customers().forEach(function(name){var sales=(salesByCustomer.get(name)||[]).sort(function(a,b){return new Date(b.date)-new Date(a.date)});if(!sales.length)return;var latest=new Date(sales[0].date);if(isNaN(latest))return;var days=Math.max(0,Math.floor((now-latest.getTime())/DAY));if(days<7)return;var tier=days<=10?'yellow':days<=15?'orange':'red',last3=sales.slice(0,3),products=tier==='orange'?freshItems(name,latest,last3,context):[],profile=(state.customerProfiles||{})[name]||{},phone=String(profile.phone||profile.mobile||profile.whatsapp||'');out.push({name:name,days:days,tier:tier,last:latest,invoice:sales[0],favorite:favorite(name,last3),products:products,phone:phone,last3:last3})});return out.sort(function(a,b){var order={red:0,orange:1,yellow:2};return order[a.tier]-order[b.tier]||b.days-a.days})}\n"
+    ],
+    [
+      10559,
+      10561,
+      "var priorOpen=window.openPage;if(typeof priorOpen==='function')window.openPage=openPage=function(id){var r=priorOpen.apply(this,arguments);if(id==='customerRetention')setTimeout(function(){if(document.getElementById('customerRetention')?.classList.contains('active'))render()},0);return r};\ndocument.addEventListener('DOMContentLoaded',function(){if(document.getElementById('customerRetention')?.classList.contains('active'))setTimeout(function(){if(document.getElementById('customerRetention')?.classList.contains('active'))render()},0)});\n"
+    ],
+    [
+      10586,
+      10587,
+      "function refreshFlag(){var input=document.getElementById('customer'),flag=document.getElementById('pos372CustomerDebtFlag');if(!input||!flag)return;var name=String(input.value||'').trim();flag.className='pos372-name-flag';if(!name||name==='زبون نقدي'){flag.style.display='none';return}var x=info(name);if(x.debt<=0.005){flag.style.display='none';return}flag.style.display='block';if(window.pos372IsCreditLocked(name)){flag.classList.add('red');flag.textContent='⛔ حظر حفظ الدين: فاتورة غير مسددة تجاوزت 30 يوماً — النقدي مسموح'}else if(x.age>=16){flag.classList.add('orange');flag.textContent='🟠 يوجد دين مستحق — '+usd(x.debt)+' • '+x.age+' يوماً'}else if(x.age>=1){flag.classList.add('orange');flag.textContent='🟡 يوجد دين مستحق — '+usd(x.debt)+' • '+x.age+' يوم'}else{flag.classList.add('green');flag.textContent='🟢 دين حديث ضمن فترة الاستحقاق — '+usd(x.debt)}}\n"
+    ],
+    [
+      10591,
+      10594,
+      "var pos23LateRendered=0;var oldRender=window.renderCustomerViability;if(typeof oldRender==='function')window.renderCustomerViability=renderCustomerViability=function(){var r=oldRender.apply(this,arguments);renderLate();pos23LateRendered++;return r};\nvar oldOpen=window.openPage;if(typeof oldOpen==='function')window.openPage=function(id){var before=pos23LateRendered,r=oldOpen.apply(this,arguments);if(id==='customerViability'&&r!==false&&before===pos23LateRendered)setTimeout(function(){if(document.getElementById('customerViability')?.classList.contains('active'))renderLate()},0);if(id==='sales')setTimeout(refreshFlag,0);return r};\ndocument.addEventListener('DOMContentLoaded',function(){var input=document.getElementById('customer');if(input){input.addEventListener('input',refreshFlag);input.addEventListener('change',refreshFlag);input.addEventListener('blur',refreshFlag)}if(document.getElementById('customerViability')?.classList.contains('active'))renderLate()});\n"
+    ],
+    [
+      10911,
+      10912,
+      " const oldHome=window.renderHome;if(typeof oldHome==='function')window.renderHome=function(){let r;const skip=true;if(skip)pos378HomeFinalDebtDepth++;try{r=oldHome.apply(this,arguments)}finally{if(skip)pos378HomeFinalDebtDepth--}let s=supplierDebtRows().reduce((a,x)=>a+x[1],0),fields=[['homeSupplierDebt','علينا ',s],['supplierDebt','',s]];if(!pos23FinalCustomerDebtDepth){const c=customerDebtRows().reduce((a,x)=>a+x[1],0);fields.unshift(['homeCustomerDebt','لنا ',c],['customerDebt','',c])}fields.forEach(x=>{let e=document.getElementById(x[0]);if(e){const value=x[1]+'$'+x[2].toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});if(e.textContent!==value)e.textContent=value}});return r};\n"
+    ],
+    [
+      11436,
+      11438,
+      "async function sendReceipt(kind,inv,forceAndroid,currencyOverride,queuedTicket){\n const ticket=kind==='sale'?(arguments.length>=5?queuedTicket:window.r427Next?.deliveryTicket()):null;\n"
+    ],
+    [
+      11577,
+      11578,
+      "function wrapAutoPrint(kind){var fn=kind==='sale'?window.saveSale:window.savePurchase;if(typeof fn!=='function')return;var wrapped=function(){var printBalance=el('pos172PrintBalance')?el('pos172PrintBalance').checked:true,arr=kind==='sale'?(state.sales||[]):(state.purchases||[]),receiptCurrency=el(kind==='sale'?'saleCurrency':'purchaseCurrency')&&el(kind==='sale'?'saleCurrency':'purchaseCurrency').value||'USD',supplierName=kind==='purchase'?String(el('supplier')&&el('supplier').value||''):'';var supplierBefore=0;if(kind==='purchase'){try{supplierBefore=typeof window.pos167SupplierBalanceUSD==='function'?N(window.pos167SupplierBalanceUSD(supplierName)):N(state.suppliers[supplierName]||0)}catch(e){supplierBefore=N(state.suppliers[supplierName]||0)}}var before=new Map(arr.map(function(x){return [String(x.id),JSON.stringify(x)]})),r=fn.apply(this,arguments);if(r===false)return r;var after=kind==='sale'?(state.sales||[]):(state.purchases||[]),changed=after.filter(function(x){return before.get(String(x.id))!==JSON.stringify(x)});if(changed.length){changed.forEach(function(x){if(kind==='sale')x.printPreviousBalance=printBalance;if(!x.receiptCurrency)x.receiptCurrency=receiptCurrency;if(kind==='purchase'&&!before.has(String(x.id))&&x.previousBalance==null)x.previousBalance=supplierBefore});try{persist()}catch(e){}}if(changed.length&&read().autoPrint&&window.v250CurrentActor?.()?.userId==='USR-SUPER-1'){var inv=changed[changed.length-1],ticket=kind==='sale'?window.r427Next?.deliveryTicket():null;if(!window.pos23QueueAutoReceipt?.(kind,inv.id,saved=>sendReceipt(kind,saved,false,undefined,ticket)))toast('لم تُرسل الطباعة التلقائية؛ اطبع من الفاتورة المحفوظة')}return r};if(kind==='sale')window.saveSale=saveSale=wrapped;else window.savePurchase=savePurchase=wrapped}\n"
+    ],
+    [
+      12601,
+      12602,
+      "  var pos23AlertMarkup=new WeakMap();\n  function renderAlerts(){var box=document.getElementById('pos486SaleAlerts'),toggle=document.getElementById('pos486LowStockToggle');if(!box)return;var low=lowItems(),exp=expiryItems(),html='';if(toggle){var display=low.length?'inline-flex':'none',label='🔴 تنبيه المخزون ('+low.length+')',expanded=LOW_ALERT_OPEN?'true':'false';if(toggle.style.display!==display)toggle.style.display=display;if(toggle.textContent!==label)toggle.textContent=label;if(toggle.getAttribute('aria-expanded')!==expanded)toggle.setAttribute('aria-expanded',expanded)}if(low.length&&LOW_ALERT_OPEN){html+='<div class=\"pos486-low-panel\"><div class=\"pos486-low-panel-head\"><span>أصناف بلغت الحد الأدنى</span><button type=\"button\" class=\"pos486-low-close\" onclick=\"pos486CloseLowStockAlerts()\">إغلاق ✕</button></div><div class=\"pos486-low-items\">';low.forEach(function(x){var token=encodeURIComponent(x.key);html+='<div class=\"pos486-low-item\"><span><b>'+esc(x.p.name||'صنف')+'</b><br>بقي '+x.qty+' قطعة</span><button type=\"button\" class=\"pos486-low-ack\" onclick=\"pos486AcknowledgeLowStock(\\''+token+'\\')\">تم التنبيه</button></div>'});html+='</div></div>'}if(exp.length){html+='<div class=\"pos486-expiry-head\"><span class=\"pos486-expiry-title\">⏳ منتجات شارفت على انتهاء التاريخ ('+exp.length+')</span><button type=\"button\" class=\"pos486-expiry-toggle\" onclick=\"pos486ToggleExpiryAlerts()\" aria-expanded=\"'+(EXPIRY_ALERTS_OPEN?'true':'false')+'\" aria-label=\"'+(EXPIRY_ALERTS_OPEN?'طي قائمة منتجات قرب الانتهاء':'فتح قائمة منتجات قرب الانتهاء')+'\">'+(EXPIRY_ALERTS_OPEN?'⌃':'⌄')+'</button></div>';if(EXPIRY_ALERTS_OPEN){html+='<div class=\"pos486-expiry-list\">';exp.forEach(function(x){var when=x.days<0?'منتهية منذ '+Math.abs(x.days)+' يوم':x.days===0?'تنتهي اليوم':'تنتهي خلال '+x.days+' يوم';html+='<div class=\"pos486-alert-row pos486-expiry\">'+esc(x.p.name||'صنف')+' • '+when+' • '+esc(x.date)+' • المتبقي '+Number(x.qty||0).toLocaleString('en-US')+' قطعة</div>'});html+='</div>'}}if(!hasExpiryWithin45Days())html+='<div class=\"pos486-ok\">✅ لا توجد منتجات قاربت صلاحيتها على الانتهاء خلال أقل من 45 يومًا.</div>';var previous=pos23AlertMarkup.get(box);\n    // Compare the generated input AND the browser-normalized output; external changes repair on the next render.\n    if(!previous||previous.source!==html||previous.dom!==box.innerHTML){box.innerHTML=html;pos23AlertMarkup.set(box,{source:html,dom:box.innerHTML})}\n    box.classList.toggle('pos486-ok',!hasExpiryWithin45Days())}\n"
+    ],
+    [
+      12622,
+      12623,
+      "  var priorProducts=window.renderProducts;if(typeof priorProducts==='function'){window.renderProducts=renderProducts=function(){var r=priorProducts.apply(this,arguments),suggestions=document.querySelectorAll('#products .sale-name-suggestion'),low=lowItems(),lowByName=suggestions.length?new Map(low.map(function(x){return [String(x.p.name||''),x]})):null;suggestions.forEach(function(el){var p=lowByName.get(el.textContent.trim());if(p&&!el.querySelector('.pos486-low-tag'))el.insertAdjacentHTML('beforeend',' <span class=\"pos486-low-tag\">'+(p.qty<=0?'نفد':'بقي '+p.qty)+'</span>')});renderAlerts();return r}}\n"
+    ],
+    [
+      13124,
+      13125,
+      "  var open=function(id){if(id!=='queries')return priorOpen.apply(this,arguments);const prior=window.pos23ReportEntry,entry={rendered:false};window.pos23ReportEntry=entry;try{setToday();var result=priorOpen.apply(this,arguments);if(result===false||!document.getElementById('queries')?.classList.contains('active'))return result;const value=today(),f=document.getElementById('reportFrom'),t=document.getElementById('reportTo'),same=(!f||f.value===value)&&(!t||t.value===value);setToday();if((!entry.rendered||!same)&&typeof window.renderReportsHub==='function')window.renderReportsHub();installBack();return result}finally{window.pos23ReportEntry=prior}};\n"
+    ],
+    [
+      14305,
+      14306,
+      "var pos23WalletRenderScope=null;\nfunction rateAt(date){var k=dateKey(date),scope=pos23WalletRenderScope;if(scope&&scope.rates.has(k))return scope.rates.get(k);var h=scope&&scope.history?scope.history:wallet().rateHistory.slice().sort(function(a,b){return String(a.from).localeCompare(String(b.from))}),r=20;if(scope)scope.history=h;h.forEach(function(x){if(String(x.from)<=k)r=N(x.rate)});if(scope)scope.rates.set(k,r);return r}\n"
+    ],
+    [
+      14312,
+      14313,
+      "function profitData(a,b){var scope=pos23WalletRenderScope,key=JSON.stringify([a,b]);if(scope&&scope.profits.has(key))return scope.profits.get(key);var sales=(state.sales||[]).filter(function(x){return active(x)&&(!a||inPeriod(x.date,a,b))}),expenses=(state.expenses||[]).filter(function(x){return active(x)&&(!a||inPeriod(x.date,a,b))}),returns=(state.salesReturns||[]).filter(function(x){return active(x)&&(!a||inPeriod(x.date,a,b))});var salesProfit=sales.reduce(function(t,x){return t+saleProfitUSD(x)},0),expensesUSD=expenses.reduce(function(t,x){return t+expenseUSD(x)},0),returnProfit=returns.reduce(function(t,x){return t+returnProfitUSD(x)},0),share=sales.reduce(function(t,x){return t+saleProfitUSD(x)*rateAt(x.date)/100},0)-expenses.reduce(function(t,x){return t+expenseUSD(x)*rateAt(x.date)/100},0)-returns.reduce(function(t,x){var inv=(state.sales||[]).find(function(z){return String(z.id)===String(x.invoiceId)});return t+returnProfitUSD(x)*rateAt(inv?inv.date:x.date)/100},0);var result={sales:salesProfit,expenses:expensesUSD,returns:returnProfit,net:salesProfit-expensesUSD-returnProfit,share:share};if(scope)scope.profits.set(key,result);return result}\n"
+    ],
+    [
+      14353,
+      14355,
+      "function pos23WalletRenderBody(){var f=$('pos746From'),t=$('pos746To'),d=today();if(f&&!f.value)f.value=firstRecordDate();if(t&&!t.value)t.value=d;var a=f.value||firstRecordDate(),b=t.value||d;if(a>b){var z=a;a=b;b=z}var rate=N($('pos746Rate')&&$('pos746Rate').value);if($('pos746Rate')&&document.activeElement!==$('pos746Rate'))$('pos746Rate').value=rateAt(d);if($('pos746AutoClose'))$('pos746AutoClose').checked=wallet().autoOnClose!==false;var hasSourceData=(state.sales||[]).length+(state.expenses||[]).length+(state.salesReturns||[]).length+wallet().transactions.length>0,hint=$('pos746DataHint');if(hint){hint.style.display=hasSourceData?'none':'';hint.textContent='لا توجد بيانات سابقة في هذه النسخة. إذا كانت لديك مبيعات أو مصاريف مسجلة في نسخة أخرى، استعد ملف النسخة الاحتياطية من بطاقة «النسخة الاحتياطية» ثم افتح المحفظة مجدداً.'}var p=profitData(a,b),mRange=currentMonthRange(),m=profitData(mRange[0],mRange[1]),bal=totals(),allRows=ledgerRows(),rows=allRows.filter(function(x){return inPeriod(x.date,a,b)}),openingBalance=allRows.filter(function(x){return dateKey(x.date)<a}).reduce(function(n,x){return n+ledgerSigned(x)},0),periodNet=rows.reduce(function(n,x){return n+ledgerSigned(x)},0),closingBalance=openingBalance+periodNet;rows.sort(function(x,y){return new Date(y.date)-new Date(x.date)});var personal=rows.filter(function(x){return x.type==='personal_expense'}).reduce(function(n,x){return n+N(x.amountUSD)},0),inflow=rows.filter(function(x){return ['profit_transfer','owner_loan','owner_deposit_refund'].includes(x.type)}).reduce(function(n,x){return n+N(x.amountUSD)},0),outflow=rows.filter(function(x){return ['owner_deposit','personal_expense','loan_repayment','profit_recovery'].includes(x.type)}).reduce(function(n,x){return n+N(x.amountUSD)},0);var cards=[['نقد المحفظة بالدولار',money(walletBalance('USD'))],['نقد المحفظة بالليرة',cashMoney(walletBalance('LBP'),'LBP')],['حصة أرباح مستحقة وغير محولة',money(Math.max(0,bal.dueProfit))],['على المالك للشركة',money(bal.ownerOwes)],['للـمالك على الشركة',money(bal.ownerDue)],['سحب / قبض المالك في الفترة',money(inflow)],['إيداعات المالك في الفترة',money(rows.filter(function(x){return x.type==='owner_deposit'}).reduce(function(n,x){return n+N(x.amountUSD)},0))],['مصاريف شخصية في الفترة',money(personal)]];var monthRange=$('pos746MonthRange'),monthNet=$('pos746MonthNet'),monthShare=$('pos746MonthShare'),monthDue=$('pos746MonthDue'),monthMsg=$('pos746MonthMessage'),monthBtn=$('pos746TransferAllBtn');if(monthRange)monthRange.textContent='من '+new Date(mRange[0]+'T12:00:00').toLocaleDateString('ar-LB')+' إلى '+new Date(mRange[1]+'T12:00:00').toLocaleDateString('ar-LB');if(monthNet)monthNet.textContent=money(m.net);if(monthShare)monthShare.textContent=money(m.share);if(monthDue)monthDue.textContent=money(availableProfitTransfer());if(monthMsg)monthMsg.textContent=m.net<=0?'صافي الشهر غير موجب؛ لا يسمح بتحويل الأرباح حتى يعود صافي ربح الشهر موجباً.':'صافي الشهر موجب. يمكن تحويل المستحق المتاح في أي وقت، بحسب نقد الصندوق.';if(monthBtn)monthBtn.disabled=m.net<=0||availableProfitTransfer()<0.01;if(monthBtn&&monthBtn.disabled)monthBtn.title=m.net<=0?'ينتظر حتى يصبح صافي ربح الشهر موجباً':'لا يوجد مستحق متاح للتحويل';var mh=$('pos746MonthHomeStatus');if(mh)mh.innerHTML='صافي الشهر '+money(m.net)+'<br>حصة المالك '+money(m.share);$('pos746Summary').innerHTML=cards.map(function(x){return '<div class=\"pos746-stat\"><span>'+x[0]+'</span><b>'+x[1]+'</b></div>'}).join('');$('pos746ProfitBreakdown').innerHTML='<div class=\"summary\"><b>ربح الشركة بعد مصاريف العمل</b><span>'+money(p.net)+'</span></div><div class=\"line\"><span>ربح فواتير البيع</span><b>'+money(p.sales)+'</b></div><div class=\"line\"><span>مصاريف العمل</span><b>− '+money(p.expenses)+'</b></div><div class=\"line\"><span>تأثير ربح المرتجعات</span><b>'+money(-p.returns)+'</b></div><div class=\"line\"><span><b>حصة المالك في الفترة ('+N(rateAt(b)).toFixed(2)+'%)</b></span><b>'+money(p.share)+'</b></div><div class=\"muted\">حصة المالك تُحسب بتاريخ كل حركة وبالنسبة السارية في ذلك التاريخ. صافي الفترة قد يكون سالباً بسبب المصاريف أو المرتجعات، فيُخصم من الاستحقاق المتراكم.</div>';\n $('pos746Count').textContent=rows.length+' حركة';if(rows.length){var running=closingBalance;var body=rows.map(function(x){var sign=x.displaySign||(x.type==='owner_deposit'||x.type==='personal_expense'||x.type==='loan_repayment'||x.type==='profit_recovery'?'−':'+'),balanceAfter=running;running-=ledgerSigned(x);return '<tr><td>'+new Date(x.date).toLocaleDateString('ar-LB')+'</td><td>'+names(x.type)+'</td><td>'+((typeof esc==='function'?esc(x.note||x.category||'—'):x.note||x.category||'—'))+'</td><td>'+(x.account?(accountLabel(x.account)||x.account):(x.source==='wallet'?'المحفظة':'—'))+'</td><td>'+sign+money(x.amountUSD)+'</td><td>'+money(balanceAfter)+'</td></tr>'}).join('');$('pos746Ledger').innerHTML='<table class=\"statement-table\"><thead><tr><th>التاريخ</th><th>الحركة</th><th>البيان</th><th>الصندوق</th><th>القيمة</th><th>الرصيد بعد الحركة</th></tr></thead><tbody>'+body+'</tbody></table>'}else $('pos746Ledger').innerHTML='<div class=\"empty\">لا توجد حركات للمالك في الفترة المحددة</div>';var ledgerSummary=$('pos746LedgerSummary');if(ledgerSummary)ledgerSummary.innerHTML='<div class=\"pos746-ledger-summary\"><div><span>رصيد أول الفترة</span><strong>'+money(openingBalance)+'</strong></div><div><span>صافي حركة الفترة</span><strong>'+(periodNet>=0?'+':'−')+money(Math.abs(periodNet))+'</strong></div><div><span>الرصيد المتبقي في نهاية الفترة</span><strong>'+money(closingBalance)+'</strong></div></div><div class=\"pos746-ledger-hint\">يُحسب الرصيد بجمع الحركات الموجبة وطرح الحركات السالبة. يعرض عمود «الرصيد بعد الحركة» الرصيد الجاري وفق ترتيب التقرير.</div>';var home=$('pos746HomeStatus');if(home)home.innerHTML='المحفظة '+money(walletBalance('USD'))+'<br>له '+money(bal.ownerDue)+' • عليه '+money(bal.ownerOwes)}\nwindow.pos746Render=function(){const prior=pos23WalletRenderScope;pos23WalletRenderScope={rates:new Map(),profits:new Map(),history:null};try{return pos23WalletRenderBody()}finally{pos23WalletRenderScope=prior}};\n"
+    ],
+    [
+      15287,
+      15288,
+      " const rows=window.pos381WithBalanceIndex(()=>names.map(n=>'<div class=\"line\" data-pos787-customer-row data-search=\"'+esc(n)+'\"><span><b>'+esc(n)+'</b><br><small>الرصيد الحالي شاملاً الافتتاحي: $'+fmt(canonical(n))+'</small></span><span><button class=\"soft\" onclick=\"openCustomerDetails('+JSON.stringify(n).replace(/\"/g,'&quot;')+')\">تفاصيل</button> <button type=\"button\" class=\"soft\" onclick=\"pos189OpenEdit(\\'customer\\','+JSON.stringify(n).replace(/\"/g,'&quot;')+')\">تعديل البيانات</button></span></div>').join(''),null,[]);\n"
+    ],
+    [
+      15298,
+      15299,
+      "const oldHome=window.renderHome;if(typeof oldHome==='function'&&!oldHome.__pos786){const wrapped=function(){let r;pos23FinalCustomerDebtDepth++;try{r=oldHome.apply(this,arguments)}finally{pos23FinalCustomerDebtDepth--}const total=window.customerDebtRows().reduce((a,x)=>a+x[1],0);['homeCustomerDebt','customerDebt'].forEach(id=>{const el=document.getElementById(id);if(el){const value=(id==='homeCustomerDebt'?'لنا ':'')+'$'+fmt(total);if(el.textContent!==value)el.textContent=value}});return r};wrapped.__pos786=true;window.renderHome=wrapped;try{renderHome=wrapped}catch(e){}}\n"
+    ],
+    [
+      16293,
+      16294,
+      " let active=false,committing=false,deferred=0,deferredNumberScans=0;\n"
+    ],
+    [
+      16295,
+      16295,
+      " window.pos310DeferNumberScan=function(){\n   if(!active||committing)return false;\n   deferredNumberScans++;\n   return true;\n };\n"
+    ],
+    [
+      16319,
+      16320,
+      "   deferred=0;deferredNumberScans=0;active=true;\n"
+    ],
+    [
+      16342,
+      16342,
+      "     // The exact same full duplicate scan and warning run on final staged state.\n     // Record stamps still execute at every intermediate persist; no IDs are deferred.\n     if(deferredNumberScans)pos99WarnDuplicateRecordNos();\n"
+    ],
+    [
+      16345,
+      16346,
+      "                         deferred:deferred,durableWrites:1,deferredNumberScans,\n                         finalNumberScans:deferredNumberScans?1:0};\n"
+    ],
+    [
+      16417,
+      16418,
+      "var api={installed:true,mainDataKey:mainKey,part:part,get active(){return active},last:()=>history[history.length-1]||null,summary:()=>history.map(e=>({kind:e.kind,edit:e.edit,startedMs:e.started,mainTime:e.mainTime,paintTime:e.paintTime,status:e.status,parts:Object.fromEntries(Object.entries(e.parts).map(([k,v])=>[k,{ms:v.ms,count:v.count}]))}))};\n"
+    ],
+    [
+      16479,
+      16481,
+      " var e=history[history.length-1];if(!e)return 'POS7 Tools23-phase7 — لا توجد محاولة حفظ مقاسة بعد.';\n var out=['POS7 Tools23-phase7 — تقرير سرعة حفظ الفاتورة','النوع: '+e.kind,'التاريخ: '+e.at,'الحالة: '+e.status,'المرجع: '+(e.reference||'غير متاح'),'المدة المتزامنة: '+fmt(e.mainTime)];\n"
+    ],
+    [
+      19200,
+      19201,
+      "const VERSION='Tools23-phase7', MAX=250;\n"
+    ],
+    [
+      19234,
+      19235,
+      " make('h3','تشخيص الأداء والأخطاء — Tools23');\n"
+    ],
+    [
+      19262,
+      19263,
+      " download.onclick=()=>{if(!admin()||!lastReport)return;const url=URL.createObjectURL(new Blob([JSON.stringify(lastReport,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='Tools23-'+lastReport.mode+'-'+Date.now()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)};\n"
+    ],
+    [
+      19270,
+      19270,
+      " const uiStart={favorites:window.r427Favorites6?.stats?.(),sectionNav:window.r427SectionNav6?.stats?.()};\n"
+    ],
+    [
+      19302,
+      19302,
+      " const legacyAttempts=(window.pos185Diag?.summary?.()||[]).filter(x=>Number.isFinite(x.startedMs)&&x.startedMs>=saveStart&&x.startedMs+x.mainTime<=end);const uiDelta=(key,current)=>Object.fromEntries(Object.entries(current||{}).filter(([k,v])=>Number.isFinite(v)&&Number.isFinite(uiStart[key]?.[k])).map(([k,v])=>[k,Math.max(0,v-uiStart[key][k])]));\n"
+    ],
+    [
+      19303,
+      19304,
+      " lastReport={version:VERSION,device:'TAB2',mode:selected,reason,metrics,navigation,navTruncated,errors:errors.filter(e=>e.seq>errorStart),saveWindowNote:'Write returned is not proof of durable accounting commit; only observed writes are included in comparison. Last 20 attempts retained.',startup:window.r427Perf21Summary?.(),saveAttempts:window.pos185Diag?.summary?.()||[],savePipeline:pipeline,legacyAttemptsDuringWindow:legacyAttempts,legacySaveTiming:{sale:stats(legacyAttempts.filter(x=>x.kind==='بيع'&&x.status==='حُفظت فاتورة جديدة').map(x=>x.mainTime)),purchase:stats(legacyAttempts.filter(x=>x.kind==='شراء'&&x.status==='حُفظت فاتورة جديدة').map(x=>x.mainTime)),note:'Invoice count increased; not independent durable commit proof. Not mixed with write-return metrics.'},nativeStore:window.POS7_R322_NATIVE_STORE?.perf?.()||null,nativeWriteTiming:(()=>{try{const f=window.Pos7Android;if(typeof f?.pos23NativeWriteTiming!=='function')return null;return JSON.parse(f.pos23NativeWriteTiming());}catch(e){return null;}})(),nativeWriteTimingScope:'process totals in nanoseconds; finishReturned is not independent durability proof',wallpaper:window.r427Perf21Wallpaper?.stats?.()||null,uiActivity:{favorites:uiDelta('favorites',window.r427Favorites6?.stats?.()),sectionNav:uiDelta('sectionNav',window.r427SectionNav6?.stats?.())},uiActivityScope:'measurement-window delta',durationSeconds:round(duration),pageStart:r.pageStart,pageEnd:page(),frames:r.frames,averageFps:round(r.frames/duration),slowFrames:r.slowFrames,maxFrameGapMs:round(r.maxFrameGap),clickCount:r.clicks.length,maxClickToNextFrameMs:Math.max(0,...r.clicks.map(x=>x.nextFrameMs||0)),clicks:r.clicks,scrollEvents:r.scrolls,scrollPages:r.scrollPages,longTaskSupported:!!obs,longTasks:tasks,eventTimingSupported:!!eventObs,interactions,functions:calls,slowSamples:r.samples,storage:r.storage,syncBusySamples:r.syncBusySamples,network:r.network,memory:{startBytes:r.memoryStart,endBytes:performance.memory?.usedJSHeapSize??null},instrumented:r.hooks,unavailable:r.missing,truncated:r.truncated,notes:['Function timings are inclusive and may overlap.','Long task attribution is temporal correlation, not a stack trace.','Click-to-next-frame is not a paint-completion guarantee.','Sync activity sampled once per second; network state is browser connectivity, not server health.','Scroll FPS uses frames within 200 ms of scroll events; gap percentiles use the first 250 samples.','Navigation samples active page changes triggered near a click; same-page section changes are covered only by click metrics.','Error entries are capped at 100 per page session; no error messages or stack payloads are stored.']};\n"
+    ],
+    [
+      22830,
+      22832,
+      " const top=document.querySelector('.top');if(top){const n=Math.ceil(top.getBoundingClientRect().height);if(n>0&&doc.style.getPropertyValue('--r427-header-height')!==n+'px')doc.style.setProperty('--r427-header-height',n+'px');}\n const bar=$('r427ReportPeriod');if(bar){const n=Math.ceil(bar.getBoundingClientRect().height);if(n>0&&doc.style.getPropertyValue('--r427-report-period-height')!==n+'px')doc.style.setProperty('--r427-report-period-height',n+'px');}\n"
+    ],
+    [
+      23098,
+      23098,
+      "function changed(records){return records.some(r=>{\n if(r.type==='attributes')return r.target.getAttribute(r.attributeName)!==r.oldValue;\n if(r.type==='characterData')return r.target.data!==r.oldValue;\n if(r.type==='childList'&&r.addedNodes.length===1&&r.removedNodes.length===1){const a=r.addedNodes[0],b=r.removedNodes[0];if(a.nodeType===3&&b.nodeType===3&&a.data===b.data)return false;}\n return true;\n});}\nfunction onMutation(records){if(changed(records))schedule();}\nlet lastLayout=-Infinity,layoutTimer=0;\n"
+    ],
+    [
+      23135,
+      23136,
+      "function queueLayout(){if(layoutQueued||!rail||rail.hidden||document.hidden)return;layoutQueued=true;const run=()=>requestAnimationFrame(()=>{layoutQueued=false;layoutTimer=0;if(!rail||rail.hidden||document.hidden)return;lastLayout=performance.now();layout()});const wait=50-(performance.now()-lastLayout);if(wait>0)layoutTimer=setTimeout(run,wait);else run();}\n"
+    ],
+    [
+      23159,
+      23160,
+      " if(same(signature,next))return;signature=next;stats.rebuilds++;const scroll=list.scrollTop;queueLayout();\n"
+    ],
+    [
+      23173,
+      23174,
+      "function watch(s){if(s===source)return;observer?.disconnect();source=s;if(!s)return;observer=new MutationObserver(onMutation);observer.observe(s,{subtree:true,childList:true,characterData:true,characterDataOldValue:true,attributes:true,attributeOldValue:true,attributeFilter:['aria-label','aria-pressed','aria-hidden','title','disabled','hidden','data-r422-preview','src']});}\n"
+    ],
+    [
+      23206,
+      23207,
+      " makeRail();const h=$('home');if(h){homeObserver=new MutationObserver(onMutation);homeObserver.observe(h,{childList:true,attributes:true,attributeOldValue:true,attributeFilter:['class','data-r415-view']});}\n"
+    ],
+    [
+      23208,
+      23209,
+      " new MutationObserver(onMutation).observe(document.documentElement,{attributes:true,attributeOldValue:true,attributeFilter:['class']});\n"
+    ],
+    [
+      23214,
+      23215,
+      "root.r427Favorites6=Object.freeze({refresh:schedule,layout:queueLayout,stats:()=>({...stats})});\n"
+    ],
+    [
+      23235,
+      23235,
+      "function changed(records){return records.some(r=>{\n if(r.type==='attributes')return r.target.getAttribute(r.attributeName)!==r.oldValue;\n if(r.type==='characterData')return r.target.data!==r.oldValue;\n if(r.type==='childList'&&r.addedNodes.length===1&&r.removedNodes.length===1){const a=r.addedNodes[0],b=r.removedNodes[0];if(a.nodeType===3&&b.nodeType===3&&a.data===b.data)return false;}\n return true;\n});}\nfunction onMutation(records){if(changed(records))schedule();}\nlet lastPosition=-Infinity;\n"
+    ],
+    [
+      23267,
+      23268,
+      " if(now!==geometry){geometry=now;root.r427Favorites6?.layout?.();}\n"
+    ],
+    [
+      23287,
+      23288,
+      " scrollQueued=false;if(!bar||bar.hidden||!entries.length||document.hidden)return;stats.scrollChecks++;lastPosition=performance.now();\n"
+    ],
+    [
+      23293,
+      23294,
+      "function onScroll(e){if(scrollQueued||!bar||bar.hidden||document.hidden)return;if(e?.target?.closest?.('#r427Favorites6,#r427SectionNav6,dialog,.modal'))return;scrollQueued=true;const run=()=>requestAnimationFrame(syncPosition);const wait=50-(performance.now()-lastPosition);if(wait>0)setTimeout(run,wait);else run();}\n"
+    ],
+    [
+      23308,
+      23309,
+      "function watch(s){if(s===source)return;watcher?.disconnect();source=s;if(!s)return;watcher=new MutationObserver(onMutation);watcher.observe(s,{subtree:true,childList:true,characterData:true,characterDataOldValue:true,attributes:true,attributeOldValue:true,attributeFilter:['hidden','aria-hidden','disabled','class','src']});}\n"
+    ],
+    [
+      23313,
+      23314,
+      " if(bar.hidden)bar.hidden=false;\n"
+    ],
+    [
+      23329,
+      23331,
+      " make();const home=$('home');if(home)new MutationObserver(onMutation).observe(home,{childList:true,attributes:true,attributeOldValue:true,attributeFilter:['class','data-r415-view']});\n new MutationObserver(onMutation).observe(document.documentElement,{attributes:true,attributeOldValue:true,attributeFilter:['class']});\n"
+    ],
+    [
+      23644,
+      23648,
+      "  startWrite(){if(!active)return null;const t=now();\n   const stack=String(new Error().stack||'').split('\\n').slice(2,12);\n   const callers=stack.map(l=>{const m=l.match(/^\\s*at\\s+([A-Za-z_$][\\w.$<>]*)\\s*\\(/);return m?m[1]:null}).filter(Boolean).slice(0,8);\n   return {entry:active,t,last:t,callers,parts:{revisions:0,serialize:0,storage:0}}},\n  stage(t,k){if(!t||!stageNames.includes(k))return;const a=now();t.entry.stages[k]+=a-t.last;t.parts[k]+=a-t.last;t.last=a},\n  endWrite(t,ok){if(!t)return;api.stage(t,'storage');t.entry.writeAttempts++;if(ok)t.entry.returnedWrites++;else t.entry.failedWrites++;if(t.entry.writes.length<20)t.entry.writes.push({callers:t.callers,returned:!!ok,elapsedMs:round(now()-t.t),parts:Object.fromEntries(stageNames.map(k=>[k,round(t.parts[k])]))})},\n  summary(){return history.map(e=>({sequence:e.sequence,startedMs:round(e.t),kind:e.kind,edit:e.edit,elapsedMs:round(e.elapsedMs),nextFrameMs:e.nextFrameMs==null?null:round(e.nextFrameMs),writeAttempts:e.writeAttempts,returnedWrites:e.returnedWrites,failedWrites:e.failedWrites,reentrantBlocked:e.reentrantBlocked,result:e.result,writes:e.writes.map(w=>({...w})),stages:Object.fromEntries(stageNames.map(k=>[k,round(e.stages[k])]))}))},\n"
+    ],
+    [
+      23650,
+      23650,
+      " // Automatic receipt is dispatched only after the outermost invoice save returns.\n // The save itself never waits for the printer. No retries that could double-print.\n root.pos23QueueAutoReceipt=function(kind,id,send){\n   if(!active||active.kind!==kind||typeof send!=='function'||id==null)return false;\n   const actor=root.v250CurrentActor?.();if(actor?.userId!=='USR-SUPER-1')return false;\n   if(active.receipts.some(x=>x.kind===kind&&x.id===String(id)))return true;\n   active.receipts.push({kind,id:String(id),send,session:actor.sessionId,userId:actor.userId});return true;\n };\n function finishReceipts(e){\n   if(!e.receipts.length)return;\n   const warn=()=>toast('لم تُرسل الطباعة التلقائية؛ راجع الفاتورة المحفوظة ثم أعد الطباعة');\n   if(e.result!=='returned'||e.failedWrites){warn();return}\n   const jobs=[];\n   try{\n     if(root.POS7_R322_NATIVE_STORE?.status().error)throw Error('storage');\n     const raw=localStorage.getItem(KEY);if(!raw)throw Error('no saved data');\n     for(const job of e.receipts){\n       const collection=job.kind==='sale'?'sales':'purchases',key=job.kind+':'+job.id;\n       const inv=(state[collection]||[]).find(x=>String(x.id)===job.id);\n       const entries=(state.doubleEntryJournal||[]).filter(x=>x.sourceKey===key&&!x.reversed);\n       if(!inv||inv.cancelled||!inv.number||entries.length!==1||!entries[0].posted||!entries[0].balanced||Math.abs(Number(entries[0].totalDebitUSD)-Number(entries[0].totalCreditUSD))>0.000001)throw Error('invoice/journal');\n       jobs.push({...job,collection,key,invoiceJson:JSON.stringify(inv),journalJson:JSON.stringify(entries[0])});\n     }\n     // Defer parsing/printing; snapshot is the last locally confirmed state, not the live basket.\n     const run=()=>{try{\n       const actor=root.v250CurrentActor?.();if(actor?.userId!=='USR-SUPER-1'||root.POS7_R322_NATIVE_STORE?.status().error)throw Error('permission/storage');\n       const saved=JSON.parse(raw);\n       for(const j of jobs){\n         if(actor.userId!==j.userId||actor.sessionId!==j.session)throw Error('session changed');\n         const inv=(saved[j.collection]||[]).find(x=>String(x.id)===j.id),entry=(saved.doubleEntryJournal||[]).find(x=>x.sourceKey===j.key&&!x.reversed);\n         if(!inv||!entry||JSON.stringify(inv)!==j.invoiceJson||JSON.stringify(entry)!==j.journalJson)throw Error('not confirmed');\n       }\n       for(const j of jobs){const inv=saved[j.collection].find(x=>String(x.id)===j.id);Promise.resolve(j.send(inv)).catch(warn)}\n     }catch(err){warn()}};\n     setTimeout(run,0);\n   }catch(err){warn()}\n }\n"
+    ],
+    [
+      23653,
+      23654,
+      "   const e={sequence:++sequence,kind,edit:kind==='sale'?editingSaleId!=null:editingPurchaseId!=null,t:now(),elapsedMs:0,nextFrameMs:null,writeAttempts:0,returnedWrites:0,failedWrites:0,reentrantBlocked:0,result:'returned',writes:[],receipts:[],stages:{revisions:0,serialize:0,storage:0}};\n"
+    ],
+    [
+      23657,
+      23658,
+      "   finally{e.elapsedMs=now()-e.t;active=null;finishReceipts(e);history.push(e);if(history.length>20)history.shift();if(typeof requestAnimationFrame==='function')requestAnimationFrame(()=>{e.nextFrameMs=now()-e.t})}\n"
+    ]
+  ]
+}
