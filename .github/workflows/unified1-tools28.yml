@@ -1,0 +1,1503 @@
+
+name: Build isolated Unified1 Layout1 Art1 Tools28
+on:
+  push:
+    branches: [feat/tab2-unified1-layout1-art1-tools28]
+    paths: ['.github/workflows/unified1-tools28.yml','pos7-release-audit/unified1-tools28/**']
+  workflow_dispatch:
+    inputs:
+      installed_version_code:
+        description: 'Optional actual installed Tab2 versionCode'
+        required: false
+        default: ''
+        type: string
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      matrix:
+        branch: [tab2]
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - uses: android-actions/setup-android@v4
+      - run: sdkmanager --install 'platform-tools' 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Prepare restored-backup transfer sources
+        run: python3 pos7-release-audit/r305/build_sources.py
+      - name: Apply R324 safe accounting boot patch
+        run: python3 pos7-release-audit/r319/optimize_boot.py
+      - name: Apply R324 conditional cached USD balances persistence
+        run: python3 pos7-release-audit/r320/optimize_balances.py
+      - name: Apply R323 offline-only local backup approval for Tab2
+        run: python3 pos7-release-audit/r323/apply_local_only.py
+      - name: Add R324 same-device-only cloud reconciliation gated by R305
+        run: python3 pos7-release-audit/r324/apply_same_device.py
+      - name: Reconstruct previously verified integrated Tab2 source
+        run: |
+          app=r305-android/tab2/POS7_Tablet/app
+          python3 pos7-release-audit/r345/apply_storage_html.py "$app/src/main/assets/index.html"
+          python3 pos7-release-audit/r345/apply_native.py
+          python3 pos7-release-audit/r345-inventory/apply_inventory.py "$app/src/main/assets/index.html"
+          sha256sum "$app/src/main/assets/"{restore_transfer.js,local_restore_r323.js,same_device_r324.js} > /tmp/tab2-restore-sha
+      - name: Apply exact receipt edits and native image share
+        run: |
+          app=r305-android/tab2/POS7_Tablet/app
+          python3 pos7-release-audit/r345-print/apply_print.py "$app/src/main/assets/index.html"
+          python3 pos7-release-audit/r345-print/apply_native_share.py "$app/src/main"
+          sha256sum -c /tmp/tab2-restore-sha
+      - name: Apply exact R346 review outcome and test final integrated source
+        run: |
+          app=r305-android/tab2/POS7_Tablet/app
+          python3 pos7-release-audit/r346/apply_review.py "$app/src/main/assets/index.html"
+          sha256sum -c /tmp/tab2-restore-sha
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          p=Path('r305-android/tab2/POS7_Tablet/app/src/main/assets/index.html')
+          assert hashlib.sha256(p.read_bytes()).hexdigest()=='0307d17448900cdc5c276296a8263d05690209f2d8e913196b2d49555bebd2e8'
+          h=p.read_text()
+          for marker in ['pos7_inventory_mark_review_r346','R346_review_ack_unverified','verifiedReview(found[0],id)','const MAX_BATCH=30;','pos7_inventory_commit_batch_r254','POS7_R345_REPAIR_JOURNAL_V1','POS7_R344_productHeld','POS7_RESTORE_PENDING_R305','pos7_inventory_repair_revisions_tab2_r345','pos7_inventory_prepare_tab2_r345','cloudStatus:\'rejected\'']:
+              assert marker in h,marker
+          assert 'R213: اعتماد دفعة الجرد جارٍ؛ لا تغيّر المخزون حتى انتهاء الدفعة' not in h
+          print('Exact tested R346 candidate and inventory guards verified')
+          PY
+      - name: Apply R348 inventory wait coordination and validate actual button handler
+        run: |
+          app=r305-android/tab2/POS7_Tablet/app
+          python3 pos7-release-audit/r348/apply_wait.py "$app/src/main/assets/index.html"
+          sha256sum -c /tmp/tab2-restore-sha
+      - name: Reconstruct exact locally tested R361 candidate
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,json
+          p=Path('r305-android/tab2/POS7_Tablet/app/src/main/assets/index.html')
+          raw=p.read_bytes()
+          assert hashlib.sha256(raw).hexdigest()=='70c111b23ff28c8dc8fc4873e453b92ffcbbc34e3c307cf697356d8701ea0b79'
+          lines=raw.decode('utf-8').splitlines(keepends=True)
+          edits=[]
+          for n,sha in [(1,'d79a6acb5c18192c2ccc7210d7c15b774bf2117a98a6dbb2a5f8a20db7325fdf'),(2,'3fd965011402eba2c9f6fdd3d822fc702facb22d6f88cc0c630ae3d3e6fa4d3c')]:
+              b=Path(f'pos7-release-audit/r361/edits{n}.json').read_bytes()
+              assert hashlib.sha256(b).hexdigest()==sha
+              edits.extend(json.loads(b))
+          assert len(edits)==82
+          for i,j,s in reversed(edits):
+              lines[i:j]=[s]
+          data=''.join(lines).encode('utf-8')
+          assert hashlib.sha256(data).hexdigest()=='7dd730e608fcb1ce6570511c5698c138f675d93b7855b10b79015f373e5b50cc'
+          p.write_bytes(data)
+          print('Exact R361 candidate SHA256 verified')
+          PY
+          sha256sum -c /tmp/tab2-restore-sha
+      - name: Apply R362 confirmed missing revision recovery and run tests
+        run: |
+          app=r305-android/tab2/POS7_Tablet/app
+          python3 pos7-release-audit/r362/patch_tablet.py "$app/src/main/assets/index.html"
+          sha256sum -c /tmp/tab2-restore-sha
+      - name: Verify all scripts and private image provider
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from html.parser import HTMLParser
+          import hashlib,subprocess,xml.etree.ElementTree as ET
+          app=Path('r305-android/tab2/POS7_Tablet/app/src/main')
+          f=app/'assets/index.html'
+          assert hashlib.sha256(f.read_bytes()).hexdigest()=='debd6fde52290e901986abef91da68ef296d2ded731fa28d6a4f9f6568ac9f2b'
+          h=f.read_text()
+          assert 'jdcolkgzwqpwbfvcrdje' not in h and 'https://rmskuolsiqbzxuakofpb.supabase.co' in h
+          assert 'عليكم مبلغ' not in h
+          assert h.count('id="saleDeliveryTile"')==1
+          class P(HTMLParser):
+              def __init__(self):super().__init__();self.active=False;self.s=[]
+              def handle_starttag(self,t,a):
+                  if t=='script':self.active=True;self.s.append('')
+              def handle_endtag(self,t):
+                  if t=='script':self.active=False
+              def handle_data(self,d):
+                  if self.active:self.s[-1]+=d
+          p=P();p.feed(h)
+          for i,s in enumerate(p.s):
+              if s.strip():
+                  r=subprocess.run(['node','--check'],input=s,text=True,capture_output=True)
+                  if r.returncode:raise SystemExit(f'Script {i}: {r.stderr}')
+          ns='{http://schemas.android.com/apk/res/android}'
+          providers=[x for x in ET.parse(app/'AndroidManifest.xml').iter('provider') if x.get(ns+'name')=='.SaleReceiptProvider']
+          assert len(providers)==1 and providers[0].get(ns+'exported')=='false' and providers[0].get(ns+'grantUriPermissions')=='true'
+          paths=list(ET.parse(app/'res/xml/sale_image_paths.xml').getroot())
+          assert len(paths)==1 and paths[0].tag=='cache-path' and paths[0].get('path')=='sale-receipts/'
+          print('Verified source and private provider; inline scripts:',len(p.s))
+          PY
+      - name: Set R365 release identity without changing business logic
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          app=Path('r305-android/tab2/POS7_Tablet/app')
+          h=app/'src/main/assets/index.html'; g=app/'build.gradle'
+          b=h.read_bytes(); old='485.7.229-r345-tab2'.encode(); new='485.7.229-r365-tab2'.encode()
+          assert b.count(old)>=1 and new not in b
+          h.write_bytes(b.replace(old,new))
+          raw=g.read_text(); assert raw.count("versionName '485.7.229-r345-tab2'")==1
+          g.write_text(raw.replace("versionName '485.7.229-r345-tab2'","versionName '485.7.229-r365-tab2'"))
+          assert hashlib.sha256(h.read_bytes().replace(new,old)).hexdigest()=='debd6fde52290e901986abef91da68ef296d2ded731fa28d6a4f9f6568ac9f2b'
+          Path('/tmp/r362-release-html.sha').write_text(hashlib.sha256(h.read_bytes()).hexdigest())
+          PY
+      - name: Apply and verify live invoice returns
+        run: |
+          python3 - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          p=Path('r305-android/tab2/POS7_Tablet/app/src/main/assets/index.html')
+          change=json.loads(Path('pos7-release-audit/r365/edits.json').read_text())
+          assert hashlib.sha256(p.read_bytes()).hexdigest()==change['before']
+          lines=p.read_text().splitlines(keepends=True)
+          for i,j,value in reversed(change['edits']):
+              lines[i:j]=[value]
+          p.write_text(''.join(lines))
+          assert hashlib.sha256(p.read_bytes()).hexdigest()==change['after']
+          Path('/tmp/r364-html.sha').write_text(change['after'])
+          PY
+      - name: Apply R366 shared return vouchers and verify
+        run: |
+          python3 - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          p=Path('r305-android/tab2/POS7_Tablet/app/src/main/assets/index.html')
+          c=json.loads(Path('pos7-release-audit/r366/edits.json').read_text())
+          assert hashlib.sha256(p.read_bytes()).hexdigest()==c['before']
+          lines=p.read_text().splitlines(keepends=True)
+          for i,j,value in reversed(c['edits']):lines[i:j]=[value]
+          p.write_text(''.join(lines))
+          assert hashlib.sha256(p.read_bytes()).hexdigest()==c['after']
+          Path('/tmp/r364-html.sha').write_text(c['after'])
+          g=Path('r305-android/tab2/POS7_Tablet/app/build.gradle')
+          g.write_text(g.read_text().replace('485.7.229-r365-tab2','485.7.229-r366-tab2'))
+          PY
+      - name: Apply verified R369 Tab2 return interface and read-only inquiry
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,pathlib
+          p=pathlib.Path('r305-android/tab2/POS7_Tablet/app/src/main/assets/index.html')
+          source=p.read_bytes()
+          assert hashlib.sha256(source).hexdigest()=='769f537b6f0cfb7228adf67eaa88facba730f488cf41d5c16ce092a6eba74b80'
+          lines=source.decode('utf8').splitlines()
+          for e in reversed(json.loads(pathlib.Path('pos7-release-audit/r369/edits.json').read_text())):
+              lines[e['start']:e['end']]=e['lines']
+          result=('\n'.join(lines)+'\n').encode()
+          assert hashlib.sha256(result).hexdigest()=='27877c325b4122c3711c24fc90121750e79867b845bfd7150d0080f857d4db36'
+          assert b'jdcolkgzwqpwbfvcrdje' not in result and b'rmskuolsiqbzxuakofpb' in result
+          assert b'POS7R361Txn' in result and b'pos368OpenReturns' in result and b'r368PartySearch' in result
+          assert b'pos369Inquiry' in result and b'pos369Menu' in result
+          assert result.count(b'485.7.229-r366-tab2')==1
+          result=result.replace(b'485.7.229-r366-tab2',b'485.7.229-r369-tab2')
+          p.write_bytes(result)
+          pathlib.Path('/tmp/r364-html.sha').write_text(hashlib.sha256(result).hexdigest())
+          g=pathlib.Path('r305-android/tab2/POS7_Tablet/app/build.gradle')
+          raw=g.read_text()
+          assert raw.count("versionName '485.7.229-r366-tab2'")==1
+          g.write_text(raw.replace("versionName '485.7.229-r366-tab2'","versionName '485.7.229-r369-tab2'"))
+          PY
+          python3 - <<'PY'
+          import re,pathlib,subprocess
+          from html.parser import HTMLParser
+          class P(HTMLParser):
+              def __init__(self):super().__init__();self.active=False;self.s=[]
+              def handle_starttag(self,t,a):
+                  if t=='script':self.active=True;self.s.append('')
+              def handle_endtag(self,t):
+                  if t=='script':self.active=False
+              def handle_data(self,d):
+                  if self.active:self.s[-1]+=d
+          p=P();p.feed(pathlib.Path('r305-android/tab2/POS7_Tablet/app/src/main/assets/index.html').read_text())
+          for i,s in enumerate(p.s):
+              if s.strip():
+                  r=subprocess.run(['node','--check'],input=s,text=True,capture_output=True)
+                  if r.returncode:raise SystemExit(f'Script {i}: {r.stderr}')
+          PY
+      - name: Apply R370 independently committed quick payments
+        run: |
+          python3 - <<'PY'
+          import pathlib,hashlib
+          p=pathlib.Path('r305-android/tab2/POS7_Tablet/app/src/main/assets/index.html')
+          base=p.read_bytes()
+          assert hashlib.sha256(base).hexdigest()=='42b94ea84632635b7a96899c17f264ffea4b23d8218b8f9cbc21f532fefe350a'
+          assert base.count(b'485.7.229-r369-tab2')==1
+          j=pathlib.Path('pos7-release-audit/r370/quick-pay.js').read_bytes()
+          result=base.replace(b'485.7.229-r369-tab2',b'485.7.229-r370-tab2')+b'\n<script id="pos7-r370-quick-pay">\n'+j+b'</script>\n'
+          assert hashlib.sha256(result).hexdigest()=='810125ff6fea14961e3d26cf444943910f9e02a1b9fc91c22c0d85b4cb002c9c'
+          assert b'rmskuolsiqbzxuakofpb' in result and b'jdcolkgzwqpwbfvcrdje' not in result
+          p.write_bytes(result)
+          pathlib.Path('/tmp/r364-html.sha').write_text(hashlib.sha256(result).hexdigest())
+          g=pathlib.Path('r305-android/tab2/POS7_Tablet/app/build.gradle')
+          raw=g.read_text()
+          assert raw.count("versionName '485.7.229-r369-tab2'")==1
+          g.write_text(raw.replace("versionName '485.7.229-r369-tab2'","versionName '485.7.229-r370-tab2'"))
+          PY
+          node --check pos7-release-audit/r370/quick-pay.js
+      - name: Apply R378 tested performance changes only
+        run: |
+          python3 - <<'PY'
+          import pathlib,hashlib,json,subprocess
+          from html.parser import HTMLParser
+          p=pathlib.Path('r305-android/tab2/POS7_Tablet/app/src/main/assets/index.html')
+          raw=p.read_bytes()
+          assert hashlib.sha256(raw).hexdigest()=='810125ff6fea14961e3d26cf444943910f9e02a1b9fc91c22c0d85b4cb002c9c'
+          s=raw.decode()
+          changes=json.loads(pathlib.Path('pos7-release-audit/r378/edits.json').read_text())
+          for i,(a,b) in enumerate(changes['edits']):
+              assert s.count(a)==1,(i,s.count(a))
+              s=s.replace(a,b,1)
+          s+=changes['append']
+          assert hashlib.sha256(s.encode()).hexdigest()=='2b7df476192c7fb936671c8116ff130f90338082878582a1598e49cd5e835a9a'
+          assert s.count('485.7.229-r370-tab2')==1
+          s=s.replace('485.7.229-r370-tab2','485.7.229-r378-tab2')
+          assert 'rmskuolsiqbzxuakofpb' in s and 'jdcolkgzwqpwbfvcrdje' not in s
+          assert 'POS7R361Txn' in s and 'pos7-r370-quick-pay' in s
+          class P(HTMLParser):
+              def __init__(self):super().__init__();self.active=False;self.s=[]
+              def handle_starttag(self,t,a):
+                  if t=='script':self.active=True;self.s.append('')
+              def handle_endtag(self,t):
+                  if t=='script':self.active=False
+              def handle_data(self,d):
+                  if self.active:self.s[-1]+=d
+          q=P();q.feed(s)
+          for i,j in enumerate(q.s):
+              if j.strip():
+                  r=subprocess.run(['node','--check'],input=j,text=True,capture_output=True)
+                  if r.returncode:raise SystemExit(f'Script {i}: {r.stderr}')
+          p.write_bytes(s.encode())
+          pathlib.Path('/tmp/r364-html.sha').write_text(hashlib.sha256(s.encode()).hexdigest())
+          g=pathlib.Path('r305-android/tab2/POS7_Tablet/app/build.gradle')
+          v=g.read_text()
+          assert v.count("versionName '485.7.229-r370-tab2'")==1
+          g.write_text(v.replace("versionName '485.7.229-r370-tab2'","versionName '485.7.229-r378-tab2'"))
+          PY
+      - name: Apply R379 additional performance improvements
+        run: python3 pos7-release-audit/r379/optimize.py
+      - name: Install R380 on-demand performance attribution
+        run: |
+          node --check pos7-release-audit/r380/diagnostics.js
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          p=Path('r305-android/tab2/POS7_Tablet/app/src/main/assets/index.html')
+          s=p.read_bytes()
+          assert hashlib.sha256(s).hexdigest()==Path('/tmp/r364-html.sha').read_text()
+          assert s.count(b'485.7.229-r379-tab2')==1
+          a=s.index(b'<script id="pos7-r379-perf-diagnostics">')
+          b=s.index(b'</script>',a)+len(b'</script>')
+          j=Path('pos7-release-audit/r380/diagnostics.js').read_bytes()
+          assert b'</script>' not in j
+          result=(s[:a]+b'<script id="pos7-r380-perf-diagnostics">\n'+j+b'\n</script>'+s[b:]).replace(b'485.7.229-r379-tab2',b'485.7.229-r380-tab2')
+          assert b'rmskuolsiqbzxuakofpb' in result and b'jdcolkgzwqpwbfvcrdje' not in result
+          p.write_bytes(result)
+          Path('/tmp/r364-html.sha').write_text(hashlib.sha256(result).hexdigest())
+          g=p.parents[3]/'build.gradle'
+          raw=g.read_text()
+          assert raw.count("versionName '485.7.229-r379-tab2'")==1
+          g.write_text(raw.replace("versionName '485.7.229-r379-tab2'","versionName '485.7.229-r380-tab2'"))
+          PY
+      - name: Apply exact tested R381 source
+        run: |
+          python3 pos7-release-audit/r381/patch.py r305-android/tab2/POS7_Tablet/app/src/main/assets/index.html
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,subprocess
+          from html.parser import HTMLParser
+          p=Path('r305-android/tab2/POS7_Tablet/app/src/main/assets/index.html')
+          digest=hashlib.sha256(p.read_bytes()).hexdigest()
+          assert digest=='fe8848322dabcbff0c9dd375d3f2e873850b602dae84eda00539b59185795bac',digest
+          class P(HTMLParser):
+              def __init__(self):super().__init__();self.active=False;self.s=[]
+              def handle_starttag(self,t,a):
+                  if t=='script':self.active=True;self.s.append('')
+              def handle_endtag(self,t):
+                  if t=='script':self.active=False
+              def handle_data(self,d):
+                  if self.active:self.s[-1]+=d
+          q=P();q.feed(p.read_text())
+          for i,j in enumerate(q.s):
+              if j.strip():
+                  r=subprocess.run(['node','--check'],input=j,text=True,capture_output=True)
+                  if r.returncode:raise SystemExit(f'Script {i}: {r.stderr}')
+          Path('/tmp/r364-html.sha').write_text(digest)
+          g=p.parents[3]/'build.gradle'
+          raw=g.read_text()
+          assert raw.count("versionName '485.7.229-r380-tab2'")==1
+          g.write_text(raw.replace("versionName '485.7.229-r380-tab2'","versionName '485.7.229-r381-tab2'"))
+          PY
+      - name: Apply verified R382 paint optimization
+        run: |
+          python3 pos7-release-audit/r382/patch.py r305-android/tab2/POS7_Tablet/app/src/main/assets/index.html
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,subprocess
+          from html.parser import HTMLParser
+          p=Path('r305-android/tab2/POS7_Tablet/app/src/main/assets/index.html')
+          digest=hashlib.sha256(p.read_bytes()).hexdigest()
+          assert digest=='22e8050cf9db681f466757bc0ce3a98f929f3094eedca1327c70658bddafb19b',digest
+          class P(HTMLParser):
+              def __init__(self):super().__init__();self.active=False;self.s=[]
+              def handle_starttag(self,t,a):
+                  if t=='script':self.active=True;self.s.append('')
+              def handle_endtag(self,t):
+                  if t=='script':self.active=False
+              def handle_data(self,d):
+                  if self.active:self.s[-1]+=d
+          q=P();q.feed(p.read_text())
+          for i,j in enumerate(q.s):
+              if j.strip():
+                  r=subprocess.run(['node','--check'],input=j,text=True,capture_output=True)
+                  if r.returncode:raise SystemExit(f'Script {i}: {r.stderr}')
+          Path('/tmp/r364-html.sha').write_text(digest)
+          g=p.parents[3]/'build.gradle'
+          raw=g.read_text()
+          assert raw.count("versionName '485.7.229-r381-tab2'")==1
+          g.write_text(raw.replace("versionName '485.7.229-r381-tab2'","versionName '485.7.229-r382-tab2'"))
+          PY
+      - name: Apply R383 backup export and copy fix
+        run: |
+          python3 pos7-release-audit/r383/patch.py r305-android/tab2/POS7_Tablet/app/src/main/assets/index.html
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,subprocess
+          from html.parser import HTMLParser
+          p=Path('r305-android/tab2/POS7_Tablet/app/src/main/assets/index.html')
+          class P(HTMLParser):
+              def __init__(self):super().__init__();self.active=False;self.s=[]
+              def handle_starttag(self,t,a):
+                  if t=='script':self.active=True;self.s.append('')
+              def handle_endtag(self,t):
+                  if t=='script':self.active=False
+              def handle_data(self,d):
+                  if self.active:self.s[-1]+=d
+          q=P();q.feed(p.read_text())
+          for i,j in enumerate(q.s):
+              if j.strip():
+                  r=subprocess.run(['node','--check'],input=j,text=True,capture_output=True)
+                  if r.returncode:raise SystemExit(f'Script {i}: {r.stderr}')
+          Path('/tmp/r364-html.sha').write_text(hashlib.sha256(p.read_bytes()).hexdigest())
+          g=p.parents[3]/'build.gradle'
+          raw=g.read_text()
+          assert raw.count("versionName '485.7.229-r382-tab2'")==1
+          g.write_text(raw.replace("versionName '485.7.229-r382-tab2'","versionName '485.7.229-r383-tab2'"))
+          PY
+      - name: Apply R384 offline restore review
+        run: |
+          python3 pos7-release-audit/r384/patch.py r305-android/tab2/POS7_Tablet/app/src/main/assets/index.html
+      - name: Apply R385 verified reference repair
+        run: |
+          python3 pos7-release-audit/r385/patch.py r305-android/tab2/POS7_Tablet/app/src/main/assets/index.html
+      - name: Apply R386 paired inventory reference repair
+        run: |
+          python3 pos7-release-audit/r386/patch.py r305-android/tab2/POS7_Tablet/app/src/main/assets/index.html build
+      - name: Apply and test R387 local restore
+        run: |
+          app=r305-android/tab2/POS7_Tablet/app
+          python3 pos7-release-audit/r387/patch.py "$app/src/main/assets/index.html" build
+          test "$(cat /tmp/r364-html.sha)" = '16bf80a70bd91986f8dc97c04e869a25a0a2d266a6cbc6b0e3f370fa03a5fee3'
+      - name: Apply and test R398 clean restore
+        run: |
+          app=r305-android/tab2/POS7_Tablet/app
+          python3 pos7-release-audit/r398/patch.py "$app/src/main/assets/index.html" build
+      - name: Apply and test R401 cold start
+        run: |
+          app=r305-android/tab2/POS7_Tablet/app
+          python3 pos7-release-audit/r401/patch.py "$app/src/main/assets/index.html" build
+      - name: Apply and test R407 command card
+        run: |
+          html=r305-android/tab2/POS7_Tablet/app/src/main/assets/index.html
+          python3 pos7-release-audit/r407/patch.py "$html" build
+          npm install --prefix /tmp/pos407 playwright
+          /tmp/pos407/node_modules/.bin/playwright install --with-deps chromium
+      - name: Apply and test R408 second command row
+        run: |
+          html=r305-android/tab2/POS7_Tablet/app/src/main/assets/index.html
+          python3 pos7-release-audit/r408/patch.py "$html" build
+      - name: Apply and test R409 third command row and currency reports
+        run: |
+          html=r305-android/tab2/POS7_Tablet/app/src/main/assets/index.html
+          python3 pos7-release-audit/r409/patch.py "$html" build
+          node --check pos7-release-audit/r409/row.js
+      - name: Apply and test R410 fourth command row and profit reports
+        run: |
+          html=r305-android/tab2/POS7_Tablet/app/src/main/assets/index.html
+          python3 pos7-release-audit/r410/patch.py "$html" build
+          node --check pos7-release-audit/r410/row.js
+      - name: Apply and test R411 fifth row and report result navigation
+        run: |
+          html=r305-android/tab2/POS7_Tablet/app/src/main/assets/index.html
+          python3 pos7-release-audit/r411/patch.py "$html" build
+          node --check pos7-release-audit/r411/row.js
+      - name: Apply and test R412 illustrated command card
+        run: |
+          html=r305-android/tab2/POS7_Tablet/app/src/main/assets/index.html
+          python3 pos7-release-audit/r412/patch.py "$html" build
+      - name: Apply and test R413 lightweight command interaction
+        run: |
+          html=r305-android/tab2/POS7_Tablet/app/src/main/assets/index.html
+          python3 -m venv /tmp/pos413-pillow
+          /tmp/pos413-pillow/bin/pip install Pillow==11.3.0
+          /tmp/pos413-pillow/bin/python pos7-release-audit/r413/patch.py "$html" build
+          node --check pos7-release-audit/r413/interaction.js
+      - name: Apply and test R414 twenty new command shortcuts
+        run: |
+          html=r305-android/tab2/POS7_Tablet/app/src/main/assets/index.html
+          python3 pos7-release-audit/r414/patch.py "$html" build
+          node --check pos7-release-audit/r414/row.js
+      - name: Apply and test R415 icon-only home and original cards
+        run: |
+          html=r305-android/tab2/POS7_Tablet/app/src/main/assets/index.html
+          /tmp/pos413-pillow/bin/python pos7-release-audit/r415/patch.py "$html" build
+          node --check pos7-release-audit/r415/home.js
+      - name: Apply and test R416 blue theme, reports and voucher dates
+        run: |
+          html=r305-android/tab2/POS7_Tablet/app/src/main/assets/index.html
+          /tmp/pos413-pillow/bin/python pos7-release-audit/r416/patch.py "$html" build
+          node --check pos7-release-audit/r416/dates.js
+          node --check pos7-release-audit/r416/dates-init.js
+          node --check pos7-release-audit/r416/thermal.js
+          node --check pos7-release-audit/r416/row.js
+          javac -d /tmp/pos416-classes pos7-release-audit/r416/Pos7ReportTransport.java pos7-release-audit/r416/ReportTransportTest.java
+          java -cp /tmp/pos416-classes com.sokkarzeyedeh.pos7.ReportTransportTest
+      - name: Apply and test R417 sale circles
+        run: |
+          html=r305-android/tab2/POS7_Tablet/app/src/main/assets/index.html
+          python3 pos7-release-audit/r417/patch.py "$html" build
+          node --check pos7-release-audit/r417/sale.js
+      - name: Apply and test R418 actual sale toolbar mount
+        run: |
+          html=r305-android/tab2/POS7_Tablet/app/src/main/assets/index.html
+          python3 pos7-release-audit/r418/patch.py "$html" build
+      - name: Apply and test R419 compact purchase layout
+        run: |
+          html=r305-android/tab2/POS7_Tablet/app/src/main/assets/index.html
+          python3 pos7-release-audit/r419/patch.py "$html" build
+          node --check pos7-release-audit/r419/purchase.js
+      - name: Apply and test R420 direct settings and chunked backup
+        run: |
+          app=r305-android/tab2/POS7_Tablet/app/src/main
+          python3 pos7-release-audit/r420/patch.py "$app/assets/index.html" build
+          python3 pos7-release-audit/r420/native.py "$app"
+          node --check pos7-release-audit/r420/direct.js
+      - name: Apply and test R421 quick product editing
+        run: |
+          app=r305-android/tab2/POS7_Tablet/app/src/main
+          python3 pos7-release-audit/r421/patch.py "$app/assets/index.html" build
+          node --check pos7-release-audit/r421/quick.js
+      - name: Apply and test R422 profit previews
+        run: |
+          app=r305-android/tab2/POS7_Tablet/app/src/main
+          python3 pos7-release-audit/r422/patch.py "$app/assets/index.html" build
+          node --check pos7-release-audit/r422/profit.js
+      - name: Apply and test R423 management indicators
+        run: |
+          app=r305-android/tab2/POS7_Tablet/app/src/main
+          python3 pos7-release-audit/r423/patch.py "$app/assets/index.html" build
+          node --check pos7-release-audit/r423/manager.js
+      - name: Apply and test R424 invoice profit and store pulse
+        run: |
+          app=r305-android/tab2/POS7_Tablet/app/src/main
+          python3 pos7-release-audit/r424/patch.py "$app/assets/index.html" build
+          node --check pos7-release-audit/r424/pulse.js
+      - name: Apply and verify exact approved R425 UI and images
+        run: |
+          app=r305-android/tab2/POS7_Tablet/app/src/main
+          python3 pos7-release-audit/r425/patch.py "$app/assets/index.html" build
+          node --check pos7-release-audit/r425/header.js
+
+      - name: Apply and verify R426 organized home
+        run: |
+          app=r305-android/tab2/POS7_Tablet/app/src/main
+          python3 pos7-release-audit/r426/patch.py "$app/assets/index.html" build
+          node --check pos7-release-audit/r426/layout.js
+
+      - name: Apply and verify R427 report navigation
+        run: |
+          app=r305-android/tab2/POS7_Tablet/app/src/main
+          python3 pos7-release-audit/r427/patch.py "$app/assets/index.html" build
+          node --check pos7-release-audit/r427/nav.js
+          NODE_PATH=/tmp/pos407/node_modules node pos7-release-audit/r427/test.cjs "$app/assets/index.html"
+      - name: Install exact merged candidate into isolated offline laboratory
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,re,xml.etree.ElementTree as ET
+          root=Path('r305-android/tab2/POS7_Tablet/app')
+          chunks=Path('pos7-release-audit/r427-permissions-lab')
+          raw=b''.join((chunks/f'source-{i}.part').read_bytes() for i in range(6))
+          assert hashlib.sha256(raw).hexdigest()=='808db42b711039dd9c6e9defc63f4f2ad0589537031272694b9ab3febd2e2694','Candidate bytes mismatch'
+          h=raw.decode('utf-8')
+          for marker in ['id="pos7-r426-layout"','id="pos7-r427-nav"','id="pos7-r420-gates"','isolated offline lab only: employee login enabled','R427-P — OFFLINE TEST','r420PrintDerived']:
+              assert marker in h,marker
+          assert 'دخول الموظفين غير مفعل في مرحلة التطوير' not in h
+          full='485.7.229-r427-permissions-lab'
+          for a,b in [("badge.textContent='R427-P'",f"badge.textContent='{full}'"),("إصدار البرنامج R427-P (مرشح دمج الصلاحيات)",f"إصدار البرنامج {full} (مرشح دمج الصلاحيات)"),('R427-P — OFFLINE TEST',full+' — OFFLINE TEST')]:
+              assert h.count(a)==1,(a,h.count(a))
+              h=h.replace(a,b)
+          h+='\n<style id="pos7-r427-full-version">header#r425Header.homeTop.top.r425-header #pos7HeaderVersion{font:800 14px/1.25 Arial,sans-serif!important;padding:4px 8px!important;background:#fff!important;color:#123b70!important;max-width:calc(100% - 12px)!important;white-space:normal!important;overflow-wrap:anywhere!important;box-sizing:border-box!important}@media(max-width:520px){header#r425Header.homeTop.top.r425-header #pos7HeaderVersion{font-size:11px!important;padding:3px 5px!important}}</style>\n'
+          raw=h.encode('utf-8')
+          assert hashlib.sha256(raw).hexdigest()=='a6897a84b485aa3404b625a66257652c6d8b096d5afccdb78df5357dc4bab3e8'
+          start=h.index('function restoreFreshBackup(backup){')
+          end=h.index("if(bridge&&typeof bridge.pos322ReadState",start)
+          h=h[:start]+h[end:]
+          a=h.index('   if(old===null){\n    fault=')
+          b=h.index('   migrated=true;',a)+len('   migrated=true;')
+          assert 'showFreshRestore();' in h[a:b] and 'current=nativeRead();' in h[a:b]
+          h=h[:a]+'''   const fresh=old===null;
+             if(fresh){
+              // R427 lab: only a confirmed empty native file AND absent legacy state can start a new project.
+              old=JSON.stringify({products:[],customers:{},suppliers:{},sales:[],purchases:[],customerPayments:[],supplierPayments:[],expenses:[],cashTransfers:[],cashClosings:[],cashAdjustments:[],cashOpening:{daily:0,main:0},categories:[],autoBarcodeCounter:1000000});
+             }
+             valid(old);
+             if(bridge.pos322WriteState(old)!==true)
+              throw Error('R322: تعذّر حفظ النسخة الأولية في ملف أندرويد');
+             current=nativeRead();
+             if(current!==old)throw Error('R322: فشل التحقق من تطابق النسخة المنقولة');
+             migrated=!fresh;
+             if(fresh)window.pos427NewProject=true;'''+h[b:]
+          def replace_once(a,b):
+              global h
+              assert h.count(a)==1,(a[:100],h.count(a))
+              h=h.replace(a,b,1)
+          replace_once('<h2>تسجيل الدخول — المتجر</h2><label>اسم المستخدم</label>', '<h2>تسجيل الدخول — المتجر</h2>\'+(window.pos427NewProject?\'<p role="status" style="background:#eaf7ee;color:#14532d;padding:12px;border-radius:8px;line-height:1.6">هذا مشروع جديد. تم إنشاء قاعدة بيانات فارغة بنجاح. يمكنك البدء مباشرة أو استعادة نسخة احتياطية لاحقًا من الإعدادات.</p>\':\'\')+\'<label>اسم المستخدم</label>')
+          replace_once("unlock();document.getElementById('v250Login')?.remove();home();bar();","unlock();window.pos427NewProject=false;document.getElementById('v250Login')?.remove();home();bar();")
+          assert h.count('485.7.229-r427-permissions-lab')==3
+          h=h.replace('485.7.229-r427-permissions-lab','485.7.229-r427-permissions-lab-fresh1')
+          raw=h.encode('utf-8')
+          assert hashlib.sha256(raw).hexdigest()=='20fa73dee2a98696c9a65a54eeeb1f6c078795cf1b070a200595471ab52f9f04'
+          zero="/* R427 fresh1: selected stock zero, offline local laboratory only. */\nfunction batchOpen(s){\n if(s!==actor()?.sessionId||!need())return false;\n if(!idle())return say('أغلق الفواتير وانتظر انتهاء الجرد والمزامنة');\n const ctx=dialog(s,'تصفير كمية الأصناف المحددة');ctx.d.classList.add('r427-zero-dialog');ctx.items=new Map();\n el(ctx.d,'p','أضف الأصناف بالباركود أو الاسم. لن تتغير الكميات قبل الاعتماد. الأصناف ذات دفعات الصلاحية تحتاج مراجعة خاصة.');\n const q=el(ctx.d,'input');q.type='search';q.placeholder='ابحث بالاسم أو امسح الباركود';q.autocomplete='off';q.setAttribute('aria-label',q.placeholder);\n const results=el(ctx.d,'div');results.className='r427-zero-results';const basket=el(ctx.d,'div');basket.className='r427-zero-basket';const total=el(ctx.d,'p');total.setAttribute('aria-live','polite');\n el(ctx.d,'label','سبب التسوية');ctx.reason=el(ctx.d,'textarea');ctx.reason.maxLength=250;ctx.reason.value='تصفير كمية الأصناف المحددة';\n ctx.save=btn(ctx.d,'تصفير الكميات المحددة',()=>batchCommit(ctx));ctx.save.className='r427-zero-save';\n function paint(){basket.replaceChildren();for(const [id,item] of ctx.items){const row=el(basket,'div');const label=el(row,'span');el(label,'strong',item.p.name);el(label,'small',String(item.p.barcode)+' — '+item.stock+' ← 0');btn(row,'إزالة',()=>{if(live(ctx)){ctx.items.delete(id);paint();}});}total.textContent='عدد الأصناف: '+ctx.items.size+' | مجموع الكميات الحالية: '+Array.from(ctx.items.values()).reduce((sum,x)=>sum+x.stock,0).toLocaleString('en-US',{maximumFractionDigits:6});ctx.save.disabled=!ctx.items.size;}\n function add(p){if(!live(ctx))return false;if(!eligible(p)||p.deleted||p.isDeleted||p.stock===0)return say('لا يمكن تصفير هذا الصنف: كمية صفر أو يحتاج مراجعة الهوية/الصلاحية');const id=String(p.id);if(ctx.items.has(id))return say('الصنف موجود في السلة');if(ctx.items.size>=100)return say('الحد 100 صنف في الدفعة');ctx.items.set(id,{p,before:snapshot(p),stock:p.stock});q.value='';results.replaceChildren();paint();q.focus();return true;}\n function matches(){const v=q.value.trim().toLowerCase();if(!v)return [];return state.products.filter(p=>p&&!p.deleted&&!p.isDeleted&&(String(p.name||'').toLowerCase().includes(v)||String(p.barcode||'').includes(v)));}\n q.oninput=()=>{results.replaceChildren();if(!live(ctx))return clear();for(const p of matches().slice(0,30))btn(results,p.name+' — '+p.barcode+' — '+p.stock,()=>add(p));};\n q.onkeydown=e=>{if(e.key!=='Enter')return;e.preventDefault();if(!live(ctx))return clear();const code=pos7R353BarcodeKey(q.value.trim());const exact=state.products.filter(p=>p&&!p.deleted&&!p.isDeleted&&code&&pos7R353BarcodeKey(p.barcode)===code);if(exact.length===1)add(exact[0]);else if(exact.length>1)say('باركود ملتبس؛ راجع المدير');else q.oninput();};\n paint();q.focus();return true;\n}\nfunction batchCommit(ctx){\n if(!live(ctx)||!need()||!ctx.items.size||ctx.save.disabled)return false;\n if(!idle())return say('أغلق الفواتير وانتظر انتهاء الجرد والمزامنة');const reason=ctx.reason.value.trim();if(!reason||reason.length>250)return say('أدخل سبب التسوية');\n if(!confirm('تأكيد تصفير '+ctx.items.size+' صنف؟ لن تحذف الأصناف أو الفواتير.'))return false;\n if(!live(ctx)||!need()||!idle())return false;\n let disk;try{disk=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){return say('تعذر قراءة التخزين');}\n if(!Array.isArray(disk?.products)||!Array.isArray(state.inventoryCounts)||!Array.isArray(state.inventoryAdjustments))return say('سجل المخزون غير جاهز');\n const a=actor(),batch='ZERO-R427-'+crypto.randomUUID(),date=new Date().toISOString(),rows=[];\n for(const [id,item] of ctx.items){const p=unique(id),copies=disk.products.filter(x=>String(x.id)===id);if(p!==item.p||!eligible(p)||p.deleted||p.isDeleted||p.stock===0||snapshot(p)!==item.before||copies.length!==1||snapshot(copies[0])!==item.before)return say('تغير الصنف أو الكمية المحفوظة؛ أعد فتح السلة');const rec={id:'IC-R420-'+crypto.randomUUID(),batchId:batch,productId:p.id,productName:p.name,barcode:p.barcode,systemQty:p.stock,actualQty:0,stockBefore:p.stock,delta:-p.stock,matched:false,reason,date,source:'تصفير أصناف محددة',actorId:a.userId,actorName:a.name,sessionId:a.sessionId,revisionBefore:p.stock_revision,revisionAfter:p.stock_revision+1};rows.push({p,rec});}\n ctx.save.disabled=true;\n if(!root.POS7R359Accounting.atomic(()=>{for(const {p,rec} of rows){p.stock=0;state.inventoryCounts.push({...rec});state.inventoryAdjustments.push({...rec});}})){clear();return say('تعذر تأكيد الحفظ؛ راجع المدير قبل إعادة المحاولة');}\n try{const saved=JSON.parse(localStorage.getItem(KEY)||'null');for(const {rec} of rows){const ps=saved?.products?.filter(p=>String(p.id)===String(rec.productId));if(ps?.length!==1||ps[0].stock!==0||ps[0].stock_revision!==rec.revisionAfter||ps[0].stock_revision_untrusted!==false||!['inventoryCounts','inventoryAdjustments'].every(k=>saved[k]?.filter(x=>x.id===rec.id&&x.batchId===batch&&x.actorId===a.userId&&x.actualQty===0&&x.stockBefore===rec.stockBefore&&x.reason===reason).length===1))throw Error('readback mismatch');}}catch(e){clear();return say('تعذر تأكيد الحفظ؛ لا تكرر العملية قبل مراجعة المدير');}\n root.pos714InvalidateReports?.();root.pos486InvalidateInventoryCaches?.();root.pos464InvalidateStockSearch?.();root.pos307MarkHomeDirty?.();try{root.v250Audit('STOCK_ZERO_BATCH','تصفير '+rows.length+' صنف',{docType:'مخزون',docId:batch,reason:'606 — '+reason});}catch(e){clear();return say('حفظت التسوية؛ تعذر طلب تسجيل المراقبة');}clear();toast('تم تصفير '+rows.length+' صنف محليًا');return true;\n}\nfunction adminTile(id,label,icon,handler,after){const anchor=document.querySelector('#r407Commands button[data-command=\"'+after+'\"]');if(!anchor)return false;let b=$(id);if(!b){b=document.createElement('button');b.id=id;b.type='button';b.dataset.command=id;b.title=label;b.setAttribute('aria-label',label);const c=el(b,'span');c.className='r407-circle';c.setAttribute('aria-hidden','true');const img=el(c,'img');img.src='r413-icons/'+icon+'.webp';img.alt='';img.width=176;img.height=132;img.loading='lazy';img.draggable=false;el(b,'span',label);}b.onclick=handler;anchor.after(b);return true;}\n"
+          replace_once("if(admin()){const host=$('home');if(host&&!$('r420ManagerMinimum')){const b=button(host,'الحد الأدنى لكل صنف',()=>{if(same(s)&&admin())root.r420Stage6C.managerMinimum();});b.id='r420ManagerMinimum';}return;}",'if(admin())return;')
+          replace_once("function mount(){if(!can()||admin())return;const s=actor().sessionId;let host=$('r420StaffActions');",zero+'\n'+"function mount(){if(!actor())return;const s=actor().sessionId;if(admin()){adminTile('r427StockMinimum','تحديد الحد الأدنى للمخزون','inventoryReports',()=>{if(s===actor()?.sessionId&&admin())root.r420Stage6C.managerMinimum();},'quantity');adminTile('r427StockZero','تصفير كمية الأصناف','quantity',()=>batchOpen(s),'r427StockMinimum');return;}if(!can())return;let host=$('r420StaffActions');")
+          replace_once("b.dataset.stage6fCode='606';if(!host.isConnected)","b.dataset.stage6fCode='606';const z=btn(host,'تصفير كمية الأصناف',()=>batchOpen(s));z.dataset.stage6fCode='606';z.id='r427StaffZero';if(!host.isConnected)")
+          replace_once('window.r420Stage6F?.clear();window.r420Stage6G?.clear();',"window.r420Stage6F?.clear();document.getElementById('r427StockMinimum')?.remove();document.getElementById('r427StockZero')?.remove();window.r420Stage6G?.clear();")
+          h+="\n<style id=\"r427-zero-style\">.r427-zero-dialog{width:min(94vw,720px)!important;max-height:86vh;overflow:auto;background:white;color:#142e53;border:1px solid #aac6dc;border-radius:12px;box-sizing:border-box}.r427-zero-dialog::backdrop{background:#0008}.r427-zero-dialog input,.r427-zero-dialog textarea{width:100%;box-sizing:border-box;margin:6px 0;padding:10px}.r427-zero-results{max-height:160px;overflow:auto}.r427-zero-results button{display:block;width:100%;text-align:right;margin:3px 0}.r427-zero-basket{max-height:36vh;overflow:auto}.r427-zero-basket>div{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #d7e1eb;padding:9px;gap:8px}.r427-zero-basket small{display:block}.r427-zero-save{background:#ae2424!important;color:white!important;width:100%;padding:12px;font-weight:bold}.r427-zero-save:disabled{opacity:.45}</style>\n"
+          assert h.count('485.7.229-r427-permissions-lab-fresh1')==3
+          h=h.replace('485.7.229-r427-permissions-lab-fresh1','485.7.229-r427-permissions-lab-zero1')
+          raw=h.encode('utf-8')
+          assert hashlib.sha256(raw).hexdigest()=='679e384a54ebdb75793be0fda5e651ac2b05cf2c6f5a5866b5f8c2ad59dd57c6', 'stock-zero candidate mismatch'
+          (root/'src/main/assets/index.html').write_bytes(raw)
+          g=root/'build.gradle'
+          s=g.read_text()
+          s,n=re.subn(r"""(applicationId\s+['"])com\.sokkarzeyedeh\.pos7(['"])""",r'\g<1>com.sokkarzeyedeh.pos7.permissionslab427\2',s)
+          assert n==1
+          assert "485.7.229-r427-tab2" in s
+          g.write_text(s.replace("485.7.229-r427-tab2","485.7.229-r427-permissions-lab-zero1"))
+          manifest=root/'src/main/AndroidManifest.xml'
+          android='http://schemas.android.com/apk/res/android'
+          tools='http://schemas.android.com/tools'
+          ET.register_namespace('android',android)
+          ET.register_namespace('tools',tools)
+          a='{'+android+'}'
+          t='{'+tools+'}'
+          tree=ET.parse(manifest)
+          m=tree.getroot()
+          app=m.find('application')
+          assert app is not None and not m.get(a+'sharedUserId')
+          app.set(a+'label','سكر زيادة')
+          for component in list(app.findall('activity'))+list(app.findall('activity-alias')):
+              for intent in component.findall('intent-filter'):
+                  if any(x.get(a+'name')=='android.intent.category.LAUNCHER' for x in intent.findall('category')):
+                      component.set(a+'label','سكر زيادة')
+          app.set(a+'allowBackup','false')
+          app.set(a+'fullBackupContent','false')
+          app.attrib.pop(a+'dataExtractionRules',None)
+          for p in list(m):
+              if p.tag.startswith('uses-permission') and p.get(a+'name')=='android.permission.INTERNET':m.remove(p)
+          ET.SubElement(m,'uses-permission',{a+'name':'android.permission.INTERNET',t+'node':'remove'})
+          for p in app.findall('provider'):
+              v=p.get(a+'authorities','')
+              if 'com.sokkarzeyedeh.pos7' in v:p.set(a+'authorities',v.replace('com.sokkarzeyedeh.pos7','com.sokkarzeyedeh.pos7.permissionslab427'))
+          tree.write(manifest,encoding='utf-8',xml_declaration=True)
+          print('Exact merged R427 candidate; offline separate package')
+          PY
+      - name: Apply Quick1 indicators and crop all eight supplied images losslessly
+        run: |
+          set -euo pipefail
+          p=pos7-release-audit/r427-quick1
+          base64 --decode "$p/apply_quick1.b64" > "$p/apply_quick1.py"
+          printf '%s  %s\n' 'e5b5348a6f0cb77e56e70da4be1b5ed9b3cb19902dafb7e74e6c9ec6b00b3e26' "$p/apply_quick1.py" | sha256sum -c -
+          app=r305-android/tab2/POS7_Tablet/app
+          /tmp/pos413-pillow/bin/python "$p/apply_quick1.py" "$app/src/main/assets/index.html"
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('r305-android/tab2/POS7_Tablet/app/build.gradle')
+          h=p.read_text()
+          assert h.count('485.7.229-r427-permissions-lab-zero1')==1
+          p.write_text(h.replace('485.7.229-r427-permissions-lab-zero1','485.7.229-r427-permissions-lab-quick1'))
+          PY
+      - name: Apply verified Tap1 pointer guard and stable financial preview
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          app=Path('r305-android/tab2/POS7_Tablet/app')
+          p=app/'src/main/assets/index.html'
+          h=p.read_text()
+          assert hashlib.sha256(h.encode()).hexdigest()=='598177f0ab9c19cb54ca799e10981d253d9078357d895cf84ba073172cc78375'
+          def once(a,b):
+              global h
+              assert h.count(a)==1,(a[:100],h.count(a))
+              h=h.replace(a,b,1)
+          a=h.index(' let gesture=null,pressed=null,selected=null,lastButton=null,lastAt=-Infinity;',h.index('id="pos7-r413-command-interaction"'))
+          b=h.index('\n}\nif(document.readyState',a)
+          guard=" let gesture=null,pressed=null,selected=null,lastButton=null,lastAt=-Infinity;\n const target=e=>e.target?.closest?.('button[data-command]');\n const inside=b=>b&&card.contains(b);\n const clear=()=>{if(pressed){pressed.classList.remove('r413-pressed');pressed=null;}};\n const cancel=()=>{if(gesture)gesture.cancelled=true;clear();};\n const moved=e=>Math.hypot(e.clientX-gesture.x,e.clientY-gesture.y)>12;\n document.addEventListener('pointerdown',e=>{\n   if(e.isPrimary===false){cancel();return;}\n   clear();gesture=null;\n   const b=target(e);if(!inside(b)||e.button!==0||b.disabled)return;\n   gesture={button:b,id:e.pointerId,x:e.clientX,y:e.clientY,ended:false,cancelled:false};\n   pressed=b;b.classList.add('r413-pressed');\n },{capture:true,passive:true});\n document.addEventListener('pointermove',e=>{\n   if(gesture&&gesture.id===e.pointerId&&!gesture.ended&&!gesture.cancelled&&moved(e))cancel();\n },{capture:true,passive:true});\n document.addEventListener('pointerup',e=>{\n   if(!gesture||gesture.id!==e.pointerId)return;\n   const hit=document.elementFromPoint(e.clientX,e.clientY)?.closest?.('button[data-command]');\n   if(moved(e)||hit!==gesture.button||!inside(gesture.button)||gesture.button.disabled)cancel();\n   gesture.ended=true;clear();\n },{capture:true,passive:true});\n document.addEventListener('pointercancel',e=>{if(gesture?.id===e.pointerId)cancel();},{capture:true,passive:true});\n document.addEventListener('scroll',()=>{if(gesture&&!gesture.ended)cancel();},{capture:true,passive:true});\n card.addEventListener('contextmenu',cancel,{passive:true});\n window.addEventListener('blur',()=>{cancel();gesture=null});\n document.addEventListener('visibilitychange',()=>{if(document.hidden){cancel();gesture=null}});\n // Use a single native click; a real pointer must have completed on the same tile.\n card.addEventListener('click',e=>{\n   const b=target(e);if(!inside(b))return;\n   const now=performance.now(),pointer=e.detail>0||!!e.pointerType,g=gesture;\n   gesture=null;clear();\n   const invalid=pointer&&(!g||g.button!==b||!g.ended||g.cancelled||(e.pointerId>0&&e.pointerId!==g.id));\n   const duplicate=pointer&&lastButton===b&&now-lastAt<(b.dataset.r422Profit?100:450);\n   if(b.disabled||invalid||duplicate){e.preventDefault();e.stopImmediatePropagation();return;}\n   lastButton=b;lastAt=now;\n   if(selected&&selected!==b)selected.classList.remove('r413-selected');\n   selected=b;b.classList.add('r413-selected');\n },true);"
+          h=h[:a]+guard+h[b:]
+          assert h.count("label.textContent='اضغط للتفاصيل';")==2
+          h=h.replace("label.textContent='اضغط للتفاصيل';",'')
+          once("#r407Commands button[data-r422-preview] .r422-profit-overlay{display:flex}","#r407Commands button[data-r422-preview] .r422-profit-overlay{display:flex;flex-direction:column;gap:4px}\n#r407Commands button[data-r422-preview] .r422-profit-overlay::after{content:'اضغط للتفاصيل';font-size:clamp(9px,1.2vw,14px);line-height:1.2;direction:rtl;color:#153b66}")
+          once("const second=armed?.b===b&&performance.now()<deadline;clear();try{const data=calculate(kind);","const second=armed?.b===b&&performance.now()<deadline;const snapshot=second?armed.data:null;clear();try{const data=snapshot||calculate(kind);")
+          once("armed={b,label,name,overlay};deadline=performance.now()+2000;timer=setTimeout(clear,2000);}catch(e)","armed={b,label,name,overlay,data};deadline=performance.now()+2000;timer=setTimeout(clear,2000);}catch(e)")
+          assert h.count('485.7.229-r427-permissions-lab-quick1')==3
+          h=h.replace('485.7.229-r427-permissions-lab-quick1','485.7.229-r427-permissions-lab-tap1')
+          assert hashlib.sha256(h.encode()).hexdigest()=='5f08bad03c99ad538c28f7e54ec3c7deccbf7f12c0b2e89273e3ad830cb3ba3c'
+          p.write_bytes(h.encode())
+          g=app/'build.gradle'
+          raw=g.read_text()
+          assert raw.count('485.7.229-r427-permissions-lab-quick1')==1
+          g.write_text(raw.replace('485.7.229-r427-permissions-lab-quick1','485.7.229-r427-permissions-lab-tap1'))
+          PY
+      - name: Apply Group1 presentation with ten titled command groups
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          app=Path('r305-android/tab2/POS7_Tablet/app')
+          p=app/'src/main/assets/index.html'
+          h=p.read_text()
+          assert hashlib.sha256(h.encode()).hexdigest()=='5f08bad03c99ad538c28f7e54ec3c7deccbf7f12c0b2e89273e3ad830cb3ba3c'
+          anchor='window.r427Quick?.mount();'
+          assert h.count(anchor)==1
+          h=h.replace(anchor,anchor+'window.r427Groups?.mount();')
+          assert h.count('485.7.229-r427-permissions-lab-tap1')==3
+          h=h.replace('485.7.229-r427-permissions-lab-tap1','485.7.229-r427-permissions-lab-group1')
+          h+='\n'+"<style id=\"r427-group-style\">/* Group1: only presentation, keep original button hitboxes and handlers. */\n#r407Commands[data-r427-grouped=\"1\"]{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:12px!important;align-items:start;direction:rtl}\n#r407Commands[data-r427-grouped=\"1\"]>.r407-row:not(.r427-group){display:none!important}\n#r407Commands[data-r427-grouped=\"1\"]>.r427-group{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px!important;padding:10px!important;margin:0!important;min-width:0;box-sizing:border-box;align-items:stretch;overflow:visible!important;background:var(--r427-group-bg)!important;border:1px solid var(--r427-group-border)!important;border-radius:15px!important;box-shadow:none}\n#r407Commands[data-r427-grouped=\"1\"]>.r427-group[hidden]{display:none!important}\n#r407Commands .r427-group-title{grid-column:1/-1;margin:0 0 3px!important;padding:1px 3px 10px!important;position:relative;font-size:clamp(17px,2.4vw,25px);font-weight:850;color:#14365d;text-align:right;line-height:1.35;background:none!important;border:0!important;pointer-events:none}\n#r407Commands .r427-group-title::after{content:'';position:absolute;bottom:0;right:3px;left:3px;height:3px;border-radius:5px;background:linear-gradient(to left,#278cdd 0%,#17568e 42%,rgba(20,44,76,.15) 100%);pointer-events:none}\n#r407Commands .r427-group>button[data-command]{background:#fff!important;border-radius:10px;min-width:0;isolation:isolate}\n#r407Commands .r427-group>button[data-command].r413-pressed,#r407Commands .r427-group>button[data-command]:active{background:#e1effc!important}\n@media(max-width:520px){#r407Commands[data-r427-grouped=\"1\"]{gap:8px!important}#r407Commands[data-r427-grouped=\"1\"]>.r427-group{gap:4px!important;padding:6px!important;border-radius:11px!important}#r407Commands .r427-group-title{font-size:17px;padding-bottom:8px!important}}\n</style>\n<script id=\"r427-group-script\">(function(root){'use strict';\nconst groups=[\n ['quick','الأوامر السريعة','#f0f6ff','#cfdef4',['homeCards','quickSales','quickPurchases','quickCashDay','quickCustomerDebt','quickSupplierDebt','quickCashTotal','quickExpenses','calculator']],\n ['sales','المبيعات','#eef8ff','#d1e5f5',['sale','saleReturn','allSaleInvoices','editSaleInvoice','monthlyInvoiceProfit']],\n ['purchase','المشتريات','#eff9f3','#d0e7d8',['purchase','purchaseReturn','allPurchaseInvoices','editPurchaseInvoice']],\n ['suppliers','الموردون','#fff7ed','#eadbc8',['suppliers','newSupplier','editSupplier','supplierStatement','pay','monthlySupplierProfit','supplierBalancesPrint']],\n ['customers','العملاء','#f5f2fc','#e1d8f2',['customers','newCustomer','editCustomer','customerStatement','receive','monthlyCustomerProfit','customerBalancesPrint','customerViability','absentCustomer']],\n ['stock','المخزون','#eff9f8','#cde5e2',['stock','newProduct','newCategory','name','price','quantity','r427StockMinimum','r427StockZero','cost','productMovementMonth','inventoryReports','productPhoto','syncProductPhotos','expiryAlerts','mostProfit','leastProfit','bestSelling','dormantProducts','moveDormantStock','monthlyProductProfit','monthlyCategoryProfit','r423Inventory','r423Dormant']],\n ['inquiries','الاستعلامات','#f7f8ee','#e1e5c9',['r423CustomerBalance','supplierBalance','dueDates','r423SalesDay','r423SalesMonth']],\n ['cash','الصندوق والمصاريف','#fff8ed','#ecdfc8',['cashbox','cashMovement','cashAdjust','cashRemit','cashExchange','cashLBP','cashUSD','cashCombined','exchangeRate','dailyCash','dailyCashPrint','expensesCard','quickExpense','allExpenses']],\n ['reports','الأرباح والتقارير','#eef3fa','#d4dfed',['reportsCard','profitToday','profitCurrentMonth','profitPreviousMonth','profitYear','r423Capital','r424Pulse','performanceMonitor']],\n ['settings','الإعدادات والصلاحيات','#f5f6f8','#dce0e7',['choosePrinter','printCurrency','receiptAppearance','allowCredit','belowCost','editSalePrice','showSaleDate','usersPermissions','addUser','backupCard','shareBackup']]\n];\nconst ids=groups.flatMap(g=>g[4]);\nfunction mount(){\n const card=document.getElementById('r407Commands');if(!card||!card.dataset.r426Ready)return false;\n const buttons=[...card.querySelectorAll('button[data-command]')],map=new Map(buttons.map(b=>[b.dataset.command,b]));\n if(map.size!==buttons.length||new Set(ids).size!==ids.length||buttons.some(b=>!ids.includes(b.dataset.command))){console.error('Group1: unknown or duplicate command');return false;}\n for(const [key,title,bg,border,commands] of groups){\n  let row=document.getElementById('r427Group-'+key);\n  if(!row){row=document.createElement('section');row.id='r427Group-'+key;row.className='r407-row r427-group';row.style.setProperty('--r427-group-bg',bg);row.style.setProperty('--r427-group-border',border);const h=document.createElement('h3');h.id=row.id+'-title';h.className='r427-group-title';h.textContent=title;row.setAttribute('aria-labelledby',h.id);row.append(h);card.append(row);}\n  const ordered=commands.map(id=>map.get(id)).filter(Boolean);\n  if(ordered.some((b,i)=>row.children[i+1]!==b)){const frag=document.createDocumentFragment();for(const b of ordered)frag.append(b);row.append(frag);}\n  row.hidden=ordered.length===0;\n }\n card.dataset.r427Grouped='1';return true;\n}\nroot.r427Groups=Object.freeze({mount});\nif(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();\n})(window);\n</script>"+'\n'
+          assert hashlib.sha256(h.encode()).hexdigest()=='f11491af008b3d938ab587c1bbb93893612eeb9b312a6dd2ab9ea6405b8b94fe'
+          p.write_bytes(h.encode())
+          g=app/'build.gradle'
+          raw=g.read_text()
+          assert raw.count('485.7.229-r427-permissions-lab-tap1')==1
+          g.write_text(raw.replace('485.7.229-r427-permissions-lab-tap1','485.7.229-r427-permissions-lab-group1'))
+          PY
+      - name: Apply Group2 resume-aware idempotent presentation repair
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,subprocess
+          app=Path('r305-android/tab2/POS7_Tablet/app')
+          p=app/'src/main/assets/index.html'
+          h=p.read_text()
+          assert hashlib.sha256(h.encode()).hexdigest()=='f11491af008b3d938ab587c1bbb93893612eeb9b312a6dd2ab9ea6405b8b94fe'
+          a=h.index('const ids=groups.flatMap(g=>g[4]);',h.index('id="r427-group-script"'))
+          b=h.index('})(window);',a)
+          h=h[:a]+"const ids=groups.flatMap(g=>g[4]);\nconst known=new Set(ids);\nlet observed=null,homeObserver=null,cardObserver=null,home=null,queued=false,restoring=false;\nconst $=id=>document.getElementById(id);\nfunction mount(){\n const card=$('r407Commands');if(!card)return false;\n const buttons=[...card.querySelectorAll('button[data-command]')],map=new Map(buttons.map(b=>[b.dataset.command,b]));\n // A partial legacy mount must not hide commands; never manufacture or duplicate them.\n if(!buttons.length||map.size!==buttons.length||known.size!==ids.length){delete card.dataset.r427Grouped;return false;}\n const extra=buttons.filter(b=>!known.has(b.dataset.command)).map(b=>b.dataset.command);\n const plan=extra.length?[...groups,['other','أوامر أخرى','#f5f6f8','#dce0e7',extra]]:groups;\n restoring=true;\n try{\n  for(const [key,title,bg,border,commands] of plan){\n   let row=$('r427Group-'+key);\n   if(!row||row.parentNode!==card){row=document.createElement('section');row.id='r427Group-'+key;card.append(row);}\n   if(row.className!=='r407-row r427-group')row.className='r407-row r427-group';\n   if(row.style.getPropertyValue('--r427-group-bg')!==bg)row.style.setProperty('--r427-group-bg',bg);\n   if(row.style.getPropertyValue('--r427-group-border')!==border)row.style.setProperty('--r427-group-border',border);\n   let heading=row.querySelector(':scope > .r427-group-title');\n   if(!heading){heading=document.createElement('h3');heading.className='r427-group-title';row.prepend(heading);}\n   if(heading.id!==row.id+'-title')heading.id=row.id+'-title';\n   if(heading.textContent!==title)heading.textContent=title;\n   if(row.getAttribute('aria-labelledby')!==heading.id)row.setAttribute('aria-labelledby',heading.id);\n   const ordered=commands.map(id=>map.get(id)).filter(Boolean);\n   if(ordered.some((button,i)=>row.children[i+1]!==button)){const frag=document.createDocumentFragment();for(const button of ordered)frag.append(button);row.append(frag);}\n   if(row.hidden!==(ordered.length===0))row.hidden=ordered.length===0;\n  }\n  const other=$('r427Group-other');if(other&&!extra.length)other.remove();\n  // Restore section order only if it actually changed. Existing button handlers are retained.\n  const expected=plan.map(g=>$('r427Group-'+g[0]));\n  const actual=[...card.children].filter(e=>e.classList.contains('r427-group'));\n  if(expected.some((row,i)=>actual[i]!==row)){const frag=document.createDocumentFragment();for(const row of expected)frag.append(row);card.append(frag);}\n  if(card.dataset.r427Grouped!=='1')card.dataset.r427Grouped='1';\n  return true;\n }finally{restoring=false;cardObserver?.takeRecords();}\n}\nfunction watch(){\n const nextHome=$('home'),card=$('r407Commands');\n if(nextHome!==home){homeObserver?.disconnect();home=nextHome;if(home){homeObserver=new MutationObserver(schedule);homeObserver.observe(home,{childList:true,attributes:true,attributeFilter:['class','data-r415-view']});}}\n if(card!==observed){cardObserver?.disconnect();observed=card;if(card){cardObserver=new MutationObserver(records=>{if(restoring)return;for(const record of records){const t=record.target;if(record.type==='attributes'?(t===card||t.classList?.contains('r427-group')||t.id?.startsWith('r427Group-')):(t===card||t.classList?.contains('r407-row')||t.classList?.contains('r427-group-title'))){schedule();break;}}});cardObserver.observe(card,{childList:true,subtree:true,attributes:true,attributeFilter:['data-r427-grouped','class','hidden','style']});}}\n}\nfunction reconcile(){queued=false;if(document.hidden)return;watch();mount();}\nfunction schedule(){if(queued||document.hidden)return;queued=true;requestAnimationFrame(reconcile);}\nfunction start(){watch();mount();}\nroot.r427Groups=Object.freeze({mount:()=>{watch();return mount();}});\nif(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();\ndocument.addEventListener('visibilitychange',()=>{if(!document.hidden)schedule();});\nroot.addEventListener('pageshow',schedule);root.addEventListener('focus',schedule);"+'\n'+h[b:]
+          old='#r407Commands[data-r427-grouped="1"]{display:grid!important;'
+          new='#home[data-r415-view="commands"]>#r407Commands[data-r427-grouped="1"]{display:grid!important;'
+          assert h.count(old)==1
+          h=h.replace(old,new,1)
+          anchor='#r407Commands[data-r427-grouped="1"]>.r427-group[hidden]{display:none!important}'
+          assert h.count(anchor)==1
+          h=h.replace(anchor,anchor+'\n#home[data-r415-view="cards"]>#r407Commands[data-r427-grouped="1"]{display:none!important}',1)
+          assert h.count('485.7.229-r427-permissions-lab-group1')==3
+          h=h.replace('485.7.229-r427-permissions-lab-group1','485.7.229-r427-permissions-lab-group2')
+          assert hashlib.sha256(h.encode()).hexdigest()=='32f3c7784c08ac52d56a8b35b15ae0f2b4b70a71e2c6bc3b62c3017dc1ef7d73'
+          script=h.split('<script id="r427-group-script">',1)[1].split('</script>',1)[0]
+          subprocess.run(['node','--check'],input=script,text=True,check=True)
+          p.write_bytes(h.encode())
+          g=app/'build.gradle'
+          raw=g.read_text()
+          assert raw.count('485.7.229-r427-permissions-lab-group1')==1
+          g.write_text(raw.replace('485.7.229-r427-permissions-lab-group1','485.7.229-r427-permissions-lab-group2'))
+          PY
+      - name: Apply Print1 twelve command shortcuts and original lossless crops
+        run: |
+          set -euo pipefail
+          p=pos7-release-audit/r427-print1
+          base64 --decode "$p/payload.b64" > "$p/payload.zip"
+          printf '%s  %s\n' '165e61ae0b84e0db479a6354f7697a99f4a88847875beb1e5af322ed7b14ba49' "$p/payload.zip" | sha256sum -c -
+          unzip -o "$p/payload.zip" -d "$p"
+          app=r305-android/tab2/POS7_Tablet/app
+          /tmp/pos413-pillow/bin/python "$p/patch.py" "$app/src/main/assets/index.html" "$p/original.jpg"
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,subprocess
+          app=Path('r305-android/tab2/POS7_Tablet/app')
+          h=(app/'src/main/assets/index.html').read_text()
+          assert hashlib.sha256(h.encode()).hexdigest()=='918ddd866ced51de9c9953329c3645f793ae4d3c980cf272eeba54721a16a2fb'
+          for name in ('pos7-v293-edit-invoice-menu','r427-print-script','r427-group-script','pos408-print-script'):
+              marker='<script id="'+name+'">'
+              if name=='pos408-print-script' and marker not in h:continue
+              subprocess.run(['node','--check'],input=h.split(marker,1)[1].split('</script>',1)[0],text=True,check=True)
+          assert len(list((app/'src/main/assets/r427-print').glob('*.webp')))==12
+          p=app/'build.gradle'
+          raw=p.read_text()
+          assert raw.count('485.7.229-r427-permissions-lab-group2')==1
+          p.write_text(raw.replace('485.7.229-r427-permissions-lab-group2','485.7.229-r427-permissions-lab-print1'))
+          PY
+      - name: Apply BT1 cold-printer raster transport and verify exact byte stream
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          app=Path('r305-android/tab2/POS7_Tablet/app')
+          p=app/'src/main/assets/index.html'
+          h=p.read_text()
+          assert hashlib.sha256(h.encode()).hexdigest()=='918ddd866ced51de9c9953329c3645f793ae4d3c980cf272eeba54721a16a2fb'
+          def once(a,b):
+              global h
+              assert h.count(a)==1,(a[:80],h.count(a))
+              h=h.replace(a,b,1)
+          once('oldStrip=24,newStrip=480','oldStrip=24,newStrip=24')
+          once("String(jobName||'').startsWith('balance-report:')?Math.max(60000,25000+Math.ceil(all.length/256)*12):60000",'Math.max(60000,30000+Math.ceil(all.length/128)*45)')
+          assert h.count('485.7.229-r427-permissions-lab-print1')==3
+          h=h.replace('485.7.229-r427-permissions-lab-print1','485.7.229-r427-permissions-lab-bt1')
+          assert hashlib.sha256(h.encode()).hexdigest()=='28f03f4520ab6767675c58d0fe189aa6c0099cdc1dd6d875e866cac7e99b1d97'
+          p.write_bytes(h.encode())
+          native=app/'src/main/java/com/sokkarzeyedeh/pos7'
+          java=native/'MainActivity.java'
+          j=java.read_text()
+          old='if (jobName != null && jobName.startsWith("balance-report:")) {\n                    Pos7ReportTransport.send(socket.getOutputStream(), bytes, Thread::sleep);'
+          new='if (Pos7RasterTransport.isRasterJob(bytes) || (jobName != null && jobName.startsWith("balance-report:"))) {\n                    Pos7RasterTransport.send(socket.getOutputStream(), bytes, Thread::sleep);'
+          assert j.count(old)==1
+          java.write_text(j.replace(old,new,1))
+          src="package com.sokkarzeyedeh.pos7;\n\nimport java.io.IOException;\nimport java.io.OutputStream;\nimport java.util.ArrayList;\nimport java.util.List;\n\n/** Validate the complete raster stream before sending; never replay a partially sent job. */\nfinal class Pos7RasterTransport {\n    interface Pause { void sleep(long ms) throws InterruptedException; }\n    private static final int CHUNK=128;\n    private static final class Frame {\n        final int start, end, kind;\n        Frame(int start,int end,int kind){this.start=start;this.end=end;this.kind=kind;}\n    }\n    private static int u(byte[] b,int i){return b[i]&255;}\n    private static boolean at(byte[] b,int p,int... v){\n        if(b==null||p<0||p>b.length-v.length)return false;\n        for(int i=0;i<v.length;i++)if(u(b,p+i)!=v[i])return false;\n        return true;\n    }\n    static boolean isRasterJob(byte[] b){\n        return at(b,0,27,64,29,118,48)||at(b,0,27,64,29,40,76);\n    }\n    private static int le(byte[] b,int p){return u(b,p)|(u(b,p+1)<<8);}\n    private static IOException malformed(){return new IOException(\"Invalid ESC/POS raster framing\");}\n    private static List<Frame> parse(byte[] b)throws IOException{\n        if(!isRasterJob(b))throw malformed();\n        List<Frame> frames=new ArrayList<>();\n        int p=0;boolean inCopy=false,hasImage=false;\n        while(p<b.length){\n            int end,kind;\n            if(!inCopy){\n                if(!at(b,p,27,64))throw malformed();\n                end=p+2;kind=0;inCopy=true;hasImage=false;\n            }else if(at(b,p,29,118,48,0)){\n                if(p>b.length-8)throw malformed();\n                int w=le(b,p+4),h=le(b,p+6);\n                long length=8L+(long)w*h;\n                if(w<1||w>72||h<1||h>24||length>b.length-p)throw malformed();\n                end=p+(int)length;kind=1;hasImage=true;\n            }else if(at(b,p,29,40,76)){\n                if(p>b.length-15)throw malformed();\n                int n=le(b,p+3),w=le(b,p+11),h=le(b,p+13);\n                long size=((w+7L)/8)*h;\n                if(!at(b,p+5,48,112,48,1,1,49)||w<1||w>576||h<1||h>24||n!=10+size||n+5L>b.length-p)throw malformed();\n                int dataEnd=p+5+n;\n                if(!at(b,dataEnd,29,40,76,2,0,48,50))throw malformed();\n                end=dataEnd+7;kind=2;hasImage=true;\n            }else if(at(b,p,27,100,3,29,86,0)&&hasImage){\n                end=p+6;kind=3;inCopy=false;\n            }else throw malformed();\n            frames.add(new Frame(p,end,kind));p=end;\n        }\n        if(inCopy)throw malformed();\n        return frames;\n    }\n    static void send(OutputStream out,byte[] bytes,Pause pause)throws IOException,InterruptedException{\n        List<Frame> frames=parse(bytes);\n        // Let an idle SPP printer wake before transmitting the standalone ESC @.\n        pause.sleep(1200);\n        for(Frame f:frames){\n            if(f.kind==0){out.write(bytes,f.start,2);out.flush();pause.sleep(450);continue;}\n            int dataEnd=f.kind==2?f.end-7:f.end;\n            for(int p=f.start;p<dataEnd;){\n                int n=Math.min(CHUNK,dataEnd-p);\n                out.write(bytes,p,n);out.flush();p+=n;\n                if(p<dataEnd)pause.sleep(18);\n            }\n            if(f.kind==2){pause.sleep(60);out.write(bytes,dataEnd,7);out.flush();}\n            // No raster frame shares the same write as the next command.\n            pause.sleep(f.kind==3?500:65);\n        }\n    }\n}\n\n// SEPARATE_TEST_FILE\npackage com.sokkarzeyedeh.pos7;\nimport java.io.*;\nimport java.util.*;\npublic class RasterTransportTest {\n static void check(boolean b){if(!b)throw new AssertionError();}\n static byte[] job(boolean modern,int width,int height,int copies)throws Exception{\n  ByteArrayOutputStream o=new ByteArrayOutputStream();Random r=new Random(17);\n  for(int c=0;c<copies;c++){\n   o.write(new byte[]{27,64});\n   for(int y=0;y<height;y+=24){int rows=Math.min(24,height-y),bw=(width+7)/8;byte[] d=new byte[bw*rows];r.nextBytes(d);\n    if(modern){int n=10+d.length;o.write(new byte[]{29,40,76,(byte)n,(byte)(n>>8),48,112,48,1,1,49,(byte)width,(byte)(width>>8),(byte)rows,0});o.write(d);o.write(new byte[]{29,40,76,2,0,48,50});}\n    else {o.write(new byte[]{29,118,48,0,(byte)bw,0,(byte)rows,0});o.write(d);}\n   }o.write(new byte[]{27,100,3,29,86,0});\n  }return o.toByteArray();\n }\n static class Sink extends OutputStream{ByteArrayOutputStream data=new ByteArrayOutputStream();List<String> e=new ArrayList<>();int failAt=-1,writes=0;public void write(int n){throw new AssertionError();}public void write(byte[] b,int off,int n)throws IOException{if(++writes==failAt)throw new IOException(\"partial\");check(n<=128);data.write(b,off,n);e.add(\"w\"+n);}public void flush(){e.add(\"f\");}}\n public static void main(String[] args)throws Exception{\n  int count=0;\n  for(boolean m:new boolean[]{false,true})for(int w:new int[]{384,576})for(int h:new int[]{1,24,25,1200})for(int c:new int[]{1,3}){\n   byte[] b=job(m,w,h,c);Sink s=new Sink();Pos7RasterTransport.send(s,b,n->s.e.add(\"p\"+n));check(Arrays.equals(b,s.data.toByteArray()));check(s.e.subList(0,4).equals(Arrays.asList(\"p1200\",\"w2\",\"f\",\"p450\")));count++;\n   Sink bad=new Sink();try{Pos7RasterTransport.send(bad,Arrays.copyOf(b,b.length-1),n->{});throw new AssertionError();}catch(IOException ex){check(bad.writes==0);}\n  }\n  Sink s=new Sink();s.failAt=3;try{Pos7RasterTransport.send(s,job(false,576,25,1),n->{});throw new AssertionError();}catch(IOException ex){check(s.writes==3);}\n  Sink interrupted=new Sink();try{Pos7RasterTransport.send(interrupted,job(false,384,24,1),n->{throw new InterruptedException();});throw new AssertionError();}catch(InterruptedException ex){check(interrupted.writes==0);}\n  System.out.println(\"PASS \"+count+\" exact raster streams, \"+count+\" truncated rejection cases, partial-write and interruption no retry\");\n }\n}"
+          transport,test=src.split('\n// SEPARATE_TEST_FILE\n')
+          (native/'Pos7RasterTransport.java').write_text(transport+'\n')
+          Path('/tmp/RasterTransportTest.java').write_text(test+'\n')
+          g=app/'build.gradle'
+          raw=g.read_text()
+          assert raw.count('485.7.229-r427-permissions-lab-print1')==1
+          g.write_text(raw.replace('485.7.229-r427-permissions-lab-print1','485.7.229-r427-permissions-lab-bt1'))
+          PY
+          javac -d /tmp/pos7-bt1-classes r305-android/tab2/POS7_Tablet/app/src/main/java/com/sokkarzeyedeh/pos7/Pos7RasterTransport.java /tmp/RasterTransportTest.java
+          java -cp /tmp/pos7-bt1-classes com.sokkarzeyedeh.pos7.RasterTransportTest
+      - name: Apply Fill1 flexible rows and relocate performance diagnostics
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,subprocess
+          app=Path('r305-android/tab2/POS7_Tablet/app')
+          p=app/'src/main/assets/index.html'
+          h=p.read_text()
+          assert hashlib.sha256(h.encode()).hexdigest()=='28f03f4520ab6767675c58d0fe189aa6c0099cdc1dd6d875e866cac7e99b1d97'
+          assert h.count('485.7.229-r427-permissions-lab-bt1')==3
+          h=h.replace('485.7.229-r427-permissions-lab-bt1','485.7.229-r427-permissions-lab-fill1')+'\n'+"<style id=\"r427-fill-style\">\n/* Flexible rows, retain original DOM, art and pointer handlers. */\n#r407Commands[data-r427-grouped=\"1\"]>.r427-group{display:flex!important;flex-wrap:wrap!important;align-content:flex-start;--r427-gap:8px}\n#r407Commands[data-r427-grouped=\"1\"]>.r427-group[hidden]{display:none!important}\n#r407Commands[data-r427-grouped=\"1\"]>.r427-group>.r427-group-title{flex:0 0 100%;box-sizing:border-box}\n#r407Commands[data-r427-grouped=\"1\"]>.r427-group>button[data-command]{width:auto!important;flex:1 1 calc((100% - 4 * var(--r427-gap))/5)!important;min-width:0!important;max-width:none!important}\n#r407Commands[data-r427-grouped=\"1\"]>.r427-group:has(>button[data-command]:last-child:nth-child(5n+2):nth-child(n+7))>button[data-command]:nth-last-child(-n+6){flex-basis:calc((100% - 5 * var(--r427-gap))/6)!important}\n@media(max-width:520px){#r407Commands[data-r427-grouped=\"1\"]>.r427-group{--r427-gap:4px}}\n#r427Diagnostics[hidden],body>#pos315BootButton,body>#pos185SaveProbe,body>#pos315BootPanel{display:none!important}\n#r427Diagnostics #pos315BootButton,#r427Diagnostics #pos185SaveProbe{position:static!important;inset:auto!important;z-index:auto!important;width:100%!important;margin:0!important;box-sizing:border-box}\n#r427Diagnostics #pos185SaveProbe #pos185SaveProbeToggle{width:100%!important;height:auto!important;min-height:44px!important;font-size:15px!important;line-height:1.4!important;padding:10px!important;transition:none!important}\n#r427Diagnostics #pos185SaveProbe #pos185SaveProbeToggle::after{content:none!important;display:none!important}\n#r427Diagnostics #pos185SaveProbePanel{position:static!important;inset:auto!important;width:100%!important;max-height:none!important;margin:8px 0;box-shadow:none!important}\n#r427Diagnostics #pos315BootButton{min-height:44px;box-shadow:none!important}\n</style>\n<script id=\"r427-diagnostics-settings\">\n(function(root){'use strict';\nconst $=id=>document.getElementById(id),admin=()=>root.v250CurrentActor?.()?.userId==='USR-SUPER-1';\nfunction mount(){const settings=$('saleSettingsPage');if(!settings)return;let box=$('r427Diagnostics');if(!box){box=document.createElement('section');box.id='r427Diagnostics';box.className='panel';box.hidden=true;box.dir='rtl';const title=document.createElement('h3');title.textContent='قياس وتحليل الأداء';box.append(title);settings.querySelector('h2')?.after(box);if(!box.isConnected)settings.prepend(box);box.addEventListener('click',e=>{if(!admin()){e.preventDefault();e.stopImmediatePropagation();box.hidden=true;}},true);}for(const id of ['pos315BootButton','pos315BootPanel','pos185SaveProbe','r380Perf']){const item=$(id);if(item&&item.parentElement!==box)box.append(item);}box.hidden=!admin();if(box.hidden||!settings.classList.contains('active')){const boot=$('pos315BootPanel'),save=$('pos185SaveProbePanel');if(boot)boot.style.display='none';if(save)save.dataset.open='no';}}\nfunction start(){mount();const settings=$('saleSettingsPage');if(settings)new MutationObserver(mount).observe(settings,{attributes:true,attributeFilter:['class']});}\nif(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();\nroot.addEventListener('pageshow',mount);root.addEventListener('focus',mount);document.addEventListener('visibilitychange',()=>{if(!document.hidden)mount()});\n})(window);\n</script>\n"
+          assert hashlib.sha256(h.encode()).hexdigest()=='fe9ff12e122944fd9b897db60cd8d2db5df8ae5770e945a64a4322c86c5bd9fe'
+          subprocess.run(['node','--check'],input=h.split('<script id="r427-diagnostics-settings">',1)[1].split('</script>',1)[0],text=True,check=True)
+          p.write_bytes(h.encode())
+          g=app/'build.gradle'
+          raw=g.read_text()
+          assert raw.count('485.7.229-r427-permissions-lab-bt1')==1
+          g.write_text(raw.replace('485.7.229-r427-permissions-lab-bt1','485.7.229-r427-permissions-lab-fill1'))
+          PY
+      - name: Apply Perf1 reduce unnecessary regrouping and unrelated detail checks
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,subprocess
+          app=Path('r305-android/tab2/POS7_Tablet/app')
+          p=app/'src/main/assets/index.html'
+          h=p.read_text()
+          assert hashlib.sha256(h.encode()).hexdigest()=='fe9ff12e122944fd9b897db60cd8d2db5df8ae5770e945a64a4322c86c5bd9fe'
+          def once(a,b):
+              global h
+              assert h.count(a)==1,(a[:80],h.count(a));h=h.replace(a,b,1)
+          once("function mount(card){if(!card||!admin())return;const s=actor().sessionId;for(const [id,label,run] of defs){if(card.querySelector('button[data-command=\"'+id+'\"]'))continue;", "function mount(card){if(!card||!admin())return;const s=actor().sessionId,existing=new Set([...card.querySelectorAll('button[data-command]')].map(b=>b.dataset.command));for(const [id,label,run] of defs){if(existing.has(id))continue;")
+          once('let observed=null,homeObserver=null,cardObserver=null,home=null,queued=false,restoring=false;', 'let observed=null,homeObserver=null,cardObserver=null,home=null,queued=false,restoring=false,dirty=true;')
+          once('if(card!==observed){cardObserver?.disconnect();observed=card;', 'if(card!==observed){dirty=true;cardObserver?.disconnect();observed=card;')
+          once("t.classList?.contains('r427-group-title'))){schedule();break;", "t.classList?.contains('r427-group-title'))){dirty=true;schedule();break;")
+          once('function reconcile(){queued=false;if(document.hidden)return;watch();mount();}', "function reconcile(){queued=false;if(document.hidden)return;watch();if(!home?.classList.contains('active'))return;if(!dirty&&observed?.dataset.r427Grouped==='1')return;dirty=!mount();}")
+          once('function start(){watch();mount();}\nroot.r427Groups=Object.freeze({mount:()=>{watch();return mount();}});','function start(){watch();dirty=!mount();}\nroot.r427Groups=Object.freeze({mount:()=>{watch();const ok=mount();dirty=!ok;return ok;}});')
+          once("document.addEventListener('visibilitychange',()=>{if(!document.hidden)schedule();});\nroot.addEventListener('pageshow',schedule);root.addEventListener('focus',schedule);", "function resume(){dirty=true;schedule();}\ndocument.addEventListener('visibilitychange',()=>{if(!document.hidden)resume();});\nroot.addEventListener('pageshow',resume);root.addEventListener('focus',resume);")
+          once('const mo=new MutationObserver(()=>{const p=document.getElementById("customerDetails");if(p&&!p.classList.contains("hidden"))bindCustomer()});\nmo.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["class"]});', 'const mo=new MutationObserver(records=>{const p=document.getElementById("customerDetails");if(!p||!p.classList.contains("active"))return;if(records.some(r=>r.target===p||p.contains(r.target)||[...r.addedNodes].some(n=>n===p||(n.nodeType===1&&n.contains(p)))))bindCustomer()});\nmo.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["class"]});')
+          assert h.count('485.7.229-r427-permissions-lab-fill1')==3
+          h=h.replace('485.7.229-r427-permissions-lab-fill1','485.7.229-r427-permissions-lab-perf1')
+          assert hashlib.sha256(h.encode()).hexdigest()=='bcf9f9d9f2dcf15c307a57adb6d395ed395ec1d9e74c4f3337d8b3fb0d7ec79f'
+          for k in ('r427-group-script','r427-print-script','pos7-v313-fix-customer-details-statement-link'):
+              subprocess.run(['node','--check'],input=h.split('<script id="'+k+'">',1)[1].split('</script>',1)[0],text=True,check=True)
+          p.write_bytes(h.encode())
+          g=app/'build.gradle'
+          raw=g.read_text()
+          assert raw.count('485.7.229-r427-permissions-lab-fill1')==1
+          g.write_text(raw.replace('485.7.229-r427-permissions-lab-fill1','485.7.229-r427-permissions-lab-perf1'))
+          PY
+      - name: Apply Perf2 session-aware user switch command tile
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,subprocess
+          app=Path('r305-android/tab2/POS7_Tablet/app')
+          p=app/'src/main/assets/index.html'
+          h=p.read_text()
+          assert hashlib.sha256(h.encode()).hexdigest()=='bcf9f9d9f2dcf15c307a57adb6d395ed395ec1d9e74c4f3337d8b3fb0d7ec79f'
+          def once(a,b):
+              global h
+              assert h.count(a)==1,(a[:100],h.count(a))
+              h=h.replace(a,b,1)
+          once("['homeCards','quickSales'","['switchUser','homeCards','quickSales'")
+          once('root.r427Print?.mount(card);','root.r427Switch?.mount(card);root.r427Print?.mount(card);')
+          once('window.r420CashMovement?.mount();return true;','window.r420CashMovement?.mount();window.r427Switch?.mount();return true;')
+          once('window.r427Print?.unmount();','window.r427Print?.unmount();window.r427Switch?.clear();')
+          assert h.count('485.7.229-r427-permissions-lab-perf1')==3
+          h=h.replace('485.7.229-r427-permissions-lab-perf1','485.7.229-r427-permissions-lab-perf2')+'\n'+"<style id=\"r427-switch-style\">\n#r420StaffActions>#r427SwitchUser{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:min(100%,220px);min-height:112px;margin:10px 0;padding:8px;border:1px solid #cfdaf0;border-radius:12px;background:#fff;color:#14365d;font-weight:800;touch-action:manipulation}\n#r420StaffActions>#r427SwitchUser .r407-circle{display:block;width:min(100%,140px);aspect-ratio:4/3;pointer-events:none}\n#r427SwitchUser img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;user-select:none}\n#r427SwitchUser .r427-user-name{overflow-wrap:anywhere;white-space:normal}\n#r420StaffActions>#r427SwitchUser:active{background:#e1effc}\n</style>\n<script id=\"r427-switch-script\">\n(function(root){'use strict';\nconst $=id=>document.getElementById(id);\nconst art='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 176 132\"><defs><linearGradient id=\"b\" x2=\"0\" y2=\"1\"><stop stop-color=\"#59b8ff\"/><stop offset=\"1\" stop-color=\"#124e9a\"/></linearGradient><linearGradient id=\"c\" x2=\"0\" y2=\"1\"><stop stop-color=\"#fff3d6\"/><stop offset=\"1\" stop-color=\"#e7ac73\"/></linearGradient></defs><ellipse cx=\"88\" cy=\"120\" rx=\"72\" ry=\"7\" fill=\"#dbe8f5\"/><g stroke=\"#174574\" stroke-width=\"2\"><path d=\"M13 99V82q0-23 31-23t31 23v17z\" fill=\"url(#b)\"/><circle cx=\"44\" cy=\"41\" r=\"21\" fill=\"url(#c)\"/><path d=\"M24 35Q19 12 44 13Q69 14 65 35L53 26 34 29Z\" fill=\"#174574\"/><path d=\"M100 111V93q0-24 32-24t32 24v18z\" fill=\"url(#b)\"/><circle cx=\"132\" cy=\"49\" r=\"21\" fill=\"url(#c)\"/><path d=\"M112 44q-4-25 20-25t21 25l-12-11-19 3z\" fill=\"#174574\"/></g><g fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"8\"><path d=\"M72 19h25l-9-9m9 9-9 9\" stroke=\"#2488d9\"/><path d=\"M104 113H80l9-9m-9 9 9 9\" stroke=\"#16a36b\"/></g></svg>`);\nfunction clear(){ $('r427SwitchUser')?.remove(); }\nfunction mount(card){\n const actor=root.v250CurrentActor?.();if(!actor){clear();return false;}\n const superUser=actor.userId==='USR-SUPER-1',name=String(actor.name||actor.username||'').trim();\n const label=superUser?'المدير':actor.role==='manager'?'المدير '+name:'المستخدم '+name;\n let host=superUser?(card||$('r407Commands')):$('r420StaffActions');\n if(!host&&!superUser&&$('home')){host=document.createElement('div');host.id='r420StaffActions';host.className='panel';const title=document.createElement('strong');title.textContent='أوامري المسموح بها';host.append(title);$('home').prepend(host);}\n if(!host)return false;\n let b=$('r427SwitchUser');if(b&&b.dataset.session!==actor.sessionId){b.remove();b=null;}\n if(!b){b=document.createElement('button');b.type='button';b.id='r427SwitchUser';b.dataset.session=actor.sessionId;if(superUser)b.dataset.command='switchUser';const icon=document.createElement('span');icon.className='r407-circle';icon.setAttribute('aria-hidden','true');const image=document.createElement('img');image.src=art;image.alt='';image.width=176;image.height=132;image.decoding='async';image.draggable=false;icon.append(image);const text=document.createElement('span');text.className='r427-user-name';b.append(icon,text);b.onclick=()=>{if(root.v250CurrentActor?.()?.sessionId!==b.dataset.session)return false;return root.v250Switch();};host.append(b);}\n // Do not move a tile already inside its final command section.\n if(!host.contains(b))host.append(b);\n const text=b.querySelector('.r427-user-name');if(text.textContent!==label)text.textContent=label;\n const title=label+' — تبديل المستخدم';if(b.title!==title){b.title=title;b.setAttribute('aria-label',title);}\n return true;\n}\nroot.r427Switch=Object.freeze({mount,clear});\n})(window);\n</script>\n"
+          assert hashlib.sha256(h.encode()).hexdigest()=='1f09f57f520ff4b4d78b04585bd98ab57f6b251dced26894c43b772363416ae1'
+          for n in ('r427-switch-script','r427-group-script','pos7-v250-single-auth'):
+              subprocess.run(['node','--check'],input=h.split('<script id="'+n+'">',1)[1].split('</script>',1)[0],text=True,check=True)
+          p.write_bytes(h.encode())
+          g=app/'build.gradle'
+          raw=g.read_text()
+          assert raw.count('485.7.229-r427-permissions-lab-perf1')==1
+          g.write_text(raw.replace('485.7.229-r427-permissions-lab-perf1','485.7.229-r427-permissions-lab-perf2'))
+          PY
+      - name: Apply Session1 protected session menu and one-price approval
+        run: |
+          set -euo pipefail
+          printf '%s' 'ZnJvbSBwYXRobGliIGltcG9ydCBQYXRoCmltcG9ydCBoYXNobGliCmltcG9ydCBzeXMKcD1QYXRoKHN5cy5hcmd2WzFdKTtoPXAucmVhZF90ZXh0KCk7YXNzZXJ0IGhhc2hsaWIuc2hhMjU2KGguZW5jb2RlKCkpLmhleGRpZ2VzdCgpPT0nMWYwOWY1N2Y1MjBmZjRiNGQ3OGIwNDU4NWJkOThhYjU3ZjZiMjUxZGNlZDI2ODk0YzQzYjc3MjM2MzQxNmFlMScKZGVmIG9uY2UoYSxiKToKIGdsb2JhbCBoCiBhc3NlcnQgaC5jb3VudChhKT09MSwoYVs6OTBdLGguY291bnQoYSkpO2g9aC5yZXBsYWNlKGEsYiwxKQpvbmNlKCd3aW5kb3cudjI1MExvZ291dD1mdW5jdGlvbigpe1xuIGlmKCF1KCkpcmV0dXJuIGZhbHNlOycsICd3aW5kb3cudjI1MExvZ291dD1mdW5jdGlvbihtb2RlKXtcbiBpZighdSgpKXJldHVybiBmYWxzZTtjb25zdCBsb2NrTmFtZT1tb2RlPT09XCdsb2NrXCc/dSgpLnVzZXJuYW1lOm51bGw7JykKb25jZSgibG9nKCdMT0dPVVQnLCfYqtiz2KzZitmEINiu2LHZiNisJyk7ZG9jdW1lbnQuZ2V0RWxlbWVudEJ5SWQoJ3JlcG9ydHNIdWInKSIsICJsb2cobG9ja05hbWU/J1NDUkVFTl9MT0NLJzonTE9HT1VUJyxsb2NrTmFtZT8n2YLZgdmEINin2YTYtNin2LTYqSc6J9iq2LPYrNmK2YQg2K7YsdmI2KwnKTtkb2N1bWVudC5nZXRFbGVtZW50QnlJZCgncmVwb3J0c0h1YicpIikKb25jZSgiaG9tZSgpO2xvZ2luVUkoKTtyZXR1cm4gdHJ1ZVxufTtcbndpbmRvdy52MjUwU3dpdGNoIiwgImhvbWUoKTtsb2dpblVJKCk7aWYobG9ja05hbWUpe2RvY3VtZW50LmdldEVsZW1lbnRCeUlkKCd2MjUwVScpLnZhbHVlPWxvY2tOYW1lO2RvY3VtZW50LmdldEVsZW1lbnRCeUlkKCd2MjUwTXNnJykudGV4dENvbnRlbnQ9J9in2YTYtNin2LTYqSDZhdmC2YHZhNipIOKAlCDYo9iv2K7ZhCDZg9mE2YXYqSDYp9mE2LPYsSDZhNmE2LnZiNiv2Kkg2KPZiCDYp9iu2KrYsSDYrdiz2KfYqNin2Ysg2KLYrtixLic7fXJldHVybiB0cnVlXG59O1xud2luZG93LnYyNTBTd2l0Y2giKQpvbmNlKCd3aW5kb3cudjI1MFN3aXRjaD1mdW5jdGlvbigpe3JldHVybiB2MjUwTG9nb3V0KCl9OycsICcnJ3dpbmRvdy52MjUwU3dpdGNoPWZ1bmN0aW9uKCl7cmV0dXJuIHYyNTBMb2dvdXQoKX07CndpbmRvdy52MjUwTG9ja1NjcmVlbj1mdW5jdGlvbigpe3JldHVybiB2MjUwTG9nb3V0KCdsb2NrJyl9OwovLyBBdXRoZW50aWNhdGlvbiBvbmx5OyBuZXZlciBjaGFuZ2VzIHRoZSBhY3RpdmUgYWN0b3Igb3IgYW55IHBlcm1pc3Npb24uCmxldCByNDI3U3VwZXJ2aXNvckJ1c3k9ZmFsc2UscjQyN1N1cGVydmlzb3JOZXh0PTA7CndpbmRvdy5yNDI3VmVyaWZ5U3VwZXJ2aXNvclByaWNlPWFzeW5jIGZ1bmN0aW9uKHBhc3N3b3JkLHNlc3Npb24pewogaWYocjQyN1N1cGVydmlzb3JCdXN5fHxEYXRlLm5vdygpPHI0MjdTdXBlcnZpc29yTmV4dHx8IXUoKXx8cjQyMElzQWRtaW4oKXx8Uy5jdXJyZW50U2Vzc2lvbklkIT09c2Vzc2lvbnx8IXI0MjBBbGxvd2VkKHUoKSwxMDApfHxyNDIwQWxsb3dlZCh1KCksMTEwKSlyZXR1cm4gZmFsc2U7CiBjb25zdCBtYW5hZ2VyPVMudXNlcnMuZmluZCh4PT54LmlkPT09J1VTUi1TVVBFUi0xJyYmeC5hY3RpdmUpO2lmKCFtYW5hZ2VyKXJldHVybiBmYWxzZTsKIHI0MjdTdXBlcnZpc29yQnVzeT10cnVlO3RyeXtjb25zdCBvaz1hd2FpdCByNDIwTWF0Y2hlcyhtYW5hZ2VyLHBhc3N3b3JkKTtpZighb2spe3I0MjdTdXBlcnZpc29yTmV4dD1EYXRlLm5vdygpKzMwMDA7cmV0dXJuIGZhbHNlO31yZXR1cm4gISEodSgpJiYhcjQyMElzQWRtaW4oKSYmUy5jdXJyZW50U2Vzc2lvbklkPT09c2Vzc2lvbiYmcjQyMEFsbG93ZWQodSgpLDEwMCkmJiFyNDIwQWxsb3dlZCh1KCksMTEwKSk7fWZpbmFsbHl7cjQyN1N1cGVydmlzb3JCdXN5PWZhbHNlO30KfTsnJycpCiMgYWRkIHNlc3Npb24gbWVudSwgdXNlIGV4aXN0aW5nIHRpbGUgYW5kIHNhZmUgbG9nb3V0OyBubyBhdXRvIGxvY2tpbmcgb3IgdGltZXJzLgpvbmNlKCJmdW5jdGlvbiBjbGVhcigpeyAkKCdyNDI3U3dpdGNoVXNlcicpPy5yZW1vdmUoKTsgfSIsICcnJ2Z1bmN0aW9uIGNsZWFyKCl7ICQoJ3I0MjdTZXNzaW9uTWVudScpPy5yZW1vdmUoKTskKCdyNDI3U3dpdGNoVXNlcicpPy5yZW1vdmUoKTsgfQpmdW5jdGlvbiBtZW51KHNlc3Npb24pewogY29uc3QgYT1yb290LnYyNTBDdXJyZW50QWN0b3I/LigpO2lmKCFhfHxhLnNlc3Npb25JZCE9PXNlc3Npb24pcmV0dXJuIGZhbHNlOwogJCgncjQyN1Nlc3Npb25NZW51Jyk/LnJlbW92ZSgpO2NvbnN0IGQ9ZG9jdW1lbnQuY3JlYXRlRWxlbWVudCgnZGlhbG9nJyk7ZC5pZD0ncjQyN1Nlc3Npb25NZW51JztkLmRpcj0ncnRsJztkLnN0eWxlLmNzc1RleHQ9J3dpZHRoOm1pbig5MnZ3LDQ0MHB4KTtib3JkZXI6MXB4IHNvbGlkICNjOGQ4ZWQ7Ym9yZGVyLXJhZGl1czoxNnB4O3BhZGRpbmc6MThweDtjb2xvcjojMTQzNjVkO2JhY2tncm91bmQ6d2hpdGUnOwogY29uc3QgdGl0bGU9ZG9jdW1lbnQuY3JlYXRlRWxlbWVudCgnaDMnKTt0aXRsZS50ZXh0Q29udGVudD1hLnVzZXJJZD09PSdVU1ItU1VQRVItMSc/J9in2YTZhdiv2YrYsSc6YS5uYW1lO2QuYXBwZW5kKHRpdGxlKTsKIGNvbnN0IHRpcD1kb2N1bWVudC5jcmVhdGVFbGVtZW50KCdwJyk7dGlwLnRleHRDb250ZW50PSfYrNmE2LPYqSDYp9mE2LnZhdmEINin2YTYrdin2YTZitipJztkLmFwcGVuZCh0aXApOwogZnVuY3Rpb24gYWRkKGxhYmVsLGZuKXtjb25zdCBiPWRvY3VtZW50LmNyZWF0ZUVsZW1lbnQoJ2J1dHRvbicpO2IudHlwZT0nYnV0dG9uJztiLnRleHRDb250ZW50PWxhYmVsO2Iuc3R5bGUuY3NzVGV4dD0nZGlzcGxheTpibG9jazt3aWR0aDoxMDAlO21pbi1oZWlnaHQ6NDZweDttYXJnaW46OHB4IDAnO2Iub25jbGljaz0oKT0+e2lmKHJvb3QudjI1MEN1cnJlbnRBY3Rvcj8uKCk/LnNlc3Npb25JZCE9PXNlc3Npb24pe2QuY2xvc2UoKTtyZXR1cm4gZmFsc2U7fWQuY2xvc2UoKTtyZXR1cm4gZm4oKTt9O2QuYXBwZW5kKGIpO30KIGFkZCgn8J+UkiDZgtmB2YQg2KfZhNi02KfYtNipJywoKT0+cm9vdC52MjUwTG9ja1NjcmVlbigpKTthZGQoJ+KHhCDYqtio2K/ZitmEINin2YTZhdiz2KrYrtiv2YUnLCgpPT5yb290LnYyNTBTd2l0Y2goKSk7YWRkKCfYpdmE2LrYp9ihJywoKT0+ZmFsc2UpOwogZC5hZGRFdmVudExpc3RlbmVyKCdjbG9zZScsKCk9PmQucmVtb3ZlKCkse29uY2U6dHJ1ZX0pO2RvY3VtZW50LmJvZHkuYXBwZW5kKGQpO2Quc2hvd01vZGFsKCk7cmV0dXJuIHRydWU7Cn0nJycpCm9uY2UoJ3JldHVybiByb290LnYyNTBTd2l0Y2goKTt9O2hvc3QuYXBwZW5kKGIpOycsJ3JldHVybiBtZW51KGIuZGF0YXNldC5zZXNzaW9uKTt9O2hvc3QuYXBwZW5kKGIpOycpCm9uY2UoImNvbnN0IHRpdGxlPWxhYmVsKycg4oCUINiq2KjYr9mK2YQg2KfZhNmF2LPYqtiu2K/ZhSc7IiwgImNvbnN0IHRpdGxlPWxhYmVsKycg4oCUINil2K/Yp9ix2Kkg2KzZhNiz2Kkg2KfZhNi52YXZhCc7IikKIyBQcmljZSBhcHByb3ZhbCBVSTogYWxsb3cgc3RhZmYgdG8gcHJvcG9zZSBhIHByaWNlLCBuZXZlciBncmFudCBjYXBhYmlsaXR5LgpvbmNlKCdpZihzb3VyY2UpcHJpY2VDdXJyZW5jeT1zb3VyY2U7dmFyIGxicElucHV0PScsICdpZihzb3VyY2Upe3ByaWNlQ3VycmVuY3k9c291cmNlO3I0MjdQcmljZVRvdWNoZWQ9dHJ1ZTt9dmFyIGxicElucHV0PScpCm9uY2UoJ2xldCByNDIwUHJpY2VTZXNzaW9uPW51bGw7JywgJycnbGV0IHI0MjBQcmljZVNlc3Npb249bnVsbCxyNDI3UHJpY2VFcG9jaD0wLHI0MjdQcmljZVBlbmRpbmc9bnVsbCxyNDI3UHJpY2VUb3VjaGVkPWZhbHNlOwpmdW5jdGlvbiByNDI3Q2FuY2VsUHJpY2VSZXF1ZXN0KCl7cjQyN1ByaWNlRXBvY2grKztyNDI3UHJpY2VQZW5kaW5nPy5yZW1vdmUoKTtyNDI3UHJpY2VQZW5kaW5nPW51bGw7fQpmdW5jdGlvbiByNDI3UHJpY2VQcm9wb3NhbChjKXtyZXR1cm4gISEoYy5hbGxvd1ByaWNlRWRpdCYmd2luZG93LnYyNTBDdXJyZW50QWN0b3IoKT8udXNlcklkIT09J1VTUi1TVVBFUi0xJyYmd2luZG93LnI0MjBDYW5Db21tYW5kKDEwMCkmJiF3aW5kb3cucjQyMENhbkNvbW1hbmQoMTEwKSk7fQpmdW5jdGlvbiByNDI3UHJpY2VTbmFwc2hvdCh4LHF2LHByaWNlLHJhdGUpe3JldHVybiBKU09OLnN0cmluZ2lmeShbcjQyMFByaWNlU2Vzc2lvbixyNDI3UHJpY2VFcG9jaCx0YXJnZXQseC5pZCx4LnNlbGwseC5xdHkseC5jb3N0LHF2LHByaWNlLHJhdGUsZWRpdGluZ1NhbGVJZF0pO30KZnVuY3Rpb24gcjQyN1JlcXVlc3RQcmljZSh4LHF2LHByaWNlLHJhdGUpewogaWYocjQyN1ByaWNlUGVuZGluZylyZXR1cm4gZmFsc2U7Y29uc3Qgc2Vzc2lvbj1yNDIwUHJpY2VTZXNzaW9uLHNpZ25hdHVyZT1yNDI3UHJpY2VTbmFwc2hvdCh4LHF2LHByaWNlLHJhdGUpLGVwb2NoPXI0MjdQcmljZUVwb2NoOwogY29uc3QgZD1kb2N1bWVudC5jcmVhdGVFbGVtZW50KCdkaWFsb2cnKTtkLmlkPSdyNDI3UHJpY2VBcHByb3ZhbCc7ZC5kaXI9J3J0bCc7ZC5zdHlsZS5jc3NUZXh0PSd3aWR0aDptaW4oOTJ2dyw0NTBweCk7Ym9yZGVyOjFweCBzb2xpZCAjYzhkOGVkO2JvcmRlci1yYWRpdXM6MTVweDtwYWRkaW5nOjE4cHg7Y29sb3I6IzE0MzY1ZDtiYWNrZ3JvdW5kOndoaXRlJzsKIGNvbnN0IGY9ZG9jdW1lbnQuY3JlYXRlRWxlbWVudCgnZm9ybScpLHRpdGxlPWRvY3VtZW50LmNyZWF0ZUVsZW1lbnQoJ2gzJyksZGV0YWlsPWRvY3VtZW50LmNyZWF0ZUVsZW1lbnQoJ3AnKSxwdz1kb2N1bWVudC5jcmVhdGVFbGVtZW50KCdpbnB1dCcpLG1zZz1kb2N1bWVudC5jcmVhdGVFbGVtZW50KCdwJyksb2s9ZG9jdW1lbnQuY3JlYXRlRWxlbWVudCgnYnV0dG9uJyksY2FuY2VsPWRvY3VtZW50LmNyZWF0ZUVsZW1lbnQoJ2J1dHRvbicpO3RpdGxlLnRleHRDb250ZW50PSfZhdmI2KfZgdmC2Kkg2KfZhNmF2K/ZitixIOKAlCDYqti52K/ZitmEINiz2LnYsSDZiNin2K3Yryc7ZGV0YWlsLnRleHRDb250ZW50PVN0cmluZyh4Lm5hbWV8fCfYp9mE2LXZhtmBJykrJyB8ICcrbW9uZXlVU0QoeC5zZWxsKSsnIOKGkCAnK21vbmV5VVNEKHByaWNlKSsnIHwg2KfZhNmD2YXZitipICcrcXY7cHcudHlwZT0ncGFzc3dvcmQnO3B3LmF1dG9jb21wbGV0ZT0nb2ZmJztwdy5wbGFjZWhvbGRlcj0n2YPZhNmF2Kkg2LPYsSDYp9mE2YXYr9mK2LEnO3B3LnJlcXVpcmVkPXRydWU7b2sudHlwZT0nc3VibWl0Jztvay50ZXh0Q29udGVudD0n2KfYudiq2YXYp9ivINin2YTYudmF2YTZitipJztjYW5jZWwudHlwZT0nYnV0dG9uJztjYW5jZWwudGV4dENvbnRlbnQ9J9il2YTYutin2KEnO2YuYXBwZW5kKHRpdGxlLGRldGFpbCxwdyxtc2csb2ssY2FuY2VsKTtkLmFwcGVuZChmKTtyNDI3UHJpY2VQZW5kaW5nPWQ7CiBjb25zdCBjbG9zZT0oKT0+e2lmKHI0MjdQcmljZVBlbmRpbmc9PT1kKXI0MjdQcmljZVBlbmRpbmc9bnVsbDtwdy52YWx1ZT0nJztkLnJlbW92ZSgpO307Y2FuY2VsLm9uY2xpY2s9KCk9PmQuY2xvc2UoKTtkLmFkZEV2ZW50TGlzdGVuZXIoJ2Nsb3NlJyxjbG9zZSx7b25jZTp0cnVlfSk7CiBmLm9uc3VibWl0PWFzeW5jIGU9PntlLnByZXZlbnREZWZhdWx0KCk7aWYob2suZGlzYWJsZWQpcmV0dXJuO29rLmRpc2FibGVkPXRydWU7Y29uc3QgcGFzc3dvcmQ9cHcudmFsdWU7cHcudmFsdWU9Jyc7dHJ5e2NvbnN0IHZlcmlmaWVkPWF3YWl0IHdpbmRvdy5yNDI3VmVyaWZ5U3VwZXJ2aXNvclByaWNlKHBhc3N3b3JkLHNlc3Npb24pO2lmKHI0MjdQcmljZVBlbmRpbmchPT1kfHwhZC5pc0Nvbm5lY3RlZHx8cjQyN1ByaWNlRXBvY2ghPT1lcG9jaHx8d2luZG93LnYyNTBDdXJyZW50QWN0b3IoKT8uc2Vzc2lvbklkIT09c2Vzc2lvbilyZXR1cm47aWYoIXZlcmlmaWVkKXttc2cudGV4dENvbnRlbnQ9J9iq2LnYsNixINin2YTYqtit2YLZgi4g2KrYrdmC2YIg2YXZhiDZg9mE2YXYqSDYp9mE2LPYsSDZiNij2LnYryDYp9mE2YXYrdin2YjZhNipINio2LnYryDZgtmE2YrZhC4nO3JldHVybjt9ZC5jbG9zZSgpO2Nsb3NlKCk7cjQyN1NhdmVQcmljZShzaWduYXR1cmUpO31jYXRjaChlKXtpZihkLmlzQ29ubmVjdGVkKW1zZy50ZXh0Q29udGVudD0n2KrYudiw2LEg2KfZhNiq2K3ZgtmCINmF2YYg2KfZhNmF2YjYp9mB2YLYqSc7fWZpbmFsbHl7b2suZGlzYWJsZWQ9ZmFsc2U7fX07CiBkb2N1bWVudC5ib2R5LmFwcGVuZChkKTtkLnNob3dNb2RhbCgpO3JldHVybiBmYWxzZTsKfScnJykKb25jZSgndmFyIGM9ey4uLmNmZygpfSx4PWdldEl0ZW0oaWQpO2lmKCF4KXJldHVybjtjLmFsbG93UHJpY2VFZGl0PWMuYWxsb3dQcmljZUVkaXQmJndpbmRvdy5yNDIwQ2FuQ29tbWFuZCgxMTApO2Muc2hvd0Nvc3QnLCAndmFyIGM9ey4uLmNmZygpfSx4PWdldEl0ZW0oaWQpO2lmKCF4KXJldHVybjtyNDI3Q2FuY2VsUHJpY2VSZXF1ZXN0KCk7cjQyN1ByaWNlVG91Y2hlZD1mYWxzZTtjb25zdCBwcm9wb3NhbD1yNDI3UHJpY2VQcm9wb3NhbChjKTtjLmFsbG93UHJpY2VFZGl0PWMuYWxsb3dQcmljZUVkaXQmJih3aW5kb3cucjQyMENhbkNvbW1hbmQoMTEwKXx8cHJvcG9zYWwpO2Muc2hvd0Nvc3QnKQpvbmNlKCJpZihwZXJtKXBlcm0uc3R5bGUuZGlzcGxheT1jLmFsbG93UHJpY2VFZGl0Pydub25lJzonYmxvY2snO2lmKHF0eSkiLCJpZihwZXJtKXtwZXJtLnN0eWxlLmRpc3BsYXk9cHJvcG9zYWx8fCFjLmFsbG93UHJpY2VFZGl0PydibG9jayc6J25vbmUnO3Blcm0udGV4dENvbnRlbnQ9cHJvcG9zYWw/J9iq2LnYr9mK2YQg2KfZhNiz2LnYsSDZitit2KrYp9isINmF2YjYp9mB2YLYqSDYp9mE2YXYr9mK2LEg2YTZh9iw2Ycg2KfZhNi52YXZhNmK2Kkg2YHZgti3Lic6J9i12YTYp9it2YrYqSDYqti52K/ZitmEINin2YTYs9i52LEg2YXYudi32YTYqdibINmK2YXZg9mG2YMg2KrYudiv2YrZhCDYp9mE2YPZhdmK2Kkg2YHZgti3Lic7fWlmKHF0eSkiKQpvbmNlKCd3aW5kb3cucG9zN0Nsb3NlU2FsZVByaWNlRGlhbG9nPWZ1bmN0aW9uKCl7dmFyIGQ9Jywnd2luZG93LnBvczdDbG9zZVNhbGVQcmljZURpYWxvZz1mdW5jdGlvbigpe3I0MjdDYW5jZWxQcmljZVJlcXVlc3QoKTt2YXIgZD0nKQpvbmNlKCd3aW5kb3cucG9zN1NhdmVTYWxlUHJpY2VEaWFsb2c9ZnVuY3Rpb24oKXtpZighcjQyMFByaWNlU2Vzc2lvbicsJ2Z1bmN0aW9uIHI0MjdTYXZlUHJpY2UoYXBwcm92ZWQpe2lmKCFyNDIwUHJpY2VTZXNzaW9uJykKb25jZSgndmFyIGM9ey4uLmNmZygpfSx4PXRhcmdldCYmZ2V0SXRlbSh0YXJnZXQpO2MuYWxsb3dQcmljZUVkaXQ9Yy5hbGxvd1ByaWNlRWRpdCYmd2luZG93LnI0MjBDYW5Db21tYW5kKDExMCk7JywndmFyIGM9ey4uLmNmZygpfSx4PXRhcmdldCYmZ2V0SXRlbSh0YXJnZXQpO2NvbnN0IHByb3Bvc2FsPXI0MjdQcmljZVByb3Bvc2FsKGMpO2MuYWxsb3dQcmljZUVkaXQ9Yy5hbGxvd1ByaWNlRWRpdCYmKHdpbmRvdy5yNDIwQ2FuQ29tbWFuZCgxMTApfHxwcm9wb3NhbCk7JykKb25jZSgnaWYoYy5hbGxvd1ByaWNlRWRpdCl4LnNlbGw9cHJpY2VDdXJyZW5jeT09PVwndXNkXCc/ZG9sbGFyczpsYnAvcmF0ZTt4LnF0eT1xdjsnLCcnJ2NvbnN0IG5ld1ByaWNlPXByb3Bvc2FsJiYhcjQyN1ByaWNlVG91Y2hlZD9OdW1iZXIoeC5zZWxsfHwwKTpwcmljZUN1cnJlbmN5PT09J3VzZCc/ZG9sbGFyczpsYnAvcmF0ZTsKIGlmKHByb3Bvc2FsKXsKICAvLyBQcmljZSB1bmNoYW5nZWQ6IHF1YW50aXR5LW9ubHkgb3BlcmF0aW9uLiBBIHRlbXBvcmFyeSBhcHByb3ZhbCBuZXZlciBhbGxvd3MgYmVsb3ctY29zdCBzYWxlcy4KICBpZihNYXRoLmFicyhuZXdQcmljZS1OdW1iZXIoeC5zZWxsfHwwKSk+MC4wMDAwMDEpewogICBpZighTnVtYmVyLmlzRmluaXRlKG5ld1ByaWNlKXx8IU51bWJlci5pc0Zpbml0ZShOdW1iZXIoeC5jb3N0KSl8fG5ld1ByaWNlKzAuMDAwMDAxPE51bWJlcih4LmNvc3QpfHxwcm9kdWN0JiYoIU51bWJlci5pc0Zpbml0ZShOdW1iZXIocHJvZHVjdC5jb3N0KSl8fG5ld1ByaWNlKzAuMDAwMDAxPE51bWJlcihwcm9kdWN0LmNvc3QpKSlyZXR1cm4gdG9hc3RNc2coJ9mH2LDYpyDYp9mE2LPYudixINi62YrYsSDZhdiq2KfYrSDZhNmE2YXZiNin2YHZgtipINin2YTZhdik2YLYqtipJyk7CiAgIGNvbnN0IHNuYXBzaG90PXI0MjdQcmljZVNuYXBzaG90KHgscXYsbmV3UHJpY2UscmF0ZSk7CiAgIGlmKGFwcHJvdmVkIT09c25hcHNob3Qpe2lmKGFwcHJvdmVkKXJldHVybiB0b2FzdE1zZygn2KrYutmK2LHYqiDYqNmK2KfZhtin2Kog2KfZhNi12YbZgdibINin2LfZhNioINmF2YjYp9mB2YLYqSDYrNiv2YrYr9ipJyk7cmV0dXJuIHI0MjdSZXF1ZXN0UHJpY2UoeCxxdixuZXdQcmljZSxyYXRlKTt9CiAgIHdpbmRvdy52MjUwQXVkaXQoJ1NVUEVSVklTT1JfUFJJQ0VfQVBQUk9WQUwnLCfYp9i52KrZhdin2K8g2KfZhNmF2K/ZitixINmE2KrYudiv2YrZhCDYs9i52LEg2LXZhtmBINmI2KfYrdivJyx7ZG9jVHlwZTon2LXZhtmBINmB2Yog2YXYs9mI2K/YqSDYqNmK2LknLGRvY0lkOlN0cmluZyh4LmlkKSxiZWZvcmU6eC5zZWxsLGFmdGVyOm5ld1ByaWNlLHJlYXNvbjon2YXZiNin2YHZgtipINin2YTZhdiv2YrYsSDYp9mE2LnYp9mFIFVTUi1TVVBFUi0xJ30pOwogIH1lbHNlIGlmKGFwcHJvdmVkKXJldHVybiBmYWxzZTsKIH1lbHNlIGlmKGFwcHJvdmVkKXJldHVybiBmYWxzZTsKIGlmKGMuYWxsb3dQcmljZUVkaXQpeC5zZWxsPW5ld1ByaWNlO3gucXR5PXF2OycnJykKb25jZSgidG9hc3RNc2coYy5hbGxvd1ByaWNlRWRpdD8n2KrZhSDYp9i52KrZhdin2K8g2KfZhNiz2LnYsSDZiNiq2K3Yr9mK2Ksg2KfZhNmD2YXZitipJzon2KrZhSDYqtit2K/ZitirINin2YTZg9mF2YrYqdibINiq2LnYr9mK2YQg2KfZhNiz2LnYsSDYutmK2LEg2YXYs9mF2YjYrSDYrdiz2Kgg2KfZhNil2LnYr9in2K/Yp9iqJyl9OyIsICJ0b2FzdE1zZyhjLmFsbG93UHJpY2VFZGl0PyfYqtmFINin2LnYqtmF2KfYryDYp9mE2LPYudixINmI2KrYrdiv2YrYqyDYp9mE2YPZhdmK2KknOifYqtmFINiq2K3Yr9mK2Ksg2KfZhNmD2YXZitip2Jsg2KrYudiv2YrZhCDYp9mE2LPYudixINi62YrYsSDZhdiz2YXZiNitINit2LPYqCDYp9mE2KXYudiv2KfYr9in2KonKX07XG53aW5kb3cucG9zN1NhdmVTYWxlUHJpY2VEaWFsb2c9ZnVuY3Rpb24oKXtyZXR1cm4gcjQyN1NhdmVQcmljZShudWxsKX07IikKIyBwcmV2ZW50IG9sZCBwcmljZSBkaWFsb2cga2V5IGhhbmRsZXIgZnJvbSBpbnRlcmNlcHRpbmcgRVNDL0VudGVyIHdoaWxlIGFwcHJvdmFsIGRpYWxvZyBhY3RpdmUKb25jZSgiZG9jdW1lbnQuYWRkRXZlbnRMaXN0ZW5lcigna2V5ZG93bicsZnVuY3Rpb24oZSl7dmFyIGQ9ZWwoJ3BvczdTYWxlUHJpY2VEaWFsb2cnKTsiLCAiZG9jdW1lbnQuYWRkRXZlbnRMaXN0ZW5lcigna2V5ZG93bicsZnVuY3Rpb24oZSl7aWYocjQyN1ByaWNlUGVuZGluZylyZXR1cm47dmFyIGQ9ZWwoJ3BvczdTYWxlUHJpY2VEaWFsb2cnKTsiKQphc3NlcnQgaC5jb3VudCgnNDg1LjcuMjI5LXI0MjctcGVybWlzc2lvbnMtbGFiLXBlcmYyJyk9PTMKaD1oLnJlcGxhY2UoJzQ4NS43LjIyOS1yNDI3LXBlcm1pc3Npb25zLWxhYi1wZXJmMicsJzQ4NS43LjIyOS1yNDI3LXBlcm1pc3Npb25zLWxhYi1zZXNzaW9uMScpO3Aud3JpdGVfYnl0ZXMoaC5lbmNvZGUoKSk7cHJpbnQoaGFzaGxpYi5zaGEyNTYocC5yZWFkX2J5dGVzKCkpLmhleGRpZ2VzdCgpKQo=' | base64 --decode > /tmp/r427-session-patch.py
+          printf '%s  %s\n' '38ceb3ec068211fc277704c72e9c0b9c070ffa783a4ba4e11cd0272f2c95679d' /tmp/r427-session-patch.py | sha256sum -c -
+          app=r305-android/tab2/POS7_Tablet/app
+          python3 /tmp/r427-session-patch.py "$app/src/main/assets/index.html"
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,subprocess
+          app=Path('r305-android/tab2/POS7_Tablet/app')
+          h=(app/'src/main/assets/index.html').read_text()
+          assert hashlib.sha256(h.encode()).hexdigest()=='d5269ae273e260bcfdb39397840d812cd33ac3417840fcad35ce2d969d359ba6'
+          for n in ('r427-switch-script','pos7-v48571-sale-item-price-quantity-dialog','pos7-v250-single-auth'):
+              subprocess.run(['node','--check'],input=h.split('<script id="'+n+'">',1)[1].split('</script>',1)[0],text=True,check=True)
+          g=app/'build.gradle'
+          raw=g.read_text()
+          assert raw.count('485.7.229-r427-permissions-lab-perf2')==1
+          g.write_text(raw.replace('485.7.229-r427-permissions-lab-perf2','485.7.229-r427-permissions-lab-session1'))
+          PY
+      - name: Apply Staff1 shared visual layout with protected employee routes
+        run: |
+          set -euo pipefail
+          printf '%s' 'ZnJvbSBwYXRobGliIGltcG9ydCBQYXRoCmltcG9ydCBoYXNobGliLHJlLHN5cyxqc29uCnA9UGF0aChzeXMuYXJndlsxXSk7aD1wLnJlYWRfdGV4dCgpO2Fzc2VydCBoYXNobGliLnNoYTI1NihoLmVuY29kZSgpKS5oZXhkaWdlc3QoKT09J2Q1MjY5YWUyNzNlMjYwYmNmZGIzOTM5Nzg0MGQ4MTJjZDMzYWMzNDE3ODQwZmNhZDM1Y2UyZDk2OWQzNTliYTYnCmRlZiBvbmNlKGEsYik6CiBnbG9iYWwgaAogYXNzZXJ0IGguY291bnQoYSk9PTEsKGFbOjEwMF0saC5jb3VudChhKSk7aD1oLnJlcGxhY2UoYSxiLDEpCiMgVGhlIHByb3RlY3RlZCBTdGFnZTZCIHJvdXRlcyB3ZXJlIHRoZSBvbmx5IHN0YWZmIGJ1dHRvbnMgbWlzc2luZyBwZXJtaXNzaW9uIG1ldGFkYXRhLgpvbmNlKCJiLmNsYXNzTmFtZT0nc29mdCc7Yi50ZXh0Q29udGVudD1sYWJlbDtiLm9uY2xpY2s9KCk9PntpZihzYW1lU2Vzc2lvbihzZXNzaW9uKSYmbmVlZChjb2RlcyxsYWJlbCkpZm4oKX0iLCJiLmNsYXNzTmFtZT0nc29mdCc7Yi50ZXh0Q29udGVudD1sYWJlbDtiLmRhdGFzZXQuc3RhZmZDb2Rlcz1jb2Rlcy5qb2luKCcsJyk7Yi5vbmNsaWNrPSgpPT57aWYoc2FtZVNlc3Npb24oc2Vzc2lvbikmJm5lZWQoY29kZXMsbGFiZWwpKWZuKCl9IikKIyBQcmVzZXJ2ZSB0aGUgZXhhY3Qgb2xkIG5hdmlnYXRpb24gZ3VhcmQ7IGV4cGxpY2l0bHkgYmxvY2sgZGFzaGJvYXJkIHZpZXcgZXZlbiBpZiBpbnZva2VkIGluZGlyZWN0bHkuCm9uY2UoImNvbnN0IGhvbWU9JCgnaG9tZScpO2lmKCFob21lPy5jbGFzc0xpc3QuY29udGFpbnMoJ2FjdGl2ZScpKXJldHVybiBmYWxzZTtcbiBob21lLmRhdGFzZXQucjQxNVZpZXc9dmlldzsiLCJjb25zdCBob21lPSQoJ2hvbWUnKTtpZighaG9tZT8uY2xhc3NMaXN0LmNvbnRhaW5zKCdhY3RpdmUnKSlyZXR1cm4gZmFsc2U7XG4gaWYodmlldz09PSdjYXJkcycmJndpbmRvdy52MjUwQ3VycmVudEFjdG9yPy4oKT8udXNlcklkIT09J1VTUi1TVVBFUi0xJylyZXR1cm4gZmFsc2U7XG4gaG9tZS5kYXRhc2V0LnI0MTVWaWV3PXZpZXc7IikKIyBSZXVzZSB0aGUgb3JpZ2luYWwgVGFwMSBoaXQgdGVzdGluZyBmb3IgQk9USCBjb21tYW5kIHN1cmZhY2VzLiBObyBuZXcgZ2xvYmFsIHBvbGxpbmcuCm9uY2UoImNvbnN0IGluc2lkZT1iPT5iJiZjYXJkLmNvbnRhaW5zKGIpOyIsImNvbnN0IGluc2lkZT1iPT5iJiYoY2FyZC5jb250YWlucyhiKXx8ZG9jdW1lbnQuZ2V0RWxlbWVudEJ5SWQoJ3I0MjBTdGFmZkFjdGlvbnMnKT8uY29udGFpbnMoYikpOyIpCm9uY2UoImNhcmQuYWRkRXZlbnRMaXN0ZW5lcignY29udGV4dG1lbnUnLGNhbmNlbCx7cGFzc2l2ZTp0cnVlfSk7IiwiZG9jdW1lbnQuYWRkRXZlbnRMaXN0ZW5lcignY29udGV4dG1lbnUnLGU9PntpZihpbnNpZGUodGFyZ2V0KGUpKSljYW5jZWwoKTt9LHtwYXNzaXZlOnRydWV9KTsiKQpvbmNlKCJjYXJkLmFkZEV2ZW50TGlzdGVuZXIoJ2NsaWNrJyxlPT57XG4gICBjb25zdCBiPXRhcmdldChlKTtpZighaW5zaWRlKGIpKXJldHVybjsiLCJkb2N1bWVudC5hZGRFdmVudExpc3RlbmVyKCdjbGljaycsZT0+e1xuICAgY29uc3QgYj10YXJnZXQoZSk7aWYoIWluc2lkZShiKSlyZXR1cm47IikKIyBTdGFmZiBidXR0b25zIGtlZXAgdGhlaXIgb3duIG9wZXJhdGlvbiBoYW5kbGVycywgbmV2ZXIgcmV1c2UgbWFuYWdlciBvbmNsaWNrIGhhbmRsZXJzLgpvbmNlKCd3aW5kb3cucjQyMENhc2hNb3ZlbWVudD8ubW91bnQoKTt3aW5kb3cucjQyN1N3aXRjaD8ubW91bnQoKTtyZXR1cm4gdHJ1ZTsnLCAnd2luZG93LnI0MjBDYXNoTW92ZW1lbnQ/Lm1vdW50KCk7d2luZG93LnI0MjdTd2l0Y2g/Lm1vdW50KCk7d2luZG93LnI0MjdTdGFmZkxheW91dD8ubW91bnQoKTtyZXR1cm4gdHJ1ZTsnKQojIENvcHkgdGhlIGFjdHVhbCBtYW5hZ2VyIHN0eWxlcyAoaW5jbHVkaW5nIHRoZSBhZGFwdGl2ZSByb3dzKSwgbm90IGFyYml0cmFyeSByZWRlc2lnbi4KY3NzPVtdCmZvciBuYW1lIGluIFsncG9zNy1yNDA3LWNvbW1hbmQtc3R5bGUnLCdyNDI3LWdyb3VwLXN0eWxlJywncjQyNy1maWxsLXN0eWxlJ106CiBzPWguc3BsaXQoJzxzdHlsZSBpZD0iJytuYW1lKyciPicsMSlbMV0uc3BsaXQoJzwvc3R5bGU+JywxKVswXQogaWYgbmFtZT09J3I0MjctZmlsbC1zdHlsZSc6cz1zLnNwbGl0KCcjcjQyN0RpYWdub3N0aWNzW2hpZGRlbl0nKVswXQogaWYgbmFtZT09J3I0MjctZ3JvdXAtc3R5bGUnOnM9cy5yZXBsYWNlKCcjaG9tZVtkYXRhLXI0MTUtdmlldz0iY29tbWFuZHMiXT4jcjQwN0NvbW1hbmRzJywnI3I0MDdDb21tYW5kcycpLnJlcGxhY2UoJyNob21lW2RhdGEtcjQxNS12aWV3PSJjYXJkcyJdPiNyNDA3Q29tbWFuZHNbZGF0YS1yNDI3LWdyb3VwZWQ9IjEiXXtkaXNwbGF5Om5vbmUhaW1wb3J0YW50fScsJycpCiBjc3MuYXBwZW5kKHMucmVwbGFjZSgnI3I0MDdDb21tYW5kcycsJyNyNDIwU3RhZmZBY3Rpb25zJykpCmZvciBsaW5lIGluIGguc3BsaXRsaW5lcygpOgogaWYgbGluZS5zdGFydHN3aXRoKCcjcjQwN0NvbW1hbmRzIC5yNDA3LXJvdz5idXR0b25bZGF0YS1jb21tYW5kXScpIG9yIGxpbmUuc3RhcnRzd2l0aCgnQG1lZGlhKG1heC13aWR0aDo1MjBweCl7I3I0MDdDb21tYW5kc3tnYXA6NHB4OycpOgogIGNzcy5hcHBlbmQobGluZS5yZXBsYWNlKCcjcjQwN0NvbW1hbmRzJywnI3I0MjBTdGFmZkFjdGlvbnMnKSkKIyBJbmNsdWRlIG9yaWdpbmFsIGdyb3VwIHNldHRpbmdzIGJ1dCB1c2UgYW4gaW5kZXBlbmRlbnQgc3VyZmFjZSB0byBlbnN1cmUgZGFzaGJvYXJkIGlzIG5ldmVyIGV4cG9zZWQuCmNzcy5hcHBlbmQoJ2h0bWwucjQyMC1zdGFmZi1yZXN0cmljdGVkICNob21lPiNyNDIwU3RhZmZBY3Rpb25zW2RhdGEtcjQyNy1ncm91cGVkPSIxIl17ZGlzcGxheTpncmlkIWltcG9ydGFudDtncmlkLXRlbXBsYXRlLWNvbHVtbnM6bWlubWF4KDAsMWZyKSFpbXBvcnRhbnQ7Z2FwOjEycHghaW1wb3J0YW50fSBodG1sOm5vdCgucjQyMC1zdGFmZi1yZXN0cmljdGVkKSAjcjQyMFN0YWZmQWN0aW9uc3tkaXNwbGF5Om5vbmUhaW1wb3J0YW50fSAjcjQyMFN0YWZmQWN0aW9ucz5zdHJvbmd7ZGlzcGxheTpub25lIWltcG9ydGFudH0gI3I0MjBTdGFmZkFjdGlvbnMgLnI0MjctZ3JvdXA+YnV0dG9uW2hpZGRlbl17ZGlzcGxheTpub25lIWltcG9ydGFudH0gI3I0MjBTdGFmZkFjdGlvbnMgLnI0MjctZ3JvdXBbaGlkZGVuXXtkaXNwbGF5Om5vbmUhaW1wb3J0YW50fScpCmFkZG9uPScnJzxzdHlsZSBpZD0icjQyNy1zdGFmZi1zdHlsZSI+XG4nJycrICdcbicuam9pbihjc3MpKycnJ1xuPC9zdHlsZT4KPHNjcmlwdCBpZD0icjQyNy1zdGFmZi1sYXlvdXQiPihmdW5jdGlvbihyb290KXsndXNlIHN0cmljdCc7CmNvbnN0ICQ9aWQ9PmRvY3VtZW50LmdldEVsZW1lbnRCeUlkKGlkKSxhY3Rvcj0oKT0+cm9vdC52MjUwQ3VycmVudEFjdG9yPy4oKTsKY29uc3QgZ3JvdXBzPUdST1VQUzsKLy8gRWFjaCBlbnRyeSBuYW1lcyBhIHByZXZpb3VzbHkgcHJvdGVjdGVkIHJvdXRlIGFuZCBpdHMgYWN0dWFsIHByZXJlcXVpc2l0ZSBjb2Rlcy4KY29uc3Qgcm91dGVzPXsKICc1MDEnOlsnY3VzdG9tZXJzJywnbmV3Q3VzdG9tZXInLCduZXdDdXN0b21lcicsWzUwMV1dLCc1MDInOlsnY3VzdG9tZXJzJywnZWRpdEN1c3RvbWVyJywnZWRpdEN1c3RvbWVyJyxbNTAyXV0sJzUwOCc6WydzdXBwbGllcnMnLCduZXdTdXBwbGllcicsJ25ld1N1cHBsaWVyJyxbNTA4XV0sJzUwOSc6WydzdXBwbGllcnMnLCdlZGl0U3VwcGxpZXInLCdlZGl0U3VwcGxpZXInLFs1MDldXSwKICc2MDk62KrYudiv2YrZhCDYp9mE2KrYtdmG2YrZgSc6WydzdG9jaycsJ3N0YWZmRWRpdENhdGVnb3J5JywnbmV3Q2F0ZWdvcnknLFs2MDldXSwnNjA5Otil2LbYp9mB2Kkg2KrYtdmG2YrZgSc6WydzdG9jaycsJ25ld0NhdGVnb3J5JywnbmV3Q2F0ZWdvcnknLFs2MDldXSwnNjEyLDYxMyw2MDYnOlsnc3RvY2snLCdzdGFmZkNvdW50JywncXVhbnRpdHknLFs2MTIsNjEzLDYwNl1dLAogJzYwMSc6WydzdG9jaycsJ25ld1Byb2R1Y3QnLCduZXdQcm9kdWN0JyxbNjAxLDYwMiw2MDMsNjA0LDYwNSw0MThdXSwnNjAyJzpbJ3N0b2NrJywnbmFtZScsJ25hbWUnLFs2MDJdXSwnNjA0JzpbJ3N0b2NrJywncHJpY2UnLCdwcmljZScsWzYwNF1dLCc2MDUnOlsnc3RvY2snLCdjb3N0JywnY29zdCcsWzYwNSw0MThdXSwnNjEwJzpbJ3N0b2NrJywnc3RhZmZFeHBpcnknLCdleHBpcnlBbGVydHMnLFs2MTBdXSwnNjExJzpbJ3N0b2NrJywncjQyN1N0b2NrTWluaW11bScsJ2ludmVudG9yeVJlcG9ydHMnLFs2MTFdXSwnNjE1JzpbJ3N0b2NrJywnZXhwaXJ5QWxlcnRzJywnZXhwaXJ5QWxlcnRzJyxbNjE1XV0sJzYxNyc6WydzdG9jaycsJ3N0YWZmRXhwb3J0JywnaW52ZW50b3J5UmVwb3J0cycsWzYxN11dLCc2MTgnOlsnc3RvY2snLCdwcm9kdWN0UGhvdG8nLCdwcm9kdWN0UGhvdG8nLFs2MThdXSwnNjE2JzpbJ3N0b2NrJywnc3RhZmZJbXBvcnQnLCduZXdQcm9kdWN0JyxbNjE2LDYwMSw2MDIsNjAzLDYwNCw2MDUsNDE4XV0sJzYwNic6WydzdG9jaycsJ3F1YW50aXR5JywncXVhbnRpdHknLFs2MDZdXSwnemVybyc6WydzdG9jaycsJ3I0MjdTdG9ja1plcm8nLCdxdWFudGl0eScsWzYwNl1dLAogJzExMyc6WydpbnF1aXJpZXMnLCdyNDIzQ3VzdG9tZXJCYWxhbmNlJywnY3VzdG9tZXJTdGF0ZW1lbnQnLFsxMTNdXSwnMjEwJzpbJ2lucXVpcmllcycsJ3N1cHBsaWVyQmFsYW5jZScsJ3N1cHBsaWVyQmFsYW5jZScsWzIxMF1dLCc0MTAnOlsnc3RvY2snLCdyNDIzSW52ZW50b3J5JywnaW52ZW50b3J5UmVwb3J0cycsWzQxMF1dLCczMTInOlsnY2FzaCcsJ2Nhc2hNb3ZlbWVudCcsJ2Nhc2hNb3ZlbWVudCcsWzMxMl1dLCdzd2l0Y2gnOlsncXVpY2snLCdzd2l0Y2hVc2VyJyxudWxsLFtdXQp9OwpmdW5jdGlvbiByb3V0ZShiKXtpZihiLmlkPT09J3I0MjdTd2l0Y2hVc2VyJylyZXR1cm4gcm91dGVzLnN3aXRjaDtpZihiLmlkPT09J3I0MjdTdGFmZlplcm8nKXJldHVybiByb3V0ZXMuemVybztjb25zdCBkPWIuZGF0YXNldCxrZXk9ZC5zdGFmZkNvZGVzfHxkLnByb2R1Y3RDb2RlfHxkLmludmVudG9yeUNvZGV8fGQuc3RhZ2U2ZUNvZGV8fGQuc3RhZ2U2ZkNvZGV8fGQuc3RhZ2U2Z0NvZGV8fGQuY2FuZGlkYXRlQ29kZTtpZigha2V5KXJldHVybiBudWxsO3JldHVybiByb3V0ZXNba2V5PT09JzYwOSc/a2V5Kyc6JytiLnRleHRDb250ZW50LnRyaW0oKTprZXldfHxudWxsO30KZnVuY3Rpb24gYWxsb3dlZChjb2Rlcyl7cmV0dXJuIGNvZGVzLmV2ZXJ5KGM9PnJvb3QucjQyMENhbkNvbW1hbmQ/LihjKT09PXRydWUpO30KZnVuY3Rpb24gbW91bnQoKXtjb25zdCBhPWFjdG9yKCk7aWYoIWF8fGEudXNlcklkPT09J1VTUi1TVVBFUi0xJylyZXR1cm4gZmFsc2U7bGV0IHBhbmVsPSQoJ3I0MjBTdGFmZkFjdGlvbnMnKTtpZighcGFuZWwpe2Zvcihjb25zdCBrIG9mIFsncjQyMFN0YWdlNkInLCdyNDIwU3RhZ2U2QycsJ3I0MjBTdGFnZTZEJywncjQyMFN0YWdlNkUnLCdyNDIwU3RhZ2U2RicsJ3I0MjBTdGFnZTZHJywncjQyMENhc2hNb3ZlbWVudCcsJ3I0MjdTd2l0Y2gnXSlyb290W2tdPy5tb3VudCgpO3BhbmVsPSQoJ3I0MjBTdGFmZkFjdGlvbnMnKTt9aWYoIXBhbmVsKXJldHVybiBmYWxzZTtjb25zdCBzZXNzaW9uPWEuc2Vzc2lvbklkOwogY29uc3QgaG9tZT0kKCdob21lJyk7aWYoaG9tZSYmaG9tZS5kYXRhc2V0LnI0MTVWaWV3IT09J2NvbW1hbmRzJylob21lLmRhdGFzZXQucjQxNVZpZXc9J2NvbW1hbmRzJzsKIC8vIE9ubHkgYnV0dG9ucyBjcmVhdGVkIGJ5IHRoZSBhbHJlYWR5LWF1dGhvcml6ZWQgc3RhZmYgbW91bnRzIGVudGVyIHRoZSBuZXcgbGF5b3V0LgogY29uc3QgYnV0dG9ucz1bLi4ucGFuZWwucXVlcnlTZWxlY3RvckFsbCgnYnV0dG9uJyldOwogY29uc3QgYnVja2V0cz1uZXcgTWFwKGdyb3Vwcy5tYXAoZz0+W2dbMF0sW11dKSk7CiBmb3IoY29uc3QgYiBvZiBidXR0b25zKXtsZXQgZW50cnk9Yi5fcjQyN1N0YWZmUm91dGV8fHJvdXRlKGIpO2lmKCFlbnRyeXx8IWFsbG93ZWQoZW50cnlbM10pKXtiLnJlbW92ZSgpO2NvbnRpbnVlO31pZighYi5fcjQyN1N0YWZmUm91dGUpe2IuX3I0MjdTdGFmZlJvdXRlPWVudHJ5O2IuZGF0YXNldC5jb21tYW5kPWVudHJ5WzFdO2NvbnN0IHJ1bj1iLm9uY2xpY2s7Y29uc3QgbGFiZWw9Yi50ZXh0Q29udGVudC50cmltKCk7Yi5vbmNsaWNrPWZ1bmN0aW9uKGUpe2lmKGFjdG9yKCk/LnNlc3Npb25JZCE9PXNlc3Npb258fCFhbGxvd2VkKGVudHJ5WzNdKSlyZXR1cm4gZmFsc2U7cmV0dXJuIHJ1bj8uY2FsbCh0aGlzLGUpO307aWYoZW50cnlbMl0pe2NvbnN0IGNpcmNsZT1kb2N1bWVudC5jcmVhdGVFbGVtZW50KCdzcGFuJyk7Y2lyY2xlLmNsYXNzTmFtZT0ncjQwNy1jaXJjbGUnO2NpcmNsZS5zZXRBdHRyaWJ1dGUoJ2FyaWEtaGlkZGVuJywndHJ1ZScpO2NvbnN0IGltZz1kb2N1bWVudC5jcmVhdGVFbGVtZW50KCdpbWcnKTtpbWcuc3JjPSdyNDEzLWljb25zLycrZW50cnlbMl0rJy53ZWJwJztpbWcuYWx0PScnO2ltZy53aWR0aD0xNzY7aW1nLmhlaWdodD0xMzI7aW1nLmRlY29kaW5nPSdhc3luYyc7aW1nLmxvYWRpbmc9J2xhenknO2ltZy5kcmFnZ2FibGU9ZmFsc2U7Y2lyY2xlLmFwcGVuZChpbWcpO2NvbnN0IHRleHQ9ZG9jdW1lbnQuY3JlYXRlRWxlbWVudCgnc3BhbicpO3RleHQudGV4dENvbnRlbnQ9bGFiZWw7Yi5yZXBsYWNlQ2hpbGRyZW4oY2lyY2xlLHRleHQpO2IudGl0bGU9bGFiZWw7Yi5zZXRBdHRyaWJ1dGUoJ2FyaWEtbGFiZWwnLGxhYmVsKTt9IH1idWNrZXRzLmdldChlbnRyeVswXSk/LnB1c2goYik7fQogZm9yKGNvbnN0IFtrZXksdGl0bGUsYmcsYm9yZGVyLG9yZGVyXSBvZiBncm91cHMpe2NvbnN0IGxpc3Q9YnVja2V0cy5nZXQoa2V5KTtsZXQgcm93PXBhbmVsLnF1ZXJ5U2VsZWN0b3IoJzpzY29wZSA+IFtkYXRhLXN0YWZmLWdyb3VwPSInK2tleSsnIl0nKTtpZighbGlzdC5sZW5ndGgpe3Jvdz8ucmVtb3ZlKCk7Y29udGludWU7fWlmKCFyb3cpe3Jvdz1kb2N1bWVudC5jcmVhdGVFbGVtZW50KCdzZWN0aW9uJyk7cm93LmRhdGFzZXQuc3RhZmZHcm91cD1rZXk7cm93LmNsYXNzTmFtZT0ncjQwNy1yb3cgcjQyNy1ncm91cCc7cm93LnN0eWxlLnNldFByb3BlcnR5KCctLXI0MjctZ3JvdXAtYmcnLGJnKTtyb3cuc3R5bGUuc2V0UHJvcGVydHkoJy0tcjQyNy1ncm91cC1ib3JkZXInLGJvcmRlcik7cGFuZWwuYXBwZW5kKHJvdyk7fWxldCBoZWFkaW5nPXJvdy5xdWVyeVNlbGVjdG9yKCc6c2NvcGUgPiAucjQyNy1ncm91cC10aXRsZScpO2lmKCFoZWFkaW5nKXtoZWFkaW5nPWRvY3VtZW50LmNyZWF0ZUVsZW1lbnQoJ2gzJyk7aGVhZGluZy5jbGFzc05hbWU9J3I0MjctZ3JvdXAtdGl0bGUnO3Jvdy5wcmVwZW5kKGhlYWRpbmcpO31pZihoZWFkaW5nLnRleHRDb250ZW50IT09dGl0bGUpaGVhZGluZy50ZXh0Q29udGVudD10aXRsZTtsaXN0LnNvcnQoKGEsYik9Pntjb25zdCByYW5rPXg9Pntjb25zdCBpPW9yZGVyLmluZGV4T2YoeC5kYXRhc2V0LmNvbW1hbmQpO3JldHVybiBpPDA/OTk5Omk7fTtyZXR1cm4gcmFuayhhKS1yYW5rKGIpO30pO2ZvcihsZXQgaT0wO2k8bGlzdC5sZW5ndGg7aSsrKWlmKHJvdy5jaGlsZHJlbltpKzFdIT09bGlzdFtpXSlyb3cuaW5zZXJ0QmVmb3JlKGxpc3RbaV0scm93LmNoaWxkcmVuW2krMV18fG51bGwpO30KIHBhbmVsLmRhdGFzZXQucjQyN0dyb3VwZWQ9JzEnO3JldHVybiB0cnVlOwp9CnJvb3QucjQyN1N0YWZmTGF5b3V0PU9iamVjdC5mcmVlemUoe21vdW50fSk7Ci8vIFJlc3VtZSBvbmx5LiBFeGlzdGluZyBzZXNzaW9uIG1vdW50cyBlc3RhYmxpc2ggdGhlIG1lbnUgc3luY2hyb25vdXNseSBhdCBsb2dpbi4Kcm9vdC5hZGRFdmVudExpc3RlbmVyKCdwYWdlc2hvdycsbW91bnQpO2RvY3VtZW50LmFkZEV2ZW50TGlzdGVuZXIoJ3Zpc2liaWxpdHljaGFuZ2UnLCgpPT57aWYoIWRvY3VtZW50LmhpZGRlbiltb3VudCgpO30pOwp9KSh3aW5kb3cpOzwvc2NyaXB0PlxuJycnCnNvdXJjZT1oLnNwbGl0KCc8c2NyaXB0IGlkPSJyNDI3LWdyb3VwLXNjcmlwdCI+JywxKVsxXS5zcGxpdCgnPC9zY3JpcHQ+JywxKVswXTtncm91cHM9c291cmNlLnNwbGl0KCdjb25zdCBncm91cHM9JywxKVsxXS5zcGxpdCgnO1xuY29uc3QgaWRzPScsMSlbMF07YWRkb249YWRkb24ucmVwbGFjZSgnR1JPVVBTJyxncm91cHMpCmFzc2VydCBoLmNvdW50KCc0ODUuNy4yMjktcjQyNy1wZXJtaXNzaW9ucy1sYWItc2Vzc2lvbjEnKT09MwpoPWgucmVwbGFjZSgnNDg1LjcuMjI5LXI0MjctcGVybWlzc2lvbnMtbGFiLXNlc3Npb24xJywnNDg1LjcuMjI5LXI0MjctcGVybWlzc2lvbnMtbGFiLXN0YWZmMScpKydcbicrYWRkb24KcC53cml0ZV9ieXRlcyhoLmVuY29kZSgpKTtwcmludChoYXNobGliLnNoYTI1NihoLmVuY29kZSgpKS5oZXhkaWdlc3QoKSkK' | base64 --decode > /tmp/r427-staff-patch.py
+          printf '%s  %s\n' '93f75c1c4dcecab580345b15faca38198001234fdf997d1bae0dea0f139aa10b' /tmp/r427-staff-patch.py | sha256sum -c -
+          app=r305-android/tab2/POS7_Tablet/app
+          python3 /tmp/r427-staff-patch.py "$app/src/main/assets/index.html"
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,subprocess
+          app=Path('r305-android/tab2/POS7_Tablet/app')
+          h=(app/'src/main/assets/index.html').read_text()
+          assert hashlib.sha256(h.encode()).hexdigest()=='4d0af45c4adf2f616f2b9d9a2e42e769e9c849b61ce571019e7d4d8f47feeaa7'
+          for n in ('r427-staff-layout','pos7-r413-command-interaction','pos7-r415-command-home','pos7-r420-stage6b','pos7-v250-single-auth'):
+              subprocess.run(['node','--check'],input=h.split('<script id="'+n+'">',1)[1].split('</script>',1)[0],text=True,check=True)
+          g=app/'build.gradle'
+          raw=g.read_text()
+          assert raw.count('485.7.229-r427-permissions-lab-session1')==1
+          g.write_text(raw.replace('485.7.229-r427-permissions-lab-session1','485.7.229-r427-permissions-lab-staff1'))
+          PY
+      - name: Apply Staff2 guarded sixteen read and print shortcuts
+        run: |
+          set -euo pipefail
+          printf '%s' 'ZnJvbSBwYXRobGliIGltcG9ydCBQYXRoCmltcG9ydCBzeXMsIGhhc2hsaWIsIHJlLCBzdWJwcm9jZXNzLCBqc29uCnA9UGF0aChzeXMuYXJndlsxXSk7aD1wLnJlYWRfdGV4dCgpCmFzc2VydCBoYXNobGliLnNoYTI1NihoLmVuY29kZSgpKS5oZXhkaWdlc3QoKT09JzRkMGFmNDVjNGFkZjJmNjE2ZjJiOWQ5YTJlNDJlNzY5ZTljODQ5YjYxY2U1NzEwMTllN2Q0ZDhmNDdmZWVhYTcnCmRlZiBvbmNlKHMsYSxiKToKICAgIGFzc2VydCBzLmNvdW50KGEpPT0xLChhWzoxMTBdLHMuY291bnQoYSkpO3JldHVybiBzLnJlcGxhY2UoYSxiLDEpCmRlZiBzY3JpcHQobixmbik6CiAgICBnbG9iYWwgaAogICAgYT0nPHNjcmlwdCBpZD0iJytuKyciPic7aT1oLmluZGV4KGEpK2xlbihhKTtqPWguaW5kZXgoJzwvc2NyaXB0PicsaSk7cz1mbihoW2k6al0pO3N1YnByb2Nlc3MucnVuKFsnbm9kZScsJy0tY2hlY2snXSxpbnB1dD1zLHRleHQ9VHJ1ZSxjaGVjaz1UcnVlKTtoPWhbOmldK3MraFtqOl0KIyBFYWNoIGVudHJ5IGhhcyBvbmUgb3IgbW9yZSBhY3R1YWwgdmlldyBwZXJtaXNzaW9ucy4gTmV2ZXIgdXNlIGNyZWF0ZS1wYXltZW50L2V4cGVuc2UgcmlnaHRzIGFzIHJlYWQgcmlnaHRzLgpyb3dzPVsoJ3F1aWNrU2FsZXMnLCdxdWljaycsJ9mF2KzZhdmI2Lkg2YXYqNmK2LnYp9iqINin2YTZitmI2YUnLFsxMTVdKSwoJ3F1aWNrUHVyY2hhc2VzJywncXVpY2snLCfZhdis2YXZiNi5INmF2LTYqtix2YrYp9iqINin2YTZitmI2YUnLFsyMTEsNDE4XSksKCdxdWlja0Nhc2hEYXknLCdxdWljaycsJ9mF2KzZhdmI2Lkg2KfZhNmG2YLYr9mKINin2YTZitmI2YUnLFszMTEsMzEyXSksKCdxdWlja0N1c3RvbWVyRGVidCcsJ3F1aWNrJywn2YXYrNmF2YjYuSDYr9mK2YjZhiDYp9mE2LnZhdmE2KfYoScsWzQxMSwxMTNdKSwoJ3F1aWNrU3VwcGxpZXJEZWJ0JywncXVpY2snLCfZhdis2YXZiNi5INiv2YrZiNmGINin2YTZhdmI2LHYr9mK2YYnLFs0MTEsMjEwXSksKCdxdWlja0Nhc2hUb3RhbCcsJ3F1aWNrJywn2YXYrNmF2YjYuSDYp9mE2YbZgtiv2Yog2KfZhNi52KfZhScsWzMwMCwzMTJdKSwoJ3F1aWNrRXhwZW5zZXMnLCdxdWljaycsJ9mF2KzZhdmI2Lkg2YXYtdin2LHZitmBINin2YTYtNmH2LEg2KfZhNit2KfZhNmKJyxbMzE2XSksKCdwcmludExhdGVzdFNhbGUnLCdwcmludGluZycsJ9i32KjYp9i52Kkg2KLYrtixINmB2KfYqtmI2LHYqSDYqNmK2LknLFsxMTUsMTEzXSksKCdwcmludExhdGVzdEN1c3RvbWVyU2FsZScsJ3ByaW50aW5nJywn2LfYqNin2LnYqSDYotiu2LEg2YHYp9iq2YjYsdipINmE2LnZhdmK2YQnLFsxMTUsMTEzXSksKCdwcmludExhdGVzdFN1cHBsaWVyUHVyY2hhc2UnLCdwcmludGluZycsJ9i32KjYp9i52Kkg2KLYrtixINmB2KfYqtmI2LHYqSDZhNmF2YjYsdivJyxbMjExLDQxOCwyMTBdKSwoJ3ByaW50Q3VzdG9tZXJCYWxhbmNlJywncHJpbnRpbmcnLCfYt9io2KfYudipINix2LXZitivINin2YTYudmF2YrZhCcsWzExM10pLCgncHJpbnRTdXBwbGllckJhbGFuY2UnLCdwcmludGluZycsJ9i32KjYp9i52Kkg2LHYtdmK2K8g2KfZhNmF2YjYsdivJyxbMjEwXSksKCdwcmludExhdGVzdEN1c3RvbWVyUmVjZWlwdCcsJ3ByaW50aW5nJywn2LfYqNin2LnYqSDYotiu2LEg2LPZhtivINmC2KjYtiDZhNiy2KjZiNmGJyxbMzEyLDExM10pLCgncHJpbnRMYXRlc3RTdXBwbGllclBheW1lbnQnLCdwcmludGluZycsJ9i32KjYp9i52Kkg2KLYrtixINiz2YbYryDYtdix2YEg2YTZhdmI2LHYrycsWzMxMiwyMTBdKSwoJ3ByaW50RXhwZW5zZXNEYXknLCdwcmludGluZycsJ9i32KjYp9i52Kkg2YXYtdin2LHZitmBINin2YTZitmI2YUnLFszMTZdKSwoJ3ByaW50RXhwZW5zZXNNb250aCcsJ3ByaW50aW5nJywn2LfYqNin2LnYqSDZhdi12KfYsdmK2YEg2KfZhNi02YfYsScsWzMxNl0pXQpwb2xpY3k9JycnKGZ1bmN0aW9uKHJvb3Qpeyd1c2Ugc3RyaWN0JzsKY29uc3Qgcm93cz1ST1dTOwpjb25zdCBtYXA9bmV3IE1hcChyb3dzLm1hcCgoW2lkLGdyb3VwLGxhYmVsLGNvZGVzXSk9PltpZCxPYmplY3QuZnJlZXplKFtncm91cCxpZCxudWxsLE9iamVjdC5mcmVlemUoY29kZXMpXSldKSk7CmZ1bmN0aW9uIGFsbG93ZWQoaWQsc2Vzc2lvbil7Y29uc3QgYT1yb290LnYyNTBDdXJyZW50QWN0b3I/LigpLHI9bWFwLmdldChpZCk7cmV0dXJuICEhKHNlc3Npb24mJmE/LnNlc3Npb25JZD09PXNlc3Npb24mJihhLnVzZXJJZD09PSdVU1ItU1VQRVItMSd8fChyJiZyWzNdLmV2ZXJ5KGM9PnJvb3QucjQyMENhbkNvbW1hbmQ/LihjKT09PXRydWUpKSkpO30KZnVuY3Rpb24gZGVzY3JpcHRpb24oY29kZSl7Y29uc3QgbmFtZXM9cm93cy5maWx0ZXIocj0+clszXS5pbmNsdWRlcyhOdW1iZXIoY29kZSkpKS5tYXAocj0+clsyXSsoclszXS5sZW5ndGg+MT8nICjZhdi5ICcrclszXS5maWx0ZXIoYz0+YyE9PU51bWJlcihjb2RlKSkuam9pbignICsgJykrJyknOicnKSk7cmV0dXJuIG5hbWVzLmxlbmd0aD8nIHwg2KfZhNij2YjYp9mF2LEg2KfZhNmF2LHYqtio2LfYqTogJytuYW1lcy5qb2luKCfYjCAnKTooWzEwNCwyMDRdLmluY2x1ZGVzKE51bWJlcihjb2RlKSk/JyB8INin2YTYqti52K/ZitmEINin2YTYs9ix2YrYuSDZhdit2YHZiNi4INmE2YTZhdiv2YrYsSDYrdiq2Ykg2KrYo9mF2YrZhiDYp9mE2K3Zgdi4JzonJyk7fQpyb290LnI0MjdTaG9ydGN1dFBvbGljeT1PYmplY3QuZnJlZXplKHtlbnRyeTppZD0+bWFwLmdldChpZCl8fG51bGwsYWxsb3dlZCxkZXNjcmlwdGlvbn0pOwp9KSh3aW5kb3cpOycnJy5yZXBsYWNlKCdST1dTJyxqc29uLmR1bXBzKHJvd3MsZW5zdXJlX2FzY2lpPUZhbHNlLHNlcGFyYXRvcnM9KCcsJywnOicpKSkKc3VicHJvY2Vzcy5ydW4oWydub2RlJywnLS1jaGVjayddLGlucHV0PXBvbGljeSx0ZXh0PVRydWUsY2hlY2s9VHJ1ZSkKaD1vbmNlKGgsJzxzY3JpcHQgaWQ9InI0MjctcXVpY2siPicsJzxzY3JpcHQgaWQ9InI0Mjctc2hvcnRjdXQtcG9saWN5Ij4nK3BvbGljeSsnPC9zY3JpcHQ+XG48c2NyaXB0IGlkPSJyNDI3LXF1aWNrIj4nKQpkZWYgYXV0aChzKToKICAgIHM9b25jZShzLCdbMzE1LCAi2KrYutmK2YrYsSDYs9i52LEg2KfZhNi12LHZgSJdJywnWzMxNSwgItiq2LrZitmK2LEg2LPYudixINin2YTYtdix2YEiXSwgWzMxNiwgIti52LHYtiDYqtmC2KfYsdmK2LEg2KfZhNmF2LXYp9ix2YrZgSJdJykKICAgIHM9b25jZShzLCciMzE1IjogIti62YrYsSDZhdir2KjYqiIsICI0MDEiJywnIjMxNSI6ICLYutmK2LEg2YXYq9io2KoiLCAiMzE2IjogItmF2LPYp9ixINis2K/ZitivIOKAlCDYudix2LYg2YjYt9io2KfYudipINin2YTZhdi12KfYsdmK2YEiLCAiNDAxIicpCiAgICBzPW9uY2UocywiZXNjKHI0MjBDb3ZlcmFnZVN0YXR1c1tTdHJpbmcoY29kZSldfHwn2LrZitixINmF2KvYqNiqJykiLCJlc2MoKHI0MjBDb3ZlcmFnZVN0YXR1c1tTdHJpbmcoY29kZSldfHwn2LrZitixINmF2KvYqNiqJykrKHdpbmRvdy5yNDI3U2hvcnRjdXRQb2xpY3k/LmRlc2NyaXB0aW9uKGNvZGUpfHwnJykpIikKICAgIHM9b25jZShzLCdSNDIwIOKAlCDZhdix2K3ZhNipINiq2LfZiNmK2LE6INiv2K7ZiNmEINin2YTZhdmI2LjZgdmK2YYg2YXZgtmB2YQg2K3YqtmJINin2YPYqtmF2KfZhCDYsdio2Lcg2KfZhNij2YjYp9mF2LEuJywnUjQyNyDigJQg2KfZhNi12YTYp9it2YrYp9iqINin2YTZhdix2KjZiNi32Kkg2KjYp9mE2KPZiNin2YXYsSDYp9mE2KzYr9mK2K/YqSDZhdmI2LbYrdipINio2KzYp9mG2Kgg2KPYsdmC2KfZhdmH2KfYmyDYqNi52LYg2KfZhNmF2LPYp9ix2KfYqiDYp9mE2YLYr9mK2YXYqSDZhdinINiy2KfZhNiqINmF2YLZgdmE2Kkg2KfYrdiq2LHYp9iy2YrYp9mLLicpCiAgICByZXR1cm4gcwpzY3JpcHQoJ3BvczctdjI1MC1zaW5nbGUtYXV0aCcsYXV0aCkKZGVmIGF1ZGl0KHMpOgogICAgcz1vbmNlKHMsJ107XG5mdW5jdGlvbiBhdWRpdCgpJywgJyAgLHsiZ3JvdXAiOiLYp9mE2LXZhtiv2YjZgiIsImNvZGUiOjMxNiwibGFiZWwiOiLYudix2LYg2KrZgtin2LHZitixINin2YTZhdi12KfYsdmK2YEiLCJzdGF0dXMiOiLZhdiz2KfYsSDYrNiv2YrYryIsIm5vdGUiOiLYudix2LYg2YXYtdin2LHZitmBINin2YTYtNmH2LEg2YjYt9io2KfYudipINin2YTZitmI2YUg2YjYp9mE2LTZh9ixINiv2YjZhiDYtdmE2KfYrdmK2Kkg2KXZhti02KfYoSDZhdi12LHZiNmBIn1cbl07XG5mdW5jdGlvbiBhdWRpdCgpJykKICAgIHM9b25jZShzLCfZhdi12YHZiNmB2Kkg2KrYr9mC2YrZgiDYp9mE2LXZhNin2K3Zitin2Kog4oCUIDEwNScsJ9mF2LXZgdmI2YHYqSDYqtiv2YLZitmCINin2YTYtdmE2KfYrdmK2KfYqiDigJQgMTA2JykKICAgIHM9b25jZShzLCfYr9iu2YjZhCDYp9mE2YXZiNi42YHZitmGINmE2Kcg2YrYstin2YQg2YXZgtmB2YTYp9mLLicsJ9iv2K7ZiNmEINin2YTZhdmI2LjZgdmK2YYg2YXYqtin2K0g2YTZhdiz2KfYsdin2Kog2YXYrdmF2YrYqSDZgdmC2LfYmyDYsdin2KzYuSDYp9mE2KPZiNin2YXYsSDYp9mE2YXYsdiq2KjYt9ipINmB2Yog2YXYrdix2LEg2KfZhNi12YTYp9it2YrYp9iqLicpCiAgICByZXR1cm4gcwpzY3JpcHQoJ3BvczctcjQyMC1zdGFnZTZnJyxhdWRpdCkKZGVmIHF1aWNrKHMpOgogICAgcz1vbmNlKHMsJ2Z1bmN0aW9uIGFsbG93ZWQoKXtyZXR1cm4gYWRtaW4oKSYmc2Vzc2lvbiYmYWN0b3IoKT8uc2Vzc2lvbklkPT09c2Vzc2lvbjt9JywnZnVuY3Rpb24gYWxsb3dlZChpZCl7cmV0dXJuIHJvb3QucjQyN1Nob3J0Y3V0UG9saWN5LmFsbG93ZWQoaWQsc2Vzc2lvbik7fScpCiAgICBzPW9uY2UocywnZnVuY3Rpb24gZGV0YWlsKG5hbWUsZGF0YSl7aWYoIWFsbG93ZWQoKSknLCdmdW5jdGlvbiBkZXRhaWwoaWQsbmFtZSxkYXRhKXtpZighYWxsb3dlZChpZCkpJykKICAgIHM9b25jZShzLCdmdW5jdGlvbiBkcmF3KCl7aWYoIWFsbG93ZWQoKSknLCdmdW5jdGlvbiBkcmF3KCl7aWYoIWFsbG93ZWQoaWQpKScpCiAgICBzPW9uY2UocywiZnVuY3Rpb24gbW91bnQoKXtpZighYWRtaW4oKSlyZXR1cm47Y29uc3QgY2FyZD0kKCdyNDA3Q29tbWFuZHMnKSxob21lPSQoJ2hvbWUnKTtpZighY2FyZHx8IWhvbWUpcmV0dXJuO3Nlc3Npb249YWN0b3IoKS5zZXNzaW9uSWQ7IiwgImZ1bmN0aW9uIG1vdW50KHBhbmVsKXtjb25zdCBzdGFmZj0hYWRtaW4oKTtpZihzdGFmZiYmKCFhY3RvcigpfHwhcGFuZWx8fHBhbmVsLmlkIT09J3I0MjBTdGFmZkFjdGlvbnMnKSlyZXR1cm47Y29uc3QgY2FyZD1zdGFmZj9wYW5lbDokKCdyNDA3Q29tbWFuZHMnKSxob21lPSQoJ2hvbWUnKTtpZighY2FyZHx8IWhvbWUpcmV0dXJuO3Nlc3Npb249YWN0b3IoKS5zZXNzaW9uSWQ7IikKICAgIHM9b25jZShzLCJjb25zdCBhbmNob3I9Y2FyZC5xdWVyeVNlbGVjdG9yKCdidXR0b25bZGF0YS1jb21tYW5kPVwiJythZnRlcisnXCJdJyk7aWYoIWFuY2hvciljb250aW51ZTtsZXQgYj0kKGlkKTtpZihiKWNvbnRpbnVlOyIsICJpZighYWxsb3dlZChpZCkpe2NvbnN0IG9sZD0kKGlkKTtpZihvbGQmJmNhcmQuY29udGFpbnMob2xkKSl7aWYoYXJtZWQ/LmI9PT1vbGQpY2xlYXIoKTtvbGQucmVtb3ZlKCk7fWNvbnRpbnVlO31jb25zdCBhbmNob3I9Y2FyZC5xdWVyeVNlbGVjdG9yKCdidXR0b25bZGF0YS1jb21tYW5kPVwiJythZnRlcisnXCJdJyk7aWYoIXN0YWZmJiYhYW5jaG9yKWNvbnRpbnVlO2xldCBiPSQoaWQpO2lmKGImJmNhcmQuY29udGFpbnMoYikpY29udGludWU7aWYoYiliLnJlbW92ZSgpOyIpCiAgICBzPW9uY2UocywnYW5jaG9yLmFmdGVyKGIpOycsJ2lmKHN0YWZmKWNhcmQuYXBwZW5kKGIpO2Vsc2UgYW5jaG9yLmFmdGVyKGIpOycpCiAgICBzPW9uY2UocywnaWYoIWFsbG93ZWQoKSl7Y2xlYXIoKTsnLCdpZighYWxsb3dlZChpZCkpe2NsZWFyKCk7JykKICAgIHM9b25jZShzLCdyZXR1cm4gZGV0YWlsKG5hbWUsZGF0YSk7JywncmV0dXJuIGRldGFpbChpZCxuYW1lLGRhdGEpOycpCiAgICAjIEF0dGFjaCBvbmUgY2xpY2sgaGFuZGxlciBwZXIgcGFuZWwsIGJ1dCBkbyBub3QgY3JlYXRlIG9uZSBwZXJzaXN0ZW50IG9ic2VydmVyIHBlciBlbXBsb3llZSBsb2dpbi4KICAgIHM9b25jZShzLCJ9LHRydWUpO25ldyBNdXRhdGlvbk9ic2VydmVyKCgpPT57aWYoIWhvbWUuY2xhc3NMaXN0LmNvbnRhaW5zKCdhY3RpdmUnKXx8aG9tZS5kYXRhc2V0LnI0MTVWaWV3IT09J2NvbW1hbmRzJyljbGVhcigpO30iLCJ9LHRydWUpO2lmKHN0YWZmKXJldHVybjtuZXcgTXV0YXRpb25PYnNlcnZlcigoKT0+e2lmKCFob21lLmNsYXNzTGlzdC5jb250YWlucygnYWN0aXZlJyl8fGhvbWUuZGF0YXNldC5yNDE1VmlldyE9PSdjb21tYW5kcycpY2xlYXIoKTt9IikKICAgIHJldHVybiBzCnNjcmlwdCgncjQyNy1xdWljaycscXVpY2spCmRlZiBwcihzKToKICAgIHM9b25jZShzLCdjb25zdCBhbGl2ZT1zPT4hIXMmJmFkbWluKCkmJmFjdG9yKCk/LnNlc3Npb25JZD09PXM7JywgJycnY29uc3QgYWxpdmU9cz0+dHlwZW9mIHM9PT0nc3RyaW5nJz8hIXMmJmFkbWluKCkmJmFjdG9yKCk/LnNlc3Npb25JZD09PXM6ISFzJiZyb290LnI0MjdTaG9ydGN1dFBvbGljeS5hbGxvd2VkKHMuaWQscy5zZXNzaW9uKSYmIWFkbWluKCk7CmNvbnN0IHJlcG9ydHM9bmV3IFdlYWtNYXAoKSxyZWNlaXB0cz1uZXcgV2Vha01hcCgpLHZvdWNoZXJzPW5ldyBXZWFrTWFwKCk7CmNvbnN0IGF1dGhvcml6ZVJlcG9ydD1yPT5yZXBvcnRzLmhhcyhyKSYmYWxpdmUocmVwb3J0cy5nZXQocikpOwpjb25zdCBhdXRob3JpemVSZWNlaXB0PShrLHIpPT5yZWNlaXB0cy5nZXQocik/LmtpbmQ9PT1rJiZyZWNlaXB0cy5nZXQocikubGl2ZSgpOwpjb25zdCBhdXRob3JpemVWb3VjaGVyPXI9PnZvdWNoZXJzLmhhcyhyKSYmdm91Y2hlcnMuZ2V0KHIpKCk7JycnKQogICAgcz1vbmNlKHMsInRyeXthd2FpdCByb290LnBvczQwOFByaW50UmVjZWlwdChzYWxlPydzYWxlJzoncHVyY2hhc2UnLHNhbGU/T2JqZWN0LmFzc2lnbih7fSx4LHtpbmNsdWRlUHJpbnREZWxpdmVyeTpmYWxzZX0pOngsZmFsc2UpO31maW5hbGx5IiwgInRyeXtjb25zdCBraW5kPXNhbGU/J3NhbGUnOidwdXJjaGFzZScsY29weT1zYWxlP09iamVjdC5hc3NpZ24oe30seCx7aW5jbHVkZVByaW50RGVsaXZlcnk6ZmFsc2V9KTpPYmplY3QuYXNzaWduKHt9LHgpO2lmKGFkbWluKCkpYXdhaXQgcm9vdC5wb3M0MDhQcmludFJlY2VpcHQoa2luZCxjb3B5LGZhbHNlKTtlbHNle3JlY2VpcHRzLnNldChjb3B5LHtraW5kLGxpdmU6KCk9PmFsaXZlKHMpJiYoc2FsZT9zdGF0ZS5zYWxlczpzdGF0ZS5wdXJjaGFzZXMpLmZpbmQoeT0+eS5pZD09PXguaWQpPT09eCYmYWN0aXZlKHgpfSk7YXdhaXQgcm9vdC5yNDI3UHJpbnRTdGFmZlJlY2VpcHQoa2luZCxjb3B5KTt9fWZpbmFsbHkiKQogICAgcz1vbmNlKHMsImlmKCFtKXJldHVybjtmb3IoY29uc3QgaWQgb2YgWydwb3M0MThCbHVldG9vdGgnLCdwb3M0MThBbmRyb2lkJywncG9zNDE4U2hhcmUnXSkiLCAiaWYoIW0pcmV0dXJuO2lmKCFhZG1pbigpKXtmb3IoY29uc3QgaWQgb2YgWydwb3M0MThBbmRyb2lkJywncG9zNDE4U2hhcmUnXSl7Y29uc3QgYj0kKGlkKTtpZihiKXtiLmhpZGRlbj10cnVlO2Iuc3R5bGUuZGlzcGxheT0nbm9uZSc7Yi5vbmNsaWNrPW51bGw7fX1jb25zdCBiPSQoJ3BvczQxOEJsdWV0b290aCcpO2lmKGIpYi5vbmNsaWNrPWFzeW5jKCk9PntpZighYWxpdmUocyl8fGIuZGlzYWJsZWQpcmV0dXJuO2NvbnN0IGxpdmU9KCk9PmFsaXZlKHMpJiZsaXN0LmZpbmQoeT0+eS5pZD09PXguaWQpPT09eCYmYWN0aXZlKHgpO2lmKCFsaXZlKCkpcmV0dXJuIGNsb3NlKCk7bGV0IGRhdGE7dHJ5e2RhdGE9SlNPTi5wYXJzZShtLmRhdGFzZXQudm91Y2hlcnx8J3t9Jyk7fWNhdGNoKGUpe3JldHVybiB0b2FzdCgn2KrYudiw2LEg2YLYsdin2KHYqSDYp9mE2LPZhtivJyk7fWlmKCFkYXRhLnJlZnx8U3RyaW5nKGRhdGEucmVmKSE9PVN0cmluZyh4LnJlZnx8eC5udW1iZXJ8fHgudm91Y2hlck5vfHx4LmlkKSlyZXR1cm4gdG9hc3QoJ9iq2LrZitixINin2YTYs9mG2K/YmyDYp9mB2KrYrdmHINmF2KzYr9iv2KfZiycpO3ZvdWNoZXJzLnNldChkYXRhLGxpdmUpO2IuZGlzYWJsZWQ9dHJ1ZTt0cnl7YXdhaXQgcm9vdC5yNDI3UHJpbnRTdGFmZlZvdWNoZXIoZGF0YSk7fWZpbmFsbHl7aWYoYi5pc0Nvbm5lY3RlZCliLmRpc2FibGVkPWZhbHNlO319O3JldHVybjt9Zm9yKGNvbnN0IGlkIG9mIFsncG9zNDE4Qmx1ZXRvb3RoJywncG9zNDE4QW5kcm9pZCcsJ3BvczQxOFNoYXJlJ10pIikKICAgIHM9b25jZShzLCdmdW5jdGlvbiByZXBvcnQocixzKXtjb25zdCBjdHg9ZGlhbG9nKHIudGl0bGUscyk7JywnZnVuY3Rpb24gcmVwb3J0KHIscyl7aWYoIWFsaXZlKHMpKXJldHVybjtpZighYWRtaW4oKSlyZXBvcnRzLnNldChyLHMpO2NvbnN0IGN0eD1kaWFsb2coci50aXRsZSxzKTsnKQogICAgcz1vbmNlKHMsJ2Z1bmN0aW9uIG1vdW50KGNhcmQpe2lmKCFjYXJkfHwhYWRtaW4oKSlyZXR1cm47Y29uc3Qgcz1hY3RvcigpLnNlc3Npb25JZCxleGlzdGluZz0nLCJmdW5jdGlvbiBtb3VudChjYXJkKXtpZighY2FyZHx8IWFjdG9yKCkpcmV0dXJuO2NvbnN0IHN0YWZmPSFhZG1pbigpO2lmKHN0YWZmJiZjYXJkLmlkIT09J3I0MjBTdGFmZkFjdGlvbnMnKXJldHVybjtjb25zdCBzZXNzaW9uPWFjdG9yKCkuc2Vzc2lvbklkLGV4aXN0aW5nPSIpCiAgICBzPW9uY2UocywnZm9yKGNvbnN0IFtpZCxsYWJlbCxydW5dIG9mIGRlZnMpe2lmKGV4aXN0aW5nLmhhcyhpZCkpY29udGludWU7JywiZm9yKGNvbnN0IFtpZCxsYWJlbCxydW5dIG9mIGRlZnMpe2lmKHN0YWZmJiYhcm9vdC5yNDI3U2hvcnRjdXRQb2xpY3kuYWxsb3dlZChpZCxzZXNzaW9uKSljb250aW51ZTtpZihleGlzdGluZy5oYXMoaWQpKWNvbnRpbnVlO2NvbnN0IHM9c3RhZmY/T2JqZWN0LmZyZWV6ZSh7aWQsc2Vzc2lvbn0pOnNlc3Npb247IikKICAgIHM9b25jZShzLCIkKCdwb3M0MThWb3VjaGVyVmlldycpPy5jbGFzc0xpc3QucmVtb3ZlKCdzaG93Jyk7ZG9jdW1lbnQucXVlcnlTZWxlY3RvckFsbCgnI3I0MDdDb21tYW5kcyBidXR0b25bZGF0YS1yNDI3LXByaW50XScpIiwgIiQoJ3BvczQxOFZvdWNoZXJWaWV3Jyk/LnJlbW92ZSgpO2RvY3VtZW50LnF1ZXJ5U2VsZWN0b3JBbGwoJyNyNDA3Q29tbWFuZHMgYnV0dG9uW2RhdGEtcjQyNy1wcmludF0sI3I0MjBTdGFmZkFjdGlvbnMgYnV0dG9uW2RhdGEtcjQyNy1wcmludF0nKSIpCiAgICBzPW9uY2UocywnT2JqZWN0LmZyZWV6ZSh7bW91bnQsdW5tb3VudH0pJywnT2JqZWN0LmZyZWV6ZSh7bW91bnQsdW5tb3VudCxhdXRob3JpemVSZXBvcnQsYXV0aG9yaXplUmVjZWlwdCxhdXRob3JpemVWb3VjaGVyfSknKQogICAgcmV0dXJuIHMKc2NyaXB0KCdyNDI3LXByaW50LXNjcmlwdCcscHIpCmRlZiB0cmFuc3BvcnQocyk6CiAgICBzPW9uY2UocywiY29uc3QgYXV0aG9yaXplZD0oKT0+IXJlcG9ydC5zZXNzaW9uSWR8fCh3aW5kb3cudjI1MEN1cnJlbnRBY3Rvcj8uKCk/LnVzZXJJZD09PSdVU1ItU1VQRVItMScmJndpbmRvdy52MjUwQ3VycmVudEFjdG9yPy4oKT8uc2Vzc2lvbklkPT09cmVwb3J0LnNlc3Npb25JZCk7IiwgImNvbnN0IGF1dGhvcml6ZWQ9KCk9Pntjb25zdCBhPXdpbmRvdy52MjUwQ3VycmVudEFjdG9yPy4oKTtyZXR1cm4gYT8udXNlcklkPT09J1VTUi1TVVBFUi0xJz8oIXJlcG9ydC5zZXNzaW9uSWR8fGEuc2Vzc2lvbklkPT09cmVwb3J0LnNlc3Npb25JZCk6ISFhJiZ3aW5kb3cucjQyN1ByaW50Py5hdXRob3JpemVSZXBvcnQocmVwb3J0KT09PXRydWU7fTsiKQogICAgbWFya2VyPSd3aW5kb3cucG9zNDA4UHJpbnRSZWNlaXB0PXByaW50UmVjZWlwdDsnCiAgICBuZXc9JycnLy8gTmFycm93IHN0YWZmLW9ubHkgbmF0aXZlIHByaW50IHBhdGhzOiBleGFjdCBhcHByb3ZlZCBvYmplY3QgYW5kIHNlc3Npb24gY2hlY2tlZCBiZWZvcmUgYW5kIGFmdGVyIGNhbnZhcyBnZW5lcmF0aW9uLgphc3luYyBmdW5jdGlvbiByNDI3U3RhZmZOYXRpdmUoZGF0YSxraW5kKXsKIGNvbnN0IHZvdWNoZXI9a2luZD09PSd2b3VjaGVyJyxhbGxvd2VkPSgpPT52b3VjaGVyP3dpbmRvdy5yNDI3UHJpbnQ/LmF1dGhvcml6ZVZvdWNoZXIoZGF0YSk9PT10cnVlOndpbmRvdy5yNDI3UHJpbnQ/LmF1dGhvcml6ZVJlY2VpcHQoa2luZCxkYXRhKT09PXRydWU7CiBpZighYWxsb3dlZCgpKXJldHVybiBmYWxzZTsKIGlmKCF3aW5kb3cuUG9zN0FuZHJvaWQ/LnByaW50Qmx1ZXRvb3RoQmFzZTY0fHwhd2luZG93LlBvczdBbmRyb2lkLmdldFNlbGVjdGVkQmx1ZXRvb3RoUHJpbnRlckFkZHJlc3M/LigpKXJldHVybiB0b2FzdCgn2KfYrtiq2LEg2LfYp9io2LnYqSBCbHVldG9vdGgg2KfZhNmF2LnYqtmF2K/YqScpOwogaWYoYnRCdXN5KXJldHVybiB0b2FzdCgn2KfZhNi32KfYqNi52Kkg2KrZhtmB2LAg2LnZhdmE2YrYqSDYo9iu2LHZiScpO2J0QnVzeT10cnVlO3RyeXtzZXR0aW5ncz1yZWFkKCk7Y29uc3QgY2FudmFzPWF3YWl0ICh2b3VjaGVyP3ZvdWNoZXJDYW52YXMoZGF0YSk6Y2FudmFzUmVjZWlwdChraW5kLGRhdGEpKTtpZighYWxsb3dlZCgpKXJldHVybiBmYWxzZTtjb25zdCBieXRlcz1lc2NQb3NCeXRlcyhjYW52YXMpO2lmKCFhbGxvd2VkKCkpcmV0dXJuIGZhbHNlO3JldHVybiBhd2FpdCBwb3M3U2VuZE5hdGl2ZUJsdWV0b290aChieXRlcyxTdHJpbmcoZGF0YS5yZWZ8fGRhdGEubnVtYmVyfHwnUE9TNycpKTt9Y2F0Y2goZSl7dG9hc3QoJ9iq2LnYsNix2Kog2KfZhNi32KjYp9i52KnYmyDYqtit2YLZgiDZhdmGINin2YTYt9in2KjYudipJyk7cmV0dXJuIGZhbHNlO31maW5hbGx5e2J0QnVzeT1mYWxzZTt9Cn0Kd2luZG93LnI0MjdQcmludFN0YWZmUmVjZWlwdD0oa2luZCxpbnYpPT5bJ3NhbGUnLCdwdXJjaGFzZSddLmluY2x1ZGVzKGtpbmQpP3I0MjdTdGFmZk5hdGl2ZShpbnYsa2luZCk6ZmFsc2U7CndpbmRvdy5yNDI3UHJpbnRTdGFmZlZvdWNoZXI9dj0+cjQyN1N0YWZmTmF0aXZlKHYsJ3ZvdWNoZXInKTsKJycnCiAgICByZXR1cm4gb25jZShzLG1hcmtlcixuZXcrbWFya2VyKQpzY3JpcHQoJ3BvczQwOC1wcmludGVyLXNldHRpbmdzLWFuZC1yZWNlaXB0Jyx0cmFuc3BvcnQpCmRlZiBzdGFmZihzKToKICAgIHM9b25jZShzLCJpZihiLmlkPT09J3I0MjdTdGFmZlplcm8nKXJldHVybiByb3V0ZXMuemVybztjb25zdCBkPWIuZGF0YXNldCIsICJpZihiLmlkPT09J3I0MjdTdGFmZlplcm8nKXJldHVybiByb3V0ZXMuemVybztpZihiLmRhdGFzZXQucjQyN1F1aWNrfHxiLmRhdGFzZXQucjQyN1ByaW50KXJldHVybiByb290LnI0MjdTaG9ydGN1dFBvbGljeS5lbnRyeShiLmRhdGFzZXQuY29tbWFuZCk7Y29uc3QgZD1iLmRhdGFzZXQiKQogICAgcz1vbmNlKHMsJ2lmKCFwYW5lbClyZXR1cm4gZmFsc2U7Y29uc3Qgc2Vzc2lvbj1hLnNlc3Npb25JZDsnLCAnaWYoIXBhbmVsKXJldHVybiBmYWxzZTtjb25zdCBzZXNzaW9uPWEuc2Vzc2lvbklkO3Jvb3QucjQyN1F1aWNrPy5tb3VudChwYW5lbCk7cm9vdC5yNDI3UHJpbnQ/Lm1vdW50KHBhbmVsKTsnKQogICAgcmV0dXJuIHMKc2NyaXB0KCdyNDI3LXN0YWZmLWxheW91dCcsc3RhZmYpCiMgQ29weSBleGlzdGluZyBwcmV2aWV3IENTUyB0byBzdGFmZiBjYXJkOyBrZWVwIG9yaWdpbmFsIGltYWdlIGFuZCBvdmVybGF5IG5vZGVzLgpjc3M9cmUuc2VhcmNoKHInPHN0eWxlIGlkPSJwb3M3LXI0MjItcHJvZml0LXN0eWxlIj4oLio/KTwvc3R5bGU+JyxoLHJlLlMpWzFdCmg9b25jZShoLCc8c2NyaXB0IGlkPSJyNDI3LXN0YWZmLWxheW91dCI+JywnPHN0eWxlIGlkPSJyNDI3LXN0YWZmLXByZXZpZXctc3R5bGUiPicrY3NzLnJlcGxhY2UoJyNyNDA3Q29tbWFuZHMnLCcjcjQyMFN0YWZmQWN0aW9ucycpKyc8L3N0eWxlPlxuPHNjcmlwdCBpZD0icjQyNy1zdGFmZi1sYXlvdXQiPicpCmFzc2VydCBoLmNvdW50KCc0ODUuNy4yMjktcjQyNy1wZXJtaXNzaW9ucy1sYWItc3RhZmYxJyk9PTMKaD1oLnJlcGxhY2UoJzQ4NS43LjIyOS1yNDI3LXBlcm1pc3Npb25zLWxhYi1zdGFmZjEnLCc0ODUuNy4yMjktcjQyNy1wZXJtaXNzaW9ucy1sYWItc3RhZmYyJykKcC53cml0ZV9ieXRlcyhoLmVuY29kZSgpKTtwcmludCgnU3RhZmYyIFNIQTI1NicsaGFzaGxpYi5zaGEyNTYoaC5lbmNvZGUoKSkuaGV4ZGlnZXN0KCkpCg==' | base64 --decode > /tmp/r427-staff2-patch.py
+          printf '%s  %s\n' '30806df8d20cae19080bbf912294af6270379171ac4514c2596c5208250e08b3' /tmp/r427-staff2-patch.py | sha256sum -c -
+          app=r305-android/tab2/POS7_Tablet/app
+          python3 /tmp/r427-staff2-patch.py "$app/src/main/assets/index.html"
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          app=Path('r305-android/tab2/POS7_Tablet/app')
+          h=(app/'src/main/assets/index.html').read_text()
+          assert hashlib.sha256(h.encode()).hexdigest()=='cabb47c8b16d3d5f02463e66ad5ba68d4429812d0b2270181fb7b510f1a84187'
+          g=app/'build.gradle'
+          raw=g.read_text()
+          assert raw.count('485.7.229-r427-permissions-lab-staff1')==1
+          g.write_text(raw.replace('485.7.229-r427-permissions-lab-staff1','485.7.229-r427-permissions-lab-staff2'))
+          PY
+      - name: Apply Staff3 scoped invoice entry and permission validation
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/r427-staff3
+          printf '%s' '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' | base64 --decode > /tmp/r427-staff3/payload.zip
+          printf '%s  %s\n' '1199cda3920e854acd997c399a3d687986a7537f2ac5a998fc8dd897857fb599' /tmp/r427-staff3/payload.zip | sha256sum -c -
+          unzip -q /tmp/r427-staff3/payload.zip -d /tmp/r427-staff3
+          app=r305-android/tab2/POS7_Tablet/app
+          python3 /tmp/r427-staff3/patch.py "$app/src/main/assets/index.html"
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,subprocess
+          app=Path('r305-android/tab2/POS7_Tablet/app')
+          h=(app/'src/main/assets/index.html').read_text()
+          assert hashlib.sha256(h.encode()).hexdigest()=='2ce5b4b995a34a1037130cb4d16187bc2c329aa4d6d11790d0d9d31e8665d1fe'
+          for n in ('r427-invoice-entry','pos7-r420-gates','r427-staff-layout','pos7-v250-single-auth'):
+              subprocess.run(['node','--check'],input=h.split('<script id="'+n+'">',1)[1].split('</script>',1)[0],text=True,check=True)
+          g=app/'build.gradle'
+          raw=g.read_text()
+          assert raw.count('485.7.229-r427-permissions-lab-staff2')==1
+          g.write_text(raw.replace('485.7.229-r427-permissions-lab-staff2','485.7.229-r427-permissions-lab-staff3'))
+          PY
+      - name: Apply Unified1 original invoice pages and guarded shared actions
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/r427-unified1
+          printf '%s' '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' | base64 --decode > /tmp/r427-unified1/payload.zip
+          printf '%s  %s\n' 'ae7234570abf88384b78180b92eb5db700fb24c7a8ff84ccb903e1048fcd5db4' /tmp/r427-unified1/payload.zip | sha256sum -c -
+          unzip -q /tmp/r427-unified1/payload.zip -d /tmp/r427-unified1
+          app=r305-android/tab2/POS7_Tablet/app
+          python3 /tmp/r427-unified1/patch.py "$app/src/main/assets/index.html"
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,subprocess
+          app=Path('r305-android/tab2/POS7_Tablet/app')
+          h=(app/'src/main/assets/index.html').read_text()
+          assert hashlib.sha256(h.encode()).hexdigest()=='3ca22920b86aecde695abd060985d1cef2090463d1f649dc820e01b8860f08b9'
+          for n in ('r427-unified-invoices','pos7-r420-gates','r427-staff-layout','pos7-v250-single-auth','pos173-three-baskets','pos7-v361-purchase-item-editor-and-discount'):
+              subprocess.run(['node','--check'],input=h.split('<script id="'+n+'">',1)[1].split('</script>',1)[0],text=True,check=True)
+          assert 'r427StaffInvoice' not in h and 'r427InvoiceEntry' not in h
+          g=app/'build.gradle'
+          raw=g.read_text()
+          assert raw.count('485.7.229-r427-permissions-lab-staff3')==1
+          g.write_text(raw.replace('485.7.229-r427-permissions-lab-staff3','485.7.229-r427-permissions-lab-unified1'))
+          PY
+      - name: Apply themes only to exact Unified1
+        run: |
+          app=r305-android/tab2/POS7_Tablet/app
+          python3 pos7-release-audit/r427-unified1-themes/patch.py "$app/src/main/assets/index.html"
+          node --check pos7-release-audit/r427-unified1-themes/themes.js
+          NODE_PATH=/tmp/pos407/node_modules node pos7-release-audit/r427-unified1-themes/test.cjs "$app/src/main/assets/index.html"
+      - name: Apply requested five changes to exact Themes1
+        run: |
+          app=r305-android/tab2/POS7_Tablet/app
+          python3 pos7-release-audit/unified1-tools1/patch.py "$app/src/main/assets/index.html"
+          node --check pos7-release-audit/unified1-tools1/tools.js
+          NODE_PATH=/tmp/pos407/node_modules node pos7-release-audit/unified1-tools1/test.cjs "$app/src/main/assets/index.html"
+      - name: Apply Layout1 to exact Tools1 APK source
+        run: |
+          app=r305-android/tab2/POS7_Tablet/app
+          python3 pos7-release-audit/unified1-layout1/patch.py "$app/src/main/assets/index.html"
+          node --check pos7-release-audit/unified1-layout1/layout.js
+          NODE_PATH=/tmp/pos407/node_modules node pos7-release-audit/unified1-layout1/test.cjs "$app/src/main/assets/index.html"
+      - name: Apply Art1 nine new illustrations to exact Layout1
+        run: |
+          app=r305-android/tab2/POS7_Tablet/app
+          python3 pos7-release-audit/unified1-layout1-art1/patch.py "$app/src/main/assets/index.html"
+          NODE_PATH=/tmp/pos407/node_modules node pos7-release-audit/unified1-layout1-art1/test.cjs "$app/src/main/assets/index.html"
+      - name: Apply Tools2 calculator cash count routing and delivery
+        run: |
+          app=r305-android/tab2/POS7_Tablet/app
+          python3 pos7-release-audit/unified1-tools2/patch.py "$app/src/main/assets/index.html"
+          node --check pos7-release-audit/unified1-tools2/core.js
+          node --check pos7-release-audit/unified1-tools2/ui.js
+          NODE_PATH=/tmp/pos407/node_modules node pos7-release-audit/unified1-tools2/test.cjs "$app/src/main/assets/index.html"
+      - name: Apply Tools3 nine corrections to exact delivered Tools2
+        run: |
+          app=r305-android/tab2/POS7_Tablet/app
+          python3 pos7-release-audit/unified1-tools3/patch.py "$app/src/main/assets/index.html"
+          node --check pos7-release-audit/unified1-tools3/period.js
+          NODE_PATH=/tmp/pos407/node_modules node pos7-release-audit/unified1-tools3/test.cjs "$app/src/main/assets/index.html"
+      - name: Apply Tools4 strict credit guard and silent cash report printing
+        run: |
+          app=r305-android/tab2/POS7_Tablet/app
+          python3 pos7-release-audit/unified1-tools4/patch.py "$app/src/main/assets/index.html"
+          node --check pos7-release-audit/unified1-tools4/debt.js
+          NODE_PATH=/tmp/pos407/node_modules node pos7-release-audit/unified1-tools4/test.cjs "$app/src/main/assets/index.html"
+      - name: Apply requested compact purchase controls to verified Tools4
+        run: |
+          app=r305-android/tab2/POS7_Tablet/app
+          python3 pos7-release-audit/unified1-tools4/purchase.py "$app/src/main/assets/index.html"
+          NODE_PATH=/tmp/pos407/node_modules node pos7-release-audit/unified1-tools4/purchase-test.cjs "$app/src/main/assets/index.html"
+      - name: Apply Tools5 floating daily cash reports profit password product and draft fixes
+        run: |
+          app=r305-android/tab2/POS7_Tablet/app
+          python3 pos7-release-audit/unified1-tools5/patch.py "$app/src/main/assets/index.html"
+          NODE_PATH=/tmp/pos407/node_modules node pos7-release-audit/unified1-tools5/test.cjs "$app/src/main/assets/index.html"
+      - name: Apply Tools6 fixed Favorites rail to exact delivered Tools5
+        run: |
+          app=r305-android/tab2/POS7_Tablet/app
+          python3 pos7-release-audit/unified1-tools6/patch.py "$app/src/main/assets/index.html"
+          NODE_PATH=/tmp/pos407/node_modules node pos7-release-audit/unified1-tools6/test.cjs "$app/src/main/assets/index.html"
+          NODE_PATH=/tmp/pos407/node_modules node pos7-release-audit/unified1-tools6/product-viewport-test.cjs "$app/src/main/assets/index.html"
+          NODE_PATH=/tmp/pos407/node_modules node pos7-release-audit/unified1-tools6/section-nav-test.cjs "$app/src/main/assets/index.html"
+      - name: Apply Tools7 scoped responsiveness and performance changes
+        run: |
+          app=r305-android/tab2/POS7_Tablet/app
+          python3 pos7-release-audit/unified1-tools7/patch.py "$app/src/main/assets/index.html"
+          NODE_PATH=/tmp/pos407/node_modules node pos7-release-audit/unified1-tools7/test.cjs "$app/src/main/assets/index.html"
+          NODE_PATH=/tmp/pos407/node_modules node pos7-release-audit/unified1-tools7/about-test.cjs "$app/src/main/assets/index.html"
+          NODE_PATH=/tmp/pos407/node_modules node pos7-release-audit/unified1-tools6/product-viewport-test.cjs "$app/src/main/assets/index.html"
+      - name: Replace old theme options with eight approved palettes
+        run: |
+          app=r305-android/tab2/POS7_Tablet/app
+          python3 pos7-release-audit/unified1-tools8/patch.py "$app/src/main/assets/index.html"
+          NODE_PATH=/tmp/pos407/node_modules node pos7-release-audit/unified1-tools8/test.cjs "$app/src/main/assets/index.html"
+          NODE_PATH=/tmp/pos407/node_modules node pos7-release-audit/unified1-tools8/harmony-test.cjs "$app/src/main/assets/index.html"
+      - name: Apply Tools9 modal isolation, navigation height and raster pacing
+        run: |
+          app=r305-android/tab2/POS7_Tablet/app
+          python3 pos7-release-audit/unified1-tools9/patch.py "$app/src/main/assets/index.html"
+          NODE_PATH=/tmp/pos407/node_modules node pos7-release-audit/unified1-tools9/test.cjs "$app/src/main/assets/index.html"
+          javac -d /tmp/pos7-tools9 "$app/src/main/java/com/sokkarzeyedeh/pos7/Pos7RasterTransport.java" pos7-release-audit/unified1-tools9/Tools9RasterTest.java
+          java -cp /tmp/pos7-tools9 com.sokkarzeyedeh.pos7.Tools9RasterTest
+      - name: Apply Tools10 product editor portal and purchase barcode corrections
+        run: |
+          app=r305-android/tab2/POS7_Tablet/app
+          python3 pos7-release-audit/unified1-tools10/patch.py "$app/src/main/assets/index.html"
+          NODE_PATH=/tmp/pos407/node_modules node pos7-release-audit/unified1-tools10/test.cjs "$app/src/main/assets/index.html"
+      - name: Apply Tools11 purchase scanner suffix and supplier focus fix
+        run: |
+          app=r305-android/tab2/POS7_Tablet/app
+          python3 pos7-release-audit/unified1-tools11/patch.py "$app/src/main/assets/index.html"
+          NODE_PATH=/tmp/pos407/node_modules node pos7-release-audit/unified1-tools11/test.cjs "$app/src/main/assets/index.html"
+      - name: Apply Tools12 card cash transfer shortcuts and verify accounting
+        run: |
+          app=r305-android/tab2/POS7_Tablet/app
+          python3 pos7-release-audit/unified1-tools12/patch.py "$app/src/main/assets/index.html"
+          NODE_PATH=/tmp/pos407/node_modules node pos7-release-audit/unified1-tools12/test.cjs "$app/src/main/assets/index.html"
+      - name: Apply Tools13 vertical-only navigation growth
+        run: |
+          app=r305-android/tab2/POS7_Tablet/app
+          python3 pos7-release-audit/unified1-tools13/patch.py "$app/src/main/assets/index.html"
+          NODE_PATH=/tmp/pos407/node_modules node pos7-release-audit/unified1-tools13/test.cjs "$app/src/main/assets/index.html"
+      - name: Apply Tools14 owner wallet quick preview and taller navigation
+        run: |
+          app=r305-android/tab2/POS7_Tablet/app
+          python3 pos7-release-audit/unified1-tools14/patch.py "$app/src/main/assets/index.html"
+          NODE_PATH=/tmp/pos407/node_modules node pos7-release-audit/unified1-tools14/test.cjs "$app/src/main/assets/index.html"
+      - name: Apply Tools15 direct last sale edit shortcut
+        run: |
+          app=r305-android/tab2/POS7_Tablet/app
+          python3 pos7-release-audit/unified1-tools15/patch.py "$app/src/main/assets/index.html"
+          NODE_PATH=/tmp/pos407/node_modules node pos7-release-audit/unified1-tools15/test.cjs "$app/src/main/assets/index.html"
+      - name: Apply Tools16 arbitrary local image wallpaper and adjacent settings shortcut
+        run: |
+          app=r305-android/tab2/POS7_Tablet/app
+          python3 pos7-release-audit/unified1-tools16/patch.py "$app/src/main/assets/index.html"
+          grep -q 'onShowFileChooser' "$app/src/main/java/com/sokkarzeyedeh/pos7/MainActivity.java"
+          /tmp/pos413-pillow/bin/python - <<'PY'
+          from PIL import Image
+          Image.new('RGB',(1000,2000),'#07192b').save('/tmp/tools16-test.png')
+          Image.new('RGB',(640,480),'#eeeeee').save('/tmp/tools16-test.jpg')
+          PY
+          NODE_PATH=/tmp/pos407/node_modules node pos7-release-audit/unified1-tools16/test.cjs "$app/src/main/assets/index.html" /tmp/tools16-test.png /tmp/tools16-test.jpg
+      - name: Apply Tools17 inverted section headers and 20 percent taller top icons
+        run: |
+          app=r305-android/tab2/POS7_Tablet/app
+          python3 pos7-release-audit/unified1-tools17/patch.py "$app/src/main/assets/index.html"
+          NODE_PATH=/tmp/pos407/node_modules node pos7-release-audit/unified1-tools17/test.cjs "$app/src/main/assets/index.html"
+      - name: Apply Tools18 top-aligned navigation artwork and full labels
+        run: |
+          app=r305-android/tab2/POS7_Tablet/app
+          python3 pos7-release-audit/unified1-tools18/patch.py "$app/src/main/assets/index.html"
+          NODE_PATH=/tmp/pos407/node_modules node pos7-release-audit/unified1-tools18/test.cjs "$app/src/main/assets/index.html"
+      - name: Apply Tools19 frosted group backgrounds and larger bold navigation labels
+        run: |
+          app=r305-android/tab2/POS7_Tablet/app
+          python3 pos7-release-audit/unified1-tools19/patch.py "$app/src/main/assets/index.html"
+          NODE_PATH=/tmp/pos407/node_modules node pos7-release-audit/unified1-tools19/test.cjs "$app/src/main/assets/index.html"
+      - name: Apply Tools20 compact invoice report rows
+        run: |
+          app=r305-android/tab2/POS7_Tablet/app
+          python3 pos7-release-audit/unified1-tools20/patch.py "$app/src/main/assets/index.html"
+          NODE_PATH=/tmp/pos407/node_modules node pos7-release-audit/unified1-tools20/test.cjs "$app/src/main/assets/index.html"
+      - name: Apply Tools21 performance and compare with exact Tools20
+        run: |
+          app=r305-android/tab2/POS7_Tablet/app
+          cp "$app/src/main/assets/index.html" /tmp/tools20-baseline.html
+          python3 pos7-release-audit/unified1-tools21/patch.py "$app/src/main/assets/index.html"
+          NODE_PATH=/tmp/pos407/node_modules node pos7-release-audit/unified1-tools21/test.cjs /tmp/tools20-baseline.html "$app/src/main/assets/index.html" /tmp/tools21-comparison.json
+      - name: Apply exact Tools22 barcode save and performance diagnostics source
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,subprocess
+          from pathlib import Path
+          from html.parser import HTMLParser
+          app=Path('r305-android/tab2/POS7_Tablet/app')
+          p=app/'src/main/assets/index.html'
+          c=json.loads(Path('pos7-release-audit/unified1-tools22/edits.json').read_text())
+          raw=p.read_bytes()
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          assert sha(raw)==c['before'],sha(raw)
+          lines=raw.decode('utf-8').splitlines(keepends=True)
+          assert len(c['edits'])==33
+          for i,j,v in reversed(c['edits']):lines[i:j]=[v]
+          draft=''.join(lines).encode('utf-8')
+          assert sha(draft)==c['draft'],sha(draft)
+          assert draft.count(b'-tools20-tools21')==4
+          result=draft.replace(b'-tools20-tools21',b'-tools20-tools21-tools22')
+          assert sha(result)==c['after'],sha(result)
+          assert result.count(b'id="r427-tools22-save-guard-perf"')==1
+          class P(HTMLParser):
+              def __init__(self):super().__init__();self.active=False;self.s=[]
+              def handle_starttag(self,t,a):
+                  if t=='script':self.active=True;self.s.append('')
+              def handle_endtag(self,t):
+                  if t=='script':self.active=False
+              def handle_data(self,d):
+                  if self.active:self.s[-1]+=d
+          q=P();q.feed(result.decode())
+          for i,j in enumerate(q.s):
+              if j.strip():
+                  r=subprocess.run(['node','--check'],input=j,text=True,capture_output=True)
+                  if r.returncode:raise SystemExit(f'Script {i}: {r.stderr}')
+          p.write_bytes(result)
+          g=app/'build.gradle'
+          v=g.read_text()
+          assert v.count('-tools20-tools21')==1
+          g.write_text(v.replace('-tools20-tools21','-tools20-tools21-tools22'))
+          Path('/tmp/unified1-tools22.sha').write_text(sha(result))
+          Path('/tmp/tools22-verification.json').write_text(json.dumps({'baselineSha256':c['before'],'draftSha256':c['draft'],'releaseHtmlSha256':sha(result),'editCount':len(c['edits']),'inlineScripts':len(q.s),'syntax':'pass','androidDeviceTiming':'not measured'},indent=2))
+          print('Verified exact Tools22 candidate and all inline script syntax:',len(q.s))
+          PY
+      - name: Apply exact cumulative Tools23 performance candidate and native timing
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,subprocess,re
+          from pathlib import Path
+          from html.parser import HTMLParser
+          app=Path('r305-android/tab2/POS7_Tablet/app')
+          p=app/'src/main/assets/index.html'
+          c=json.loads(Path('pos7-release-audit/unified1-tools23/edits.json').read_text())
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          raw=p.read_bytes()
+          assert sha(raw)==c['before'],sha(raw)
+          lines=raw.decode('utf-8').splitlines(keepends=True)
+          assert len(c['edits'])==60
+          for i,j,v in reversed(c['edits']):lines[i:j]=[v]
+          draft=''.join(lines).encode('utf-8')
+          assert sha(draft)==c['draft'],sha(draft)
+          assert draft.count(b'-tools21-tools22')==4
+          result=draft.replace(b'-tools21-tools22',b'-tools21-tools22-tools23')
+          assert sha(result)==c['after'],sha(result)
+          assert re.findall(rb'<style\b[^>]*>.*?</style>',raw,re.S)==re.findall(rb'<style\b[^>]*>.*?</style>',result,re.S)
+          assert result.count(b'id="r427-tools22-save-guard-perf"')==1
+          assert b'pos23NativeWriteTiming' in result
+          class P(HTMLParser):
+              def __init__(self):super().__init__();self.active=False;self.s=[]
+              def handle_starttag(self,t,a):
+                  if t=='script':self.active=True;self.s.append('')
+              def handle_endtag(self,t):
+                  if t=='script':self.active=False
+              def handle_data(self,d):
+                  if self.active:self.s[-1]+=d
+          q=P();q.feed(result.decode())
+          assert len(q.s)==413
+          for i,j in enumerate(q.s):
+              if j.strip():
+                  r=subprocess.run(['node','--check'],input=j,text=True,capture_output=True)
+                  if r.returncode:raise SystemExit(f'Script {i}: {r.stderr}')
+          p.write_bytes(result)
+          g=app/'build.gradle'
+          v=g.read_text()
+          assert v.count('-tools21-tools22')==1
+          g.write_text(v.replace('-tools21-tools22','-tools21-tools22-tools23'))
+          Path('/tmp/unified1-tools23.sha').write_text(sha(result))
+          Path('/tmp/tools23-verification.json').write_text(json.dumps({'baselineSha256':c['before'],'draftSha256':c['draft'],'releaseHtmlSha256':sha(result),'editCount':len(c['edits']),'inlineScripts':len(q.s),'syntax':'pass','inlineCSSUnchanged':True,'androidDeviceTiming':'not measured'},indent=2))
+          PY
+          python3 pos7-release-audit/unified1-tools23/apply_native_timing.py r305-android/tab2/POS7_Tablet/app/src/main
+      - name: Apply exact Tools24 supplier stock print candidate
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,subprocess,re
+          from pathlib import Path
+          from html.parser import HTMLParser
+          app=Path('r305-android/tab2/POS7_Tablet/app')
+          p=app/'src/main/assets/index.html'
+          c=json.loads(Path('pos7-release-audit/unified1-tools24/edits.json').read_text())
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          raw=p.read_bytes()
+          assert sha(raw)==c['before'],sha(raw)
+          lines=raw.decode('utf-8').splitlines(keepends=True)
+          assert len(c['edits'])==12
+          for i,j,v in reversed(c['edits']):lines[i:j]=[v]
+          draft=''.join(lines).encode('utf-8')
+          assert sha(draft)==c['draft'],sha(draft)
+          assert draft.count(b'-tools22-tools23')==4
+          result=draft.replace(b'-tools22-tools23',b'-tools22-tools23-tools24')
+          assert sha(result)==c['after'],sha(result)
+          assert re.findall(rb'<style\b[^>]*>.*?</style>',raw,re.S)==re.findall(rb'<style\b[^>]*>.*?</style>',result,re.S)
+          assert result.count(b'function supplierProductsData(')==1
+          assert result.count(b"'printerCard','printSupplierProducts','printLatestSale'")==2
+          assert b"kind:'supplier-products-stock'" in result
+          class P(HTMLParser):
+              def __init__(self):super().__init__();self.active=False;self.s=[]
+              def handle_starttag(self,t,a):
+                  if t=='script':self.active=True;self.s.append('')
+              def handle_endtag(self,t):
+                  if t=='script':self.active=False
+              def handle_data(self,d):
+                  if self.active:self.s[-1]+=d
+          q=P();q.feed(result.decode())
+          assert len(q.s)==413
+          for i,j in enumerate(q.s):
+              if j.strip():
+                  r=subprocess.run(['node','--check'],input=j,text=True,capture_output=True)
+                  if r.returncode:raise SystemExit(f'Script {i}: {r.stderr}')
+          p.write_bytes(result)
+          g=app/'build.gradle'
+          v=g.read_text()
+          assert v.count('-tools22-tools23')==1
+          g.write_text(v.replace('-tools22-tools23','-tools22-tools23-tools24'))
+          Path('/tmp/unified1-tools24.sha').write_text(sha(result))
+          Path('/tmp/tools24-verification.json').write_text(json.dumps({'baselineSha256':c['before'],'draftSha256':c['draft'],'releaseHtmlSha256':sha(result),'editCount':len(c['edits']),'inlineScripts':len(q.s),'syntax':'pass','inlineCSSUnchanged':True,'realBluetooth':'not tested'},indent=2))
+          PY
+      - name: Apply exact Tools26 stock valuation print reports
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,subprocess,re
+          from pathlib import Path
+          from html.parser import HTMLParser
+          app=Path('r305-android/tab2/POS7_Tablet/app')
+          p=app/'src/main/assets/index.html'
+          c=json.loads(Path('pos7-release-audit/unified1-tools26/edits.json').read_text())
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          raw=p.read_bytes()
+          assert sha(raw)==c['before'],sha(raw)
+          lines=raw.decode('utf-8').splitlines(keepends=True)
+          assert len(c['edits'])==6
+          for i,j,v in reversed(c['edits']):lines[i:j]=[v]
+          draft=''.join(lines).encode('utf-8')
+          assert sha(draft)==c['draft'],sha(draft)
+          assert draft.count(b'-tools23-tools24')==4
+          result=draft.replace(b'-tools23-tools24',b'-tools23-tools24-tools26')
+          assert sha(result)==c['after'],sha(result)
+          assert re.findall(rb'<style\b[^>]*>.*?</style>',raw,re.S)==re.findall(rb'<style\b[^>]*>.*?</style>',result,re.S)
+          assert result.count(b'function stockValueData(')==1
+          assert result.count(b'window.pos404PrintStockValues=async function(')==1
+          assert result.count(b"['printerCard','printSupplierProducts','printStockNegative','printStockNonNegative','printLatestSale'")==2
+          assert b"kind:'stock-values'" in result
+          assert b'-tools24-tools25' not in result
+          class P(HTMLParser):
+              def __init__(self):super().__init__();self.active=False;self.s=[]
+              def handle_starttag(self,t,a):
+                  if t=='script':self.active=True;self.s.append('')
+              def handle_endtag(self,t):
+                  if t=='script':self.active=False
+              def handle_data(self,d):
+                  if self.active:self.s[-1]+=d
+          q=P();q.feed(result.decode())
+          assert len(q.s)==413
+          for i,j in enumerate(q.s):
+              if j.strip():
+                  r=subprocess.run(['node','--check'],input=j,text=True,capture_output=True)
+                  if r.returncode:raise SystemExit(f'Script {i}: {r.stderr}')
+          p.write_bytes(result)
+          g=app/'build.gradle'
+          v=g.read_text()
+          assert v.count('-tools23-tools24')==1
+          g.write_text(v.replace('-tools23-tools24','-tools23-tools24-tools26'))
+          Path('/tmp/unified1-tools26.sha').write_text(sha(result))
+          Path('/tmp/tools26-verification.json').write_text(json.dumps({'baselineSha256':c['before'],'draftSha256':c['draft'],'releaseHtmlSha256':sha(result),'editCount':len(c['edits']),'inlineScripts':len(q.s),'syntax':'pass','inlineCSSUnchanged':True,'realBluetooth':'not tested'},indent=2))
+          PY
+      - name: Apply Tools27 separate stock reports
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,subprocess,re
+          from pathlib import Path
+          from html.parser import HTMLParser
+          app=Path('r305-android/tab2/POS7_Tablet/app')
+          p=app/'src/main/assets/index.html'
+          c=json.loads(Path('pos7-release-audit/unified1-tools27/edits.json').read_text())
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          raw=p.read_bytes()
+          assert sha(raw)==c['before'],sha(raw)
+          lines=raw.decode('utf-8').splitlines(keepends=True)
+          assert len(c['edits'])==17
+          for i,j,v in reversed(c['edits']):lines[i:j]=[v]
+          result=''.join(lines).encode('utf-8')
+          assert sha(result)==c['after'],sha(result)
+          assert re.findall(rb'<style\b[^>]*>.*?</style>',raw,re.S)==re.findall(rb'<style\b[^>]*>.*?</style>',result,re.S)
+          assert result.count(b"'r427StockMinimum','r427StockZero','printStockNegative','printStockNonNegative','printStockZero'")==2
+          assert result.count(b"'printerCard','printSupplierProducts','printLatestSale'")==2
+          assert b"-tools24-tools26-tools27" in result
+          assert b"countOnly:countOnly" in result or b"countOnly,title" in result
+          class P(HTMLParser):
+              def __init__(self):super().__init__();self.active=False;self.s=[]
+              def handle_starttag(self,t,a):
+                  if t=='script':self.active=True;self.s.append('')
+              def handle_endtag(self,t):
+                  if t=='script':self.active=False
+              def handle_data(self,d):
+                  if self.active:self.s[-1]+=d
+          q=P();q.feed(result.decode())
+          assert len(q.s)==413
+          for i,j in enumerate(q.s):
+              if j.strip():
+                  r=subprocess.run(['node','--check'],input=j,text=True,capture_output=True)
+                  if r.returncode:raise SystemExit(f'Script {i}: {r.stderr}')
+          p.write_bytes(result)
+          g=app/'build.gradle'
+          v=g.read_text()
+          assert v.count('-tools24-tools26')==1
+          g.write_text(v.replace('-tools24-tools26','-tools24-tools26-tools27'))
+          Path('/tmp/unified1-tools27.sha').write_text(sha(result))
+          Path('/tmp/tools27-verification.json').write_text(json.dumps({'baselineSha256':c['before'],'releaseHtmlSha256':sha(result),'editCount':len(c['edits']),'inlineScripts':len(q.s),'syntax':'pass','inlineCSSUnchanged':True,'realBluetooth':'not tested'},indent=2))
+          PY
+      - name: Apply Tools28 isolated command search
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,subprocess,re
+          from pathlib import Path
+          from html.parser import HTMLParser
+          app=Path('r305-android/tab2/POS7_Tablet/app')
+          p=app/'src/main/assets/index.html'
+          patch=Path('pos7-release-audit/unified1-tools28/command-search.patch.html').read_bytes()
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          raw=p.read_bytes()
+          assert sha(raw)=='124f7db6af617a4de3573bbedb888dc5a56496205be4e02105f071d4306906e7',sha(raw)
+          assert sha(patch)=='aba21cfb44db91f4c3564a056bb2574ccf142cd13e7771c76bab7add2d1db713',sha(patch)
+          draft=raw+b'\n'+patch
+          assert sha(draft)=='247b6ff8aeea465f66c2a30f3171d97dc3dae2b85656a8159e2847a4b4b546b2',sha(draft)
+          assert raw.count(b'-tools26-tools27')==4
+          result=draft.replace(b'-tools26-tools27',b'-tools26-tools27-tools28')
+          assert sha(result)=='36efbe1dad75c6554c7dafa70f79944046f3914b6255bcb2ba4154445f53ecf4',sha(result)
+          assert result[:len(raw)+4*len(b'-tools28')].replace(b'-tools26-tools27-tools28',b'-tools26-tools27')==raw
+          assert result.count(b'id="r427-tools28-command-search-style"')==1
+          class P(HTMLParser):
+              def __init__(self):super().__init__();self.active=False;self.s=[]
+              def handle_starttag(self,t,a):
+                  if t=='script':self.active=True;self.s.append('')
+              def handle_endtag(self,t):
+                  if t=='script':self.active=False
+              def handle_data(self,d):
+                  if self.active:self.s[-1]+=d
+          q=P();q.feed(result.decode())
+          assert len(q.s)==414,len(q.s)
+          r=subprocess.run(['node','--check'],input=q.s[-1],text=True,capture_output=True)
+          if r.returncode:raise SystemExit(r.stderr)
+          p.write_bytes(result)
+          g=app/'build.gradle'
+          v=g.read_text()
+          assert v.count('-tools26-tools27')==1
+          g.write_text(v.replace('-tools26-tools27','-tools26-tools27-tools28'))
+          Path('/tmp/unified1-tools28.sha').write_text(sha(result))
+          Path('/tmp/tools28-verification.json').write_text(json.dumps({'baselineSha256':sha(raw),'patchSha256':sha(patch),'releaseHtmlSha256':sha(result),'baselineUnchangedExceptVersion':True,'inlineScripts':len(q.s),'addedScriptSyntax':'pass','realAndroid':'not tested'},indent=2))
+          PY
+      - name: Set upgrade versionCode
+        env:
+          INSTALLED_CODE: ${{ inputs.installed_version_code }}
+        run: |
+          python3 - <<'PY2'
+          import os
+          raw=os.getenv('INSTALLED_CODE','').strip()
+          if raw and (not raw.isascii() or not raw.isdecimal()):raise SystemExit('Invalid installed code')
+          code=max(2001600000+int(os.environ['GITHUB_RUN_NUMBER']),int(raw)+1 if raw else 0)
+          if code>2100000000:raise SystemExit('versionCode exceeds Android limit')
+          with open(os.environ['GITHUB_ENV'],'a') as f:f.write(f'POS7_VERSION_CODE={code}\n')
+          print('New tablet versionCode:',code)
+          PY2
+      - name: Verify original tablet release signing certificate
+        env:
+          POS7_KEYSTORE_BASE64: ${{ secrets.POS7_KEYSTORE_BASE64 }}
+          POS7_KEYSTORE_PASSWORD: ${{ secrets.POS7_KEYSTORE_PASSWORD }}
+          POS7_KEY_ALIAS: ${{ secrets.POS7_KEY_ALIAS }}
+          POS7_KEY_PASSWORD: ${{ secrets.POS7_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for k in POS7_KEYSTORE_BASE64 POS7_KEYSTORE_PASSWORD POS7_KEY_ALIAS POS7_KEY_PASSWORD; do test -n "${!k:-}" || { echo "Missing secret $k"; exit 1; }; done
+          umask 077
+          printf '%s' "$POS7_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/pos7-tablet-release.jks"
+          actual=$(keytool -exportcert -keystore "$RUNNER_TEMP/pos7-tablet-release.jks" -storepass:env POS7_KEYSTORE_PASSWORD -alias "$POS7_KEY_ALIAS" | sha256sum | awk '{print $1}')
+          expected='843ed618b18ec7a0cbb50f38984374540da016c41a8df8042bb8db19964d4495'
+          test "$actual" = "$expected" || { echo 'Original tablet signing certificate mismatch'; exit 1; }
+          echo "POS7_KEYSTORE_PATH=$RUNNER_TEMP/pos7-tablet-release.jks" >> "$GITHUB_ENV"
+          echo "POS7_SIGNING_CERT_SHA256=$actual" >> "$GITHUB_ENV"
+      - name: Build signed tablet APK
+        working-directory: r305-android/${{ matrix.branch }}/POS7_Tablet
+        env:
+          POS7_KEYSTORE_PASSWORD: ${{ secrets.POS7_KEYSTORE_PASSWORD }}
+          POS7_KEY_ALIAS: ${{ secrets.POS7_KEY_ALIAS }}
+          POS7_KEY_PASSWORD: ${{ secrets.POS7_KEY_PASSWORD }}
+        run: |
+          if ! gradle --no-daemon clean assembleRelease > "$RUNNER_TEMP/tab2-gradle.log" 2>&1; then
+            cat "$RUNNER_TEMP/tab2-gradle.log"
+            grep -q 'status code 429' "$RUNNER_TEMP/tab2-gradle.log" || exit 1
+            python3 - <<'PY'
+          from pathlib import Path
+          p=Path('settings.gradle')
+          s=p.read_text()
+          assert 'mavenCentral()' in s
+          p.write_text(s.replace('mavenCentral()', "maven { url 'https://maven-central.storage-download.googleapis.com/maven2' }"))
+          PY
+            gradle --no-daemon clean assembleRelease
+          else
+            cat "$RUNNER_TEMP/tab2-gradle.log"
+          fi
+      - name: Verify isolated merged APK and original signature
+        run: |
+          set -euo pipefail
+          apk=r305-android/tab2/POS7_Tablet/app/build/outputs/apk/release/app-release.apk
+          sdk="$ANDROID_HOME/build-tools/35.0.0"
+          "$sdk/apksigner" verify --verbose "$apk"
+          actual=$("$sdk/apksigner" verify --print-certs "$apk" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print $2}' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')
+          test "$actual" = "$POS7_SIGNING_CERT_SHA256"
+          "$sdk/aapt" dump badging "$apk" | grep -F "package: name='com.sokkarzeyedeh.pos7.permissionslab427' versionCode='$POS7_VERSION_CODE' versionName='485.7.229-r427-permissions-lab-unified1-themes1-tools1-layout1-art1-tools2-tools3-tools4-purchase1-tools5-tools6-tools7-tools8-tools9-tools10-tools11-tools12-tools13-tools14-tools15-tools16-tools17-tools18-tools19-tools20-tools21-tools22-tools23-tools24-tools26-tools27-tools28'"
+          "$sdk/aapt" dump badging "$apk" > /tmp/bt1-badging.txt
+          grep -Fx "application-label:'سكر زيادة'" /tmp/bt1-badging.txt
+          if grep -E '^(application-label|launchable-activity:).*تجربة' /tmp/bt1-badging.txt; then echo 'Unexpected trial launcher label'; exit 1; fi
+          "$sdk/aapt" dump permissions "$apk" > /tmp/lab-permissions.txt
+          if grep -F 'android.permission.INTERNET' /tmp/lab-permissions.txt; then echo 'Unsafe internet permission'; exit 1; fi
+          python3 - <<'PY'
+          import hashlib,zipfile,json
+          from pathlib import Path
+          apk=Path('r305-android/tab2/POS7_Tablet/app/build/outputs/apk/release/app-release.apk')
+          with zipfile.ZipFile(apk) as z:
+              h=z.read('assets/index.html')
+              assert hashlib.sha256(h).hexdigest()==Path('/tmp/unified1-tools28.sha').read_text()
+              assert h.count(b'id="r427AboutVersion7"')==1 and b'id="r427-about7-style"' in h
+              assert h.count(b'id="r427-tools8-palette-style"')==1 and h.count(b'id="r427-tools8-harmony-style"')==1
+              assert h.count(b'id="r427-tools9-modal-style"')==1 and h.count(b'id="r427-tools9-modal-lock"')==1
+              assert h.count(b'id="r427-tools10-product-style"')==1 and h.count(b'id="r427-tools10-purchase-scan"')==1
+              assert h.count(b'id="r427-tools12-card-transfer"')==1 and h.count(b'id="r427CardTransfer12"')==1
+              assert h.count(b'id="r427-tools13-nav-height"')==1
+              assert h.count(b'id="r427-tools14-wallet"')==1 and h.count(b'id="r427-tools14-nav"')==1
+              assert b"['editLatestSale'," in h and b"'editSaleInvoice','editLatestSale','editLatestCustomerSale'" in h
+              assert h.count(b'id="r427-tools16-wallpaper"')==1 and h.count(b'id="r427-tools16-wallpaper-style"')==1
+              assert h.count(b'id="r427-tools17-heading-nav"')==1 and h.count(b'id="r427-tools18-nav-content"')==1
+              assert h.count(b'id="r427-tools19-frosted-bold"')==1 and h.count(b'id="r427-tools20-compact-invoice-rows"')==1
+              assert h.count(b'id="r427-tools21-perf"')==1 and h.count(b'id="r427-tools21-style"')==1
+              assert h.count(b'id="r427-art1-large-icons"')==1
+              assert h.count(b'id="r427-tools2-core"')==1 and h.count(b'id="r427-tools2-ui"')==1 and h.count(b'id="r427-tools2-style"')==1
+              m=json.loads(Path('pos7-release-audit/unified1-layout1-art1/manifest.json').read_text())
+              for key, v in m.items():
+                  data=z.read('assets/r427-large-icons/'+key+'.webp')
+                  assert len(data)==v['bytes'] and hashlib.sha256(data).hexdigest()==v['sha256'],key
+              assert h.count(b'id="pos7-r429-themes"')==1 and h.count(b'id="pos7-r429-theme-style"')==1
+              assert b'function batchCommit(ctx)' in h and b'r427StockMinimum' in h and b'r427StockZero' in h
+              assert b"badge.textContent='485.7.229-r427-permissions-lab-unified1-themes1-tools1-layout1-art1-tools2-tools3-tools4-purchase1-tools5-tools6-tools7-tools8-tools9-tools10-tools11-tools12-tools13-tools14-tools15-tools16-tools17-tools18-tools19-tools20-tools21-tools22-tools23-tools24-tools26-tools27-tools28'" in h
+              for n in ('restore_transfer.js','local_restore_r323.js','same_device_r324.js','r331_storage_settings.js','r333_storage_dashboard.js'):
+                  assert 'assets/'+n in z.namelist(),n
+              assert any(n.startswith('assets/r425-art/') for n in z.namelist())
+              assert b'window.r427Quick?.mount()' in h and b'deadline=performance.now()+2000' in h
+              for name in ('quickSales','quickPurchases','quickCashDay','quickCustomerDebt','quickSupplierDebt','quickCashTotal','quickExpenses','stockZero'):
+                  assert 'assets/r427-quick/'+name+'.webp' in z.namelist(),name
+              assert len([n for n in z.namelist() if n.startswith('assets/r427-print/') and n.endswith('.webp')])==12
+              assert b'r427EditLastById' in h and b'r427-print-script' in h
+              assert b'r427-switch-script' in h and b'root.v250Switch()' in h
+              assert b'r427VerifySupervisorPrice' in h and b'r427PriceSnapshot' in h and b'v250LockScreen' in h
+              assert b'r427-staff-layout' in h and b'r427StaffLayout' in h and b'data-staff-group' in h
+              assert b'r427-shortcut-policy' in h and b'r427PrintStaffReceipt' in h and b'r427PrintStaffVoucher' in h and b'r427-staff-preview-style' in h
+              assert b'r427-unified-invoices' in h and b'pos173DraftAccess' in h and b'r427StaffInvoice' not in h and b'r427InvoiceEntry' not in h
+              Path('output').mkdir(exist_ok=True)
+              Path('output/POS7_R427_Unified1_Themes1_Tools1_Layout1_Art1_Tools28.html').write_bytes(h)
+          PY
+          cp "$apk" output/POS7_R427_Unified1_Themes1_Tools1_Layout1_Art1_Tools28.apk
+          cp /tmp/tools21-comparison.json output/Tools20-Tools21-lab-comparison.json
+          cp /tmp/tools22-verification.json output/Tools22-verification.json
+          cp /tmp/tools23-verification.json output/Tools23-verification.json
+          cp /tmp/tools24-verification.json output/Tools24-verification.json
+          cp /tmp/tools26-verification.json output/Tools26-verification.json
+          cp /tmp/tools27-verification.json output/Tools27-verification.json
+          cp /tmp/tools28-verification.json output/Tools28-verification.json
+          sha256sum output/*.apk output/*.html output/*.json > output/SHA256SUMS.txt
+          printf 'Offline test only; separate application; restore a test copy locally, no cloud sync.\n' > output/README.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: POS7-R427-Unified1-Themes1-Tools1-Layout1-Art1-Tools28
+          path: output/
+          if-no-files-found: error
+      - name: Delete temporary signing material
+        if: always()
+        run: rm -f "$RUNNER_TEMP/pos7-tablet-release.jks"
