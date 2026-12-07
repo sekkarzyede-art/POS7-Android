@@ -1467,6 +1467,14 @@ jobs:
           set -euo pipefail
           p=pos7-release-audit/unified1-tools31/apply_tools31.py
           printf '%s  %s\n' '8fc21684190074e35a13f46afb6b40a8ff9a96bc7dbcfd920a46dd1f89d6435e' "$p" | sha256sum -c -
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('pos7-release-audit/unified1-tools31/apply_tools31.py')
+          s=p.read_text()
+          old="g=root.parent/'build.gradle'"
+          assert s.count(old)==1
+          p.write_text(s.replace(old,"g=root.parent.parent/'build.gradle'",1))
+          PY
           python3 "$p" r305-android/tab2/POS7_Tablet/app/src/main
           test "$(cat /tmp/unified1-tools31.sha)" = 'f5ec86ded772fab37c2f4af4c17943f05ea9c35109d4f49e5ab1f7c8a19bf5e2'
       - name: Set upgrade versionCode
