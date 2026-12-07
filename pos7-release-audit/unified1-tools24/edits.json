@@ -1,0 +1,67 @@
+{
+  "before": "df80a33f759d1879ca92b8bdcd5a51fde43daa0a519c6d454f021db499c5d570",
+  "draft": "41739cc180ac94595983dd32f9f8df22d857e55ba3255cad63ebfbf59b8c21fd",
+  "after": "b4347087d26577538a1bae769ee22a280e6f1337e27726ceb8d84116d74bee09",
+  "edits": [
+    [
+      11543,
+      11544,
+      " const quantities=report.kind==='supplier-products-stock';\n if(!authorized()||!report.rows.length||(quantities&&window.v250CurrentActor?.()?.userId!=='USR-SUPER-1'))return false;\n"
+    ],
+    [
+      11546,
+      11547,
+      "  const width=Number(read().paperDots)===384?384:576,parts=[],money=c=>quantities?Number(c).toLocaleString('en-US',{maximumFractionDigits:12}):(c/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+' $';\n"
+    ],
+    [
+      11557,
+      11557,
+      "    if(quantities){let code='';for(const ch of String(row.barcode||'—')){if(code&&ctx.measureText(code+ch).width>nameWidth){lines.push({code});code='';}code+=ch;}lines.push({code});}\n"
+    ],
+    [
+      11559,
+      11560,
+      "   canvas.height=(first?130:36)+rows.reduce((n,row)=>n+row.height,0)+(last?(quantities?95:65):0)+12;\n"
+    ],
+    [
+      11569,
+      11570,
+      "    row.lines.forEach((line,i)=>typeof line==='string'?text(line,width-18,y+27+i*34,'right','rtl',24,nameWidth):text(line.code,width-18,y+27+i*34,'right','ltr',20,nameWidth));\n"
+    ],
+    [
+      11572,
+      11573,
+      "   if(last){text('المجموع النهائي',width-18,y+40,'right','rtl',24,width*.46);text(money(report.totalCents),18,y+40,'left','ltr',23,width*.46);if(quantities)text('عدد الأصناف: '+report.rows.length+(report.skipped?' | غير مطابقة: '+report.skipped:''),width/2,y+70,'center','rtl',19,width-24);}\n"
+    ],
+    [
+      11578,
+      11579,
+      "  const ok=await pos7SendNativeBluetooth(bytes,'balance-report:'+report.title,true);toast(ok?(quantities?'أُرسل كشف منتجات المورد إلى طابعة Bluetooth':'أُرسل كشف الأرصدة إلى طابعة Bluetooth'):'تعذرت الطباعة؛ تحقّق من الطابعة قبل إعادة المحاولة');return ok;\n"
+    ],
+    [
+      22080,
+      22080,
+      "function supplierProductsData(name,source){\n const norm=v=>String(v??'').trim().replace(/\\s+/g,' ').toLocaleLowerCase();\n const code=v=>String(v??'').trim().replace(/\\s/g,'');\n const byId=new Map(),byCode=new Map(),byName=new Map(),found=new Map(),unmatched=new Set();\n const index=(map,key,p)=>{if(!key)return;if(map.has(key)&&map.get(key)!==p)map.set(key,null);else map.set(key,p);};\n for(const p of source.products||[]){if(!p||p.deleted||p.isDeleted)continue;index(byId,String(p.id??''),p);index(byCode,code(p.barcode),p);index(byName,norm(p.name),p);}\n for(const inv of source.purchases||[]){if(!active(inv)||norm(inv.supplier||inv.party||inv.supplierName)!==norm(name))continue;\n  for(const item of inv.items||[]){if(!item)continue;const id=String(item.productId??''),bc=code(item.barcode),nm=norm(item.name);let p=null;\n   if(id&&byId.has(id)){p=byId.get(id);if(p&&bc&&code(p.barcode)!==bc)p=null;}\n   else if(bc)p=byCode.get(bc);else if(nm)p=byName.get(nm);\n   const qty=p&&p.stock!==null&&p.stock!==undefined&&p.stock!==''?Number(p.stock):NaN;\n   if(!p||!Number.isFinite(qty)){unmatched.add(bc?'code:'+bc:id?'id:'+id:'name:'+nm);continue;}\n   found.set(p,{name:String(p.name||p.barcode||'—'),barcode:code(p.barcode)||'—',cents:qty});\n  }\n }\n const rows=[...found.values()].sort((a,b)=>a.name.localeCompare(b.name,'ar',{numeric:true}));\n return {rows,totalCents:rows.reduce((t,r)=>t+r.cents,0),skipped:unmatched.size};\n}\nfunction supplierProductsReport(name,s){\n if(!alive(s)||!admin())return;\n const r={...supplierProductsData(name,state),kind:'supplier-products-stock',title:'منتجات المورد: '+name,date:new Date().toLocaleString('ar-LB'),firstHeader:'الصنف / الباركود',amountHeader:'الكمية',sessionId:s};\n const ctx=dialog('طباعة منتجات مورد',s);if(!ctx)return;const {area}=ctx;\n const fmt=n=>Number(n).toLocaleString('en-US',{maximumFractionDigits:12});\n add(area,'strong',name);add(area,'p','الكميات الحالية في المخزون — حسب فواتير الشراء غير الملغاة');\n const table=add(area,'table'),head=add(table,'tr');for(const label of ['اسم الصنف','الباركود','الكمية'])add(head,'th',label);\n for(const row of r.rows){const tr=add(table,'tr');add(tr,'td',row.name);add(tr,'td',row.barcode).dir='ltr';add(tr,'td',fmt(row.cents)).dir='ltr';}\n add(area,'strong','المجموع النهائي للكميات: '+fmt(r.totalCents)+' — عدد الأصناف: '+r.rows.length);\n if(r.skipped)add(area,'p','أصناف تاريخية غير مطابقة للمخزون الحالي أو غير صالحة: '+r.skipped+' (مستبعدة من المجموع)');\n if(!r.rows.length)add(area,'p','لا توجد أصناف مطابقة لهذا المورد في المخزون الحالي.');\n const p=add(area,'button','طباعة Bluetooth');p.type='button';p.className='primary';p.disabled=!r.rows.length;\n p.onclick=async()=>{if(!alive(s)||!admin()||p.disabled)return;p.disabled=true;try{await root.pos404PrintNames(r);}finally{if(p.isConnected)p.disabled=false;}};\n}\n"
+    ],
+    [
+      22081,
+      22081,
+      " ['printSupplierProducts','طباعة منتجات مورد',s=>choose('supplier',s,n=>supplierProductsReport(n,s))],\n"
+    ],
+    [
+      22097,
+      22098,
+      "function mount(card){if(!card||!actor())return;const staff=!admin();if(staff&&card.id!=='r420StaffActions')return;const session=actor().sessionId,existing=new Set([...card.querySelectorAll('button[data-command]')].map(b=>b.dataset.command));for(const [id,label,run] of defs){if(staff&&(id==='editLatestSale'||id==='printSupplierProducts'||!root.r427ShortcutPolicy.allowed(id,session)))continue;if(existing.has(id))continue;const s=staff?Object.freeze({id,session}):session;const b=add(card,'button');b.type='button';b.dataset.command=id;b.dataset.r427Print='1';b.title=label;b.setAttribute('aria-label',label);const icon=add(b,'span');icon.className='r407-circle';icon.setAttribute('aria-hidden','true');const img=add(icon,'img');img.src=id==='printSupplierProducts'?'r427-print/printLatestSupplierPurchase.webp':id==='editLatestSale'?'r427-print/editLatestCustomerSale.webp':(root.r427Tools?.art(id)||'r427-print/'+id+'.webp');img.alt='';img.width=176;img.height=132;img.decoding='async';img.loading='eager';img.draggable=false;img.addEventListener('error',()=>{if(id!=='printLatestSale')img.src='r427-print/printLatestSale.webp';},{once:true});add(b,'span',label);b.onclick=()=>{if(!alive(s))return root.r420Reject(null,label);try{run(s)}catch(e){toast(e.message||'تعذر تنفيذ الأمر');}};}}\n"
+    ],
+    [
+      22223,
+      22224,
+      " ['printing','الطباعة عبر Bluetooth','#eef3ff','#cfdaf0',['printerCard','printSupplierProducts','printLatestSale','printLatestCustomerSale','printLatestSupplierPurchase','printCustomerBalance','printSupplierBalance','printLatestCustomerReceipt','printLatestSupplierPayment','printExpensesDay','printExpensesMonth','printPaymentsDay','printReceiptsDay','dailyCashPrint','customerBalancesPrint','supplierBalancesPrint','choosePrinter','printCurrency','receiptAppearance']],\n"
+    ],
+    [
+      22405,
+      22406,
+      " ['printing','الطباعة عبر Bluetooth','#eef3ff','#cfdaf0',['printerCard','printSupplierProducts','printLatestSale','printLatestCustomerSale','printLatestSupplierPurchase','printCustomerBalance','printSupplierBalance','printLatestCustomerReceipt','printLatestSupplierPayment','printExpensesDay','printExpensesMonth','printPaymentsDay','printReceiptsDay','dailyCashPrint','customerBalancesPrint','supplierBalancesPrint','choosePrinter','printCurrency','receiptAppearance']],\n"
+    ]
+  ]
+}
