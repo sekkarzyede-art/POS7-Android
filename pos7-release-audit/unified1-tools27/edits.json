@@ -1,0 +1,91 @@
+{
+  "before": "ec7d561e6060672bd23bc9f4678ca0868bf96e3f0c098708f9b531d7eca1e7cd",
+  "after": "124f7db6af617a4de3573bbedb888dc5a56496205be4e02105f071d4306906e7",
+  "edits": [
+    [
+      938,
+      939,
+      "<div id=\"pos7-store2-r215-banner\" dir=\"rtl\">المتجر الثاني — قاعدة مستقلة • 485.7.229-r427-permissions-lab-unified1-themes1-tools1-layout1-art1-tools2-tools3-tools4-purchase1-tools5-tools6-tools7-tools8-tools9-tools10-tools11-tools12-tools13-tools14-tools15-tools16-tools17-tools18-tools19-tools20-tools21-tools22-tools23-tools24-tools26-tools27 — OFFLINE TEST</div>\n"
+    ],
+    [
+      1380,
+      1381,
+      "<details class=\"panel\" id=\"r427About7\"><summary>حول البرنامج</summary><div class=\"r427AboutBody\"><b>سكر زيادة</b><div>رقم النسخة</div><span id=\"r427AboutVersion7\" dir=\"ltr\">485.7.229-r427-permissions-lab-unified1-themes1-tools1-layout1-art1-tools2-tools3-tools4-purchase1-tools5-tools6-tools7-tools8-tools9-tools10-tools11-tools12-tools13-tools14-tools15-tools16-tools17-tools18-tools19-tools20-tools21-tools22-tools23-tools24-tools26-tools27</span></div></details>\n"
+    ],
+    [
+      11615,
+      11616,
+      "   text(report.title,width/2,30,'center','rtl',25);text(report.date,width/2,60,'center','rtl',18);text('الأصناف '+(done+1)+' — '+end+' / '+report.rows.length,width/2,87,'center','rtl',19);text(report.countOnly?'الأصناف التي كميتها صفر':'القيمة بسعر التكلفة (USD)',width/2,115,'center','rtl',19);rule(128);\n"
+    ],
+    [
+      11617,
+      11619,
+      "   for(const x of rows){for(const line of x.names){text(line,width-margin,y+23,'right','rtl',23);y+=30;}for(const line of x.codes){text(line,width-margin,y+19,'right','ltr',19);y+=25;}text('الكمية: '+qty(x.row.qty),width-margin,y+24,'right','rtl',21,report.countOnly?usable:usable*.47);if(!report.countOnly)text(money(x.row.cents),margin,y+24,'left','ltr',21,usable*.47);y+=38;rule(y-4);}\n   if(last){if(report.countOnly){text('المجموع النهائي لعدد الأصناف المنتهية',width/2,y+37,'center','rtl',23);text(report.rows.length+' صنف',width/2,y+76,'center','rtl',27);}else{text('عدد الأصناف: '+report.rows.length,width/2,y+27,'center','rtl',21);text('المجموع النهائي بالقيمة',width/2,y+57,'center','rtl',23);text(money(report.totalCents),width/2,y+91,'center','ltr',27);}}\n"
+    ],
+    [
+      20886,
+      20887,
+      " let badge=document.getElementById('pos7HeaderVersion');if(!badge){badge=document.createElement('span');badge.id='pos7HeaderVersion';header.append(badge);}badge.textContent='485.7.229-r427-permissions-lab-unified1-themes1-tools1-layout1-art1-tools2-tools3-tools4-purchase1-tools5-tools6-tools7-tools8-tools9-tools10-tools11-tools12-tools13-tools14-tools15-tools16-tools17-tools18-tools19-tools20-tools21-tools22-tools23-tools24-tools26-tools27';badge.setAttribute('aria-label','إصدار البرنامج 485.7.229-r427-permissions-lab-unified1-themes1-tools1-layout1-art1-tools2-tools3-tools4-purchase1-tools5-tools6-tools7-tools8-tools9-tools10-tools11-tools12-tools13-tools14-tools15-tools16-tools17-tools18-tools19-tools20-tools21-tools22-tools23-tools24-tools26-tools27 (مرشح دمج الصلاحيات)');\n"
+    ],
+    [
+      22161,
+      22162,
+      "function stockValueData(mode,source){\n if(!['negative','available','zero'].includes(mode))throw Error('نوع كشف المخزون غير صالح');\n"
+    ],
+    [
+      22168,
+      22169,
+      "  const qty=Number(p.stock);if(mode==='negative'?qty>=0:mode==='available'?qty<=0:qty!==0)continue;\n  if(mode==='zero'){rows.push(Object.freeze({name,barcode,qty:0,cents:0}));continue;}\n"
+    ],
+    [
+      22178,
+      22179,
+      "function stockValuesReport(mode,s){\n"
+    ],
+    [
+      22180,
+      22182,
+      " const countOnly=mode==='zero',title=mode==='negative'?'المنتجات السالبة':countOnly?'المنتجات المنتهية':'المنتجات المتوفرة';\n const r=Object.freeze({...stockValueData(mode,state),kind:'stock-values',countOnly,title,date:new Date().toLocaleString('ar-LB'),sessionId:s});\n"
+    ],
+    [
+      22184,
+      22186,
+      " add(area,'p',countOnly?'يشمل الأصناف التي كميتها تساوي صفراً فقط.':'القيمة = الكمية الحالية × سعر التكلفة بالدولار. المجموع هو مجموع قيم السطور بعد التقريب إلى سنت.');\n add(area,'strong',countOnly?'المجموع النهائي لعدد الأصناف المنتهية: '+r.rows.length+' صنف':'عدد الأصناف: '+r.rows.length+' — المجموع النهائي: '+money(r.totalCents));\n"
+    ],
+    [
+      22189,
+      22190,
+      " function render(){table.replaceChildren();const head=add(table,'tr');for(const t of (countOnly?['اسم الصنف','الباركود','الكمية']:['اسم الصنف','الباركود','الكمية','القيمة $']))add(head,'th',t);for(const row of r.rows.slice(page*size,(page+1)*size)){const tr=add(table,'tr');add(tr,'td',row.name);add(tr,'td',row.barcode).dir='ltr';add(tr,'td',qty(row.qty)).dir='ltr';if(!countOnly)add(tr,'td',money(row.cents)).dir='ltr';}label.textContent=' '+(page+1)+' / '+pages+' ';prev.disabled=page===0;next.disabled=page+1>=pages;}\n"
+    ],
+    [
+      22199,
+      22201,
+      " ['printStockNegative','طباعة المنتجات السالبة',s=>stockValuesReport('negative',s)],\n ['printStockNonNegative','طباعة المنتجات المتوفرة',s=>stockValuesReport('available',s)],\n ['printStockZero','طباعة المنتجات المنتهية',s=>stockValuesReport('zero',s)],\n"
+    ],
+    [
+      22218,
+      22219,
+      "function mount(card){if(!card||!actor())return;const staff=!admin();if(staff&&card.id!=='r420StaffActions')return;const session=actor().sessionId,existing=new Set([...card.querySelectorAll('button[data-command]')].map(b=>b.dataset.command));for(const [id,label,run] of defs){if(staff&&(id==='editLatestSale'||id==='printSupplierProducts'||id==='printStockNegative'||id==='printStockNonNegative'||id==='printStockZero'||!root.r427ShortcutPolicy.allowed(id,session)))continue;if(existing.has(id))continue;const s=staff?Object.freeze({id,session}):session;const b=add(card,'button');b.type='button';b.dataset.command=id;b.dataset.r427Print='1';b.title=label;b.setAttribute('aria-label',label);const icon=add(b,'span');icon.className='r407-circle';icon.setAttribute('aria-hidden','true');const img=add(icon,'img');img.src=id==='printStockNegative'?'r413-icons/inventoryReports.webp':id==='printStockNonNegative'?'r413-icons/stock.webp':id==='printStockZero'?'r427-quick/stockZero.webp':id==='printSupplierProducts'?'r427-print/printLatestSupplierPurchase.webp':id==='editLatestSale'?'r427-print/editLatestCustomerSale.webp':(root.r427Tools?.art(id)||'r427-print/'+id+'.webp');img.alt='';img.width=176;img.height=132;img.decoding='async';img.loading='eager';img.draggable=false;img.addEventListener('error',()=>{if(id!=='printLatestSale')img.src='r427-print/printLatestSale.webp';},{once:true});add(b,'span',label);b.onclick=()=>{if(!alive(s))return root.r420Reject(null,label);try{run(s)}catch(e){toast(e.message||'تعذر تنفيذ الأمر');}};}}\n"
+    ],
+    [
+      22341,
+      22342,
+      " ['stock','المخزون','#eff9f8','#cde5e2',['stock','newProduct','newCategory','name','price','quantity','r427StockMinimum','r427StockZero','printStockNegative','printStockNonNegative','printStockZero','negativeStockSale','cost','productMovementMonth','inventoryReports','productPhoto','syncProductPhotos','expiryAlerts','mostProfit','leastProfit','bestSelling','dormantProducts','moveDormantStock','monthlyProductProfit','monthlyCategoryProfit','r423Inventory','r423Dormant']],\n"
+    ],
+    [
+      22344,
+      22345,
+      " ['printing','الطباعة عبر Bluetooth','#eef3ff','#cfdaf0',['printerCard','printSupplierProducts','printLatestSale','printLatestCustomerSale','printLatestSupplierPurchase','printCustomerBalance','printSupplierBalance','printLatestCustomerReceipt','printLatestSupplierPayment','printExpensesDay','printExpensesMonth','printPaymentsDay','printReceiptsDay','dailyCashPrint','customerBalancesPrint','supplierBalancesPrint','choosePrinter','printCurrency','receiptAppearance']],\n"
+    ],
+    [
+      22523,
+      22524,
+      " ['stock','المخزون','#eff9f8','#cde5e2',['stock','newProduct','newCategory','name','price','quantity','r427StockMinimum','r427StockZero','printStockNegative','printStockNonNegative','printStockZero','negativeStockSale','cost','productMovementMonth','inventoryReports','productPhoto','syncProductPhotos','expiryAlerts','mostProfit','leastProfit','bestSelling','dormantProducts','moveDormantStock','monthlyProductProfit','monthlyCategoryProfit','r423Inventory','r423Dormant']],\n"
+    ],
+    [
+      22526,
+      22527,
+      " ['printing','الطباعة عبر Bluetooth','#eef3ff','#cfdaf0',['printerCard','printSupplierProducts','printLatestSale','printLatestCustomerSale','printLatestSupplierPurchase','printCustomerBalance','printSupplierBalance','printLatestCustomerReceipt','printLatestSupplierPayment','printExpensesDay','printExpensesMonth','printPaymentsDay','printReceiptsDay','dailyCashPrint','customerBalancesPrint','supplierBalancesPrint','choosePrinter','printCurrency','receiptAppearance']],\n"
+    ]
+  ]
+}
