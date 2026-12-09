@@ -1506,11 +1506,27 @@ jobs:
           assert sha(raw)=='ed3f8cc1b775bb4efee3070123fba8369887ef0ebde625fbb08dd6978efffd0a'
           patch=Path('pos7-release-audit/unified1-tools39/manager.patch.html').read_bytes()
           assert sha(patch)=='cb39ac3373c149355642f28ad1e34ebbde78a3d4453da0051cc58aba479489e1',sha(patch)
+          # Reject untrusted non-numeric goal values and allowlist imported decision fields.
+          src=patch.decode()
+          i=src.index('const markup=')+len('const markup=')
+          child,j=json.JSONDecoder().raw_decode(src[i:])
+          def replace(a,b):
+              global child
+              assert child.count(a)==1,(a,child.count(a))
+              child=child.replace(a,b,1)
+          replace("${goals.profit??''}","${esc(F(goals.profit)&&goals.profit>0?goals.profit:'')}")
+          replace("${goals.receipts??''}","${esc(F(goals.receipts)&&goals.receipts>0?goals.receipts:'')}")
+          replace("let v=JSON.parse(await e.target.files[0].text());if(v.schema!=='manager-decisions-only-v1'||!Array.isArray(v.records))throw Error('نوع الملف');", "let f=e.target.files[0];if(!f||f.size>2*1024*1024)throw Error('حجم الملف');let v=JSON.parse(await f.text());if(!v||v.schema!=='manager-decisions-only-v1'||!Array.isArray(v.records)||v.records.length>2000)throw Error('نوع الملف');")
+          replace("({...x,id:String(i+1),executed:","({title:x.title.slice(0,500),source:x.source,entity:x.entity.slice(0,500),kind:typeof x.kind==='string'?x.kind.slice(0,100):'',cancelled:x.cancelled===true,id:String(i+1),executed:")
+          replace("goals=v.goals??goals;", "goals={profit:F(v.goals?.profit)&&v.goals.profit>0?v.goals.profit:null,receipts:F(v.goals?.receipts)&&v.goals.receipts>0?v.goals.receipts:null};")
+          patch=(src[:i]+json.dumps(child,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+src[i+j:]).encode()
+          assert sha(patch)=='f70b24e7b92468d3984a17cdfa58b04130261632aa88d84f442916b6e72b05c2',sha(patch)
+          Path('/tmp/tools39-hardened.patch.html').write_bytes(patch)
           old=b'-tools37-tools38'
           new=b'-tools37-tools38-tools39'
           assert raw.count(old)==4 and old not in patch
           result=raw.replace(old,new)+b'\n'+patch
-          assert sha(result)=='2c0c34c7f001b1dc1bb971d6aa79ef5db87c98e293bcf63efc8f6aa6cf1e88ef',sha(result)
+          assert sha(result)=='a71a34a2b3b12496463c41e0b177094ceecde7c5612ec21aa231e31ef2db5450',sha(result)
           assert result[:-len(patch)-1].replace(new,old)==raw
           assert b'POS7_Backup_2026-12-04' not in patch
           assert b'pos39-manager-readonly' in patch and b'connect-src' in patch
@@ -1663,7 +1679,7 @@ jobs:
           cp /tmp/tools38-verification.json output/Tools38-verification.json
           cp /tmp/tools38-readable-patch.py output/Tools38-source.py
           cp /tmp/tools39-verification.json output/Tools39-verification.json
-          cp pos7-release-audit/unified1-tools39/manager.patch.html output/Tools39-manager.patch.html
+          cp /tmp/tools39-hardened.patch.html output/Tools39-manager.patch.html
           sha256sum output/*.apk output/*.html output/*.json output/*.py > output/SHA256SUMS.txt
           printf 'Offline test only; separate application; restore a test copy locally, no cloud sync.\n' > output/README.txt
       - uses: actions/upload-artifact@v4
