@@ -3,7 +3,7 @@ name: Build isolated Tab2 Tools40 Urgent Hotfix
 on:
   push:
     branches: [feat/tab2-tools40-urgent-hotfix]
-    paths: ['pos7-release-audit/unified1-tools40/POS7-Tab2-Tools40-Urgent-Hotfix.html']
+    paths: ['POS7-Tab2-Tools40-Urgent-Hotfix.html']
   workflow_dispatch:
     inputs:
       installed_version_code:
@@ -1561,7 +1561,7 @@ jobs:
           p=app/'src/main/assets/index.html'
           sha=lambda b:hashlib.sha256(b).hexdigest()
           assert sha(p.read_bytes())=='a71a34a2b3b12496463c41e0b177094ceecde7c5612ec21aa231e31ef2db5450'
-          raw=Path('pos7-release-audit/unified1-tools40/POS7-Tab2-Tools40-Urgent-Hotfix.html').read_bytes()
+          raw=Path('POS7-Tab2-Tools40-Urgent-Hotfix.html').read_bytes()
           assert sha(raw)=='b0d48d53c69bbbc4ab0cb25f27a588dae5462d95e59d4292d192ee9b56bb8857'
           assert b'posHotfixSupplierLedger' in raw and b'recoveredNative' in raw
           old=b'-tools37-tools38-tools39'
