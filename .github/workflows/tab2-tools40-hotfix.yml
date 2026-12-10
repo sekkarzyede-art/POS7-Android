@@ -3,7 +3,7 @@ name: Build isolated Tab2 Tools40 Urgent Hotfix
 on:
   push:
     branches: [feat/tab2-tools40-urgent-hotfix]
-    paths: ['POS7-Tab2-Tools40-Urgent-Hotfix.html']
+    paths: ['POS7-Tab2-Tools40-Combined-Hotfix.html']
   workflow_dispatch:
     inputs:
       installed_version_code:
@@ -1561,14 +1561,14 @@ jobs:
           p=app/'src/main/assets/index.html'
           sha=lambda b:hashlib.sha256(b).hexdigest()
           assert sha(p.read_bytes())=='a71a34a2b3b12496463c41e0b177094ceecde7c5612ec21aa231e31ef2db5450'
-          raw=Path('POS7-Tab2-Tools40-Urgent-Hotfix.html').read_bytes()
-          assert sha(raw)=='b0d48d53c69bbbc4ab0cb25f27a588dae5462d95e59d4292d192ee9b56bb8857'
+          raw=Path('POS7-Tab2-Tools40-Combined-Hotfix.html').read_bytes()
+          assert sha(raw)=='7e6df657293c2a76d86acbe00a13859a3a4aa3f903ae891a5a9043876ef159a9'
           assert b'posHotfixSupplierLedger' in raw and b'recoveredNative' in raw
           old=b'-tools37-tools38-tools39'
           new=old+b'-tools40-hotfix'
           assert raw.count(old)==4
           result=raw.replace(old,new)
-          assert sha(result)=='f5c54275da7135d9948a265c5ce614ad5c3af3d2c564e5c9fba589931a06b7ea'
+          assert sha(result)=='facd11eed6f3d2f5dca9100a528b9f29a95b69b5bfb05657430695b5b736d1cb'
           class P(HTMLParser):
               def __init__(self):super().__init__();self.active=False;self.s=[]
               def handle_starttag(self,t,a):
@@ -1695,9 +1695,9 @@ jobs:
               assert b'r427-shortcut-policy' in h and b'r427PrintStaffReceipt' in h and b'r427PrintStaffVoucher' in h and b'r427-staff-preview-style' in h
               assert b'r427-unified-invoices' in h and b'pos173DraftAccess' in h and b'r427StaffInvoice' not in h and b'r427InvoiceEntry' not in h
               Path('output').mkdir(exist_ok=True)
-              Path('output/POS7_Tab2_Tools40_Urgent_Hotfix.html').write_bytes(h)
+              Path('output/POS7_Tab2_Tools40_Combined_Hotfix.html').write_bytes(h)
           PY
-          cp "$apk" output/POS7_Tab2_Tools40_Urgent_Hotfix.apk
+          cp "$apk" output/POS7_Tab2_Tools40_Combined_Hotfix.apk
           cp /tmp/tools21-comparison.json output/Tools20-Tools21-lab-comparison.json
           cp /tmp/tools22-verification.json output/Tools22-verification.json
           cp /tmp/tools23-verification.json output/Tools23-verification.json
@@ -1722,7 +1722,7 @@ jobs:
           printf 'Offline test only; separate application; restore a test copy locally, no cloud sync.\n' > output/README.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: POS7-Tab2-Tools40-Urgent-Hotfix
+          name: POS7-Tab2-Tools40-Combined-Hotfix
           path: output/
           if-no-files-found: error
       - name: Delete temporary signing material
