@@ -38,7 +38,12 @@ const h=fs.readFileSync(process.argv[2],'utf8'),get=id=>h.split('<script id="'+i
  await input.fill('123456789999');await input.press('Tab');assert.equal(await qty(),3);assert(await input.evaluate(e=>e===document.activeElement));
  assert.equal(await p.evaluate(()=>supplierFocus),0);assert.equal(await supplier.inputValue(),'');
  // Intentional supplier selection and ordinary keyboard traversal must still work.
- await input.fill('');await input.press('Tab');assert(await supplier.evaluate(e=>e===document.activeElement));
+ await input.fill('');await input.focus();assert.equal(await input.inputValue(),'');assert(await input.evaluate(e=>e===document.activeElement));
+ // Send one real Tab from the confirmed search focus, then observe the browser's focus transition.
+ await p.keyboard.press('Tab');
+ try {await p.waitForFunction(()=>document.activeElement===document.getElementById('pos189SupplierQuickName'),null,{timeout:1500});}
+ catch(e){throw new Error('Ordinary Tab did not reach supplier: '+JSON.stringify(await p.evaluate(()=>({activeId:document.activeElement?.id,activeTag:document.activeElement?.tagName,supplierFocus,search:document.getElementById('pSearch').value}))),{cause:e});}
+ assert(await supplier.evaluate(e=>e===document.activeElement));assert.equal(await p.evaluate(()=>supplierFocus),1);assert.equal(await qty(),3);
  await supplier.fill('مورد تجريبي');assert.equal(await supplier.inputValue(),'مورد تجريبي');assert.equal(await qty(),3);
  await input.fill('12345678');await p.evaluate(()=>actor={userId:'other',sessionId:'B'});await p.waitForTimeout(220);assert.equal(await qty(),3);
  await browser.close();console.log('PASS real indexed lookup and basket handler; Tab and Enter scanner suffixes, delayed suffix, no double-add, no supplier focus, unknown/frozen, intentional supplier and session guard.');
