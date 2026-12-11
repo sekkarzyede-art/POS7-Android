@@ -1,9 +1,6 @@
 
 name: Build isolated Tab2 Tools42 Purchase Edit
 on:
-  push:
-    branches: [feat/tab2-tools42-purchase-edit]
-    paths: ['.github/workflows/tab2-tools40-hotfix.yml']
   workflow_dispatch:
     inputs:
       installed_version_code:
@@ -1657,6 +1654,19 @@ jobs:
           old='-tools40-hotfix-tools41-performance'
           assert v.count(old)==1
           g.write_text(v.replace(old,old+'-tools42-purchase-edit'))
+          Path('/tmp/unified1-tools39.sha').write_text(digest)
+          PY
+      - name: Apply bounded returns search and quantity update optimization
+        run: |
+          set -euo pipefail
+          app=r305-android/tab2/POS7_Tablet/app
+          python3 pos7-release-audit/unified1-tools42/apply_return_speed.py "$app/src/main/assets/index.html"
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          p=Path('r305-android/tab2/POS7_Tablet/app/src/main/assets/index.html')
+          digest=hashlib.sha256(p.read_bytes()).hexdigest()
+          assert digest=='568e6cc7de3c11603f95a8a1d5f7bfce0efae49203eacff2949ddf66e7b233e5'
           Path('/tmp/unified1-tools39.sha').write_text(digest)
           PY
       - name: Set upgrade versionCode
