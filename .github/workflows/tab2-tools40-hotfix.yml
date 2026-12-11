@@ -1718,6 +1718,14 @@ jobs:
           g.write_text(v.replace(old.decode(),'42.0'))
           Path('/tmp/unified1-tools39.sha').write_text(digest)
           PY
+      - name: Unify detailed product report with signed manual stock movements
+        run: |
+          set -euo pipefail
+          app=r305-android/tab2/POS7_Tablet/app
+          python3 pos7-release-audit/unified1-tools42/apply_manual_movement.py "$app/src/main/assets/index.html"
+          actual=$(sha256sum "$app/src/main/assets/index.html" | awk '{print $1}')
+          test "$actual" = '776c69d2cd6f04dad7cccacc4bdb82154b6de5e4c971a697e055dfbea73829c5'
+          printf '%s' "$actual" > /tmp/unified1-tools39.sha
       - name: Set upgrade versionCode
         env:
           INSTALLED_CODE: ${{ inputs.installed_version_code }}
