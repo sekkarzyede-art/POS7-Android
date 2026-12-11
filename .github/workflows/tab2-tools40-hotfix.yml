@@ -1677,6 +1677,28 @@ jobs:
           actual=$(sha256sum "$app/src/main/assets/index.html" | awk '{print $1}')
           test "$actual" = '7a8218e7cd5f757b50bf728d8fba897f68b085bca1a4df7de9a1240cfb41c887'
           printf '%s' "$actual" > /tmp/unified1-tools39.sha
+      - name: Install read-only stock statement
+        run: |
+          set -euo pipefail
+          node --check pos7-release-audit/unified1-tools42/stock-ledger.js
+          python3 - <<'PY'
+          import hashlib
+          from pathlib import Path
+          p=Path('r305-android/tab2/POS7_Tablet/app/src/main/assets/index.html')
+          raw=p.read_bytes()
+          assert hashlib.sha256(raw).hexdigest()=='7a8218e7cd5f757b50bf728d8fba897f68b085bca1a4df7de9a1240cfb41c887'
+          h=raw.decode('utf-8')
+          marker='onclick="pos742RunProductMovement(true)">حركة الصنف لزبون محدد</button></div>'
+          assert h.count(marker)==1
+          new=marker.replace('</div>','<button type="button" class="secondary" onclick="pos42OpenStockLedger()">كشف حساب الصنف — جميع الحركات</button></div>')
+          js=Path('pos7-release-audit/unified1-tools42/stock-ledger.js').read_text()
+          assert hashlib.sha256(js.encode()).hexdigest()=='b47d2a8996eaaeaa76de71e3f9100b2fb2ced8645aa6895bd6eaa8cb87de0795'
+          out=(h.replace(marker,new,1)+'\n<script id="pos42-stock-ledger">\n'+js+'</script>\n').encode()
+          digest=hashlib.sha256(out).hexdigest()
+          assert digest=='583f1ea16d08cb682dd4b819fb9527de6ad59312057cd9637e6a7ea33d98b2ec'
+          p.write_bytes(out)
+          Path('/tmp/unified1-tools39.sha').write_text(digest)
+          PY
       - name: Set upgrade versionCode
         env:
           INSTALLED_CODE: ${{ inputs.installed_version_code }}
