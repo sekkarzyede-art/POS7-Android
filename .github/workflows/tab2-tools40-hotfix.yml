@@ -1,6 +1,9 @@
 
 name: Build isolated Tab2 Tools42 Purchase Edit
 on:
+  push:
+    branches: [feat/tab2-tools42-purchase-edit]
+    paths: ['.github/workflows/tab2-tools40-hotfix.yml']
   workflow_dispatch:
     inputs:
       installed_version_code:
@@ -1656,19 +1659,6 @@ jobs:
           g.write_text(v.replace(old,old+'-tools42-purchase-edit'))
           Path('/tmp/unified1-tools39.sha').write_text(digest)
           PY
-      - name: Apply bounded returns search and quantity update optimization
-        run: |
-          set -euo pipefail
-          app=r305-android/tab2/POS7_Tablet/app
-          python3 pos7-release-audit/unified1-tools42/apply_return_speed.py "$app/src/main/assets/index.html"
-          python3 - <<'PY'
-          from pathlib import Path
-          import hashlib
-          p=Path('r305-android/tab2/POS7_Tablet/app/src/main/assets/index.html')
-          digest=hashlib.sha256(p.read_bytes()).hexdigest()
-          assert digest=='568e6cc7de3c11603f95a8a1d5f7bfce0efae49203eacff2949ddf66e7b233e5'
-          Path('/tmp/unified1-tools39.sha').write_text(digest)
-          PY
       - name: Apply verified return search speed and sales invoice scope
         run: |
           set -euo pipefail
@@ -1707,6 +1697,27 @@ jobs:
           actual=$(sha256sum "$app/src/main/assets/index.html" | awk '{print $1}')
           test "$actual" = '07824da1ab41873e695680d99cfe48a1fcc0046db62aa6179fbca00bf5b24daa'
           printf '%s' "$actual" > /tmp/unified1-tools39.sha
+      - name: Set short release version 42.0
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          app=Path('r305-android/tab2/POS7_Tablet/app')
+          p=app/'src/main/assets/index.html'
+          raw=p.read_bytes()
+          assert hashlib.sha256(raw).hexdigest()=='07824da1ab41873e695680d99cfe48a1fcc0046db62aa6179fbca00bf5b24daa'
+          old=b'485.7.229-r427-permissions-lab-unified1-themes1-tools1-layout1-art1-tools2-tools3-tools4-purchase1-tools5-tools6-tools7-tools8-tools9-tools10-tools11-tools12-tools13-tools14-tools15-tools16-tools17-tools18-tools19-tools20-tools21-tools22-tools23-tools24-tools26-tools27-tools28-tools29-tools30-tools31-tools32-tools33-tools34-tools35-tools36-tools37-tools38-tools39-tools40-hotfix-tools41-performance-tools42-purchase-edit'
+          assert raw.count(old)==4
+          out=raw.replace(old,b'42.0')
+          digest=hashlib.sha256(out).hexdigest()
+          assert digest=='35f06742795d4e48565a4aef7788d9a49d82e712693d54b67be06febbc72275a'
+          p.write_bytes(out)
+          g=app/'build.gradle'
+          v=g.read_text()
+          assert v.count(old.decode())==1
+          g.write_text(v.replace(old.decode(),'42.0'))
+          Path('/tmp/unified1-tools39.sha').write_text(digest)
+          PY
       - name: Set upgrade versionCode
         env:
           INSTALLED_CODE: ${{ inputs.installed_version_code }}
@@ -1765,7 +1776,7 @@ jobs:
           "$sdk/apksigner" verify --verbose "$apk"
           actual=$("$sdk/apksigner" verify --print-certs "$apk" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print $2}' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')
           test "$actual" = "$POS7_SIGNING_CERT_SHA256"
-          "$sdk/aapt" dump badging "$apk" | grep -F "package: name='com.sokkarzeyedeh.pos7.permissionslab427' versionCode='$POS7_VERSION_CODE' versionName='485.7.229-r427-permissions-lab-unified1-themes1-tools1-layout1-art1-tools2-tools3-tools4-purchase1-tools5-tools6-tools7-tools8-tools9-tools10-tools11-tools12-tools13-tools14-tools15-tools16-tools17-tools18-tools19-tools20-tools21-tools22-tools23-tools24-tools26-tools27-tools28-tools29-tools30-tools31-tools32-tools33-tools34-tools35-tools36-tools37-tools38-tools39-tools40-hotfix-tools41-performance-tools42-purchase-edit'"
+          "$sdk/aapt" dump badging "$apk" | grep -F "package: name='com.sokkarzeyedeh.pos7.permissionslab427' versionCode='$POS7_VERSION_CODE' versionName='42.0'"
           "$sdk/aapt" dump badging "$apk" > /tmp/bt1-badging.txt
           grep -Fx "application-label:'سكر زيادة'" /tmp/bt1-badging.txt
           if grep -E '^(application-label|launchable-activity:).*تجربة' /tmp/bt1-badging.txt; then echo 'Unexpected trial launcher label'; exit 1; fi
@@ -1798,7 +1809,7 @@ jobs:
                   assert len(data)==v['bytes'] and hashlib.sha256(data).hexdigest()==v['sha256'],key
               assert h.count(b'id="pos7-r429-themes"')==1 and h.count(b'id="pos7-r429-theme-style"')==1
               assert b'function batchCommit(ctx)' in h and b'r427StockMinimum' in h and b'r427StockZero' in h
-              assert b"badge.textContent='485.7.229-r427-permissions-lab-unified1-themes1-tools1-layout1-art1-tools2-tools3-tools4-purchase1-tools5-tools6-tools7-tools8-tools9-tools10-tools11-tools12-tools13-tools14-tools15-tools16-tools17-tools18-tools19-tools20-tools21-tools22-tools23-tools24-tools26-tools27-tools28-tools29-tools30-tools31-tools32-tools33-tools34-tools35-tools36-tools37-tools38-tools39-tools40-hotfix-tools41-performance-tools42-purchase-edit'" in h
+              assert b"badge.textContent='42.0'" in h
               for n in ('restore_transfer.js','local_restore_r323.js','same_device_r324.js','r331_storage_settings.js','r333_storage_dashboard.js'):
                   assert 'assets/'+n in z.namelist(),n
               assert any(n.startswith('assets/r425-art/') for n in z.namelist())
