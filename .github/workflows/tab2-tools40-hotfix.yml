@@ -1,5 +1,5 @@
 
-name: Build isolated Tab2 Tools42 Purchase Edit
+name: Build isolated Tab2 V42.1 Manual Stock Movement
 on:
   push:
     branches: [feat/tab2-tools42-purchase-edit]
@@ -1726,6 +1726,29 @@ jobs:
           actual=$(sha256sum "$app/src/main/assets/index.html" | awk '{print $1}')
           test "$actual" = '776c69d2cd6f04dad7cccacc4bdb82154b6de5e4c971a697e055dfbea73829c5'
           printf '%s' "$actual" > /tmp/unified1-tools39.sha
+      - name: Set V42.1 short release version and verify manual movement report
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib
+          from pathlib import Path
+          app=Path('r305-android/tab2/POS7_Tablet/app')
+          p=app/'src/main/assets/index.html'
+          raw=p.read_bytes()
+          assert hashlib.sha256(raw).hexdigest()=='776c69d2cd6f04dad7cccacc4bdb82154b6de5e4c971a697e055dfbea73829c5'
+          assert raw.count(b'42.0')==4
+          out=raw.replace(b'42.0',b'42.1')
+          digest=hashlib.sha256(out).hexdigest()
+          assert digest=='6b3c9641d83831ff8c5c8398fc937078037d15f48696cb8207ffed3ad8ad053a'
+          assert b'root.pos42RenderStockMovement=renderStockMovement;' in out
+          assert b'return window.pos42RenderStockMovement(p,from,to);' in out
+          p.write_bytes(out)
+          g=app/'build.gradle'
+          v=g.read_text()
+          assert v.count('42.0')==1
+          g.write_text(v.replace('42.0','42.1'))
+          Path('/tmp/unified1-tools39.sha').write_text(digest)
+          PY
       - name: Set upgrade versionCode
         env:
           INSTALLED_CODE: ${{ inputs.installed_version_code }}
@@ -1734,7 +1757,7 @@ jobs:
           import os
           raw=os.getenv('INSTALLED_CODE','').strip()
           if raw and (not raw.isascii() or not raw.isdecimal()):raise SystemExit('Invalid installed code')
-          code=max(2001900003,2001900000+int(os.environ['GITHUB_RUN_NUMBER']),int(raw)+1 if raw else 0)
+          code=max(2001900005,2001900000+int(os.environ['GITHUB_RUN_NUMBER']),int(raw)+1 if raw else 0)
           if code>2100000000:raise SystemExit('versionCode exceeds Android limit')
           with open(os.environ['GITHUB_ENV'],'a') as f:f.write(f'POS7_VERSION_CODE={code}\n')
           print('New tablet versionCode:',code)
@@ -1784,7 +1807,7 @@ jobs:
           "$sdk/apksigner" verify --verbose "$apk"
           actual=$("$sdk/apksigner" verify --print-certs "$apk" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print $2}' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')
           test "$actual" = "$POS7_SIGNING_CERT_SHA256"
-          "$sdk/aapt" dump badging "$apk" | grep -F "package: name='com.sokkarzeyedeh.pos7.permissionslab427' versionCode='$POS7_VERSION_CODE' versionName='42.0'"
+          "$sdk/aapt" dump badging "$apk" | grep -F "package: name='com.sokkarzeyedeh.pos7.permissionslab427' versionCode='$POS7_VERSION_CODE' versionName='42.1'"
           "$sdk/aapt" dump badging "$apk" > /tmp/bt1-badging.txt
           grep -Fx "application-label:'سكر زيادة'" /tmp/bt1-badging.txt
           if grep -E '^(application-label|launchable-activity:).*تجربة' /tmp/bt1-badging.txt; then echo 'Unexpected trial launcher label'; exit 1; fi
@@ -1817,7 +1840,7 @@ jobs:
                   assert len(data)==v['bytes'] and hashlib.sha256(data).hexdigest()==v['sha256'],key
               assert h.count(b'id="pos7-r429-themes"')==1 and h.count(b'id="pos7-r429-theme-style"')==1
               assert b'function batchCommit(ctx)' in h and b'r427StockMinimum' in h and b'r427StockZero' in h
-              assert b"badge.textContent='42.0'" in h
+              assert b"badge.textContent='42.1'" in h
               for n in ('restore_transfer.js','local_restore_r323.js','same_device_r324.js','r331_storage_settings.js','r333_storage_dashboard.js'):
                   assert 'assets/'+n in z.namelist(),n
               assert any(n.startswith('assets/r425-art/') for n in z.namelist())
@@ -1832,9 +1855,9 @@ jobs:
               assert b'r427-shortcut-policy' in h and b'r427PrintStaffReceipt' in h and b'r427PrintStaffVoucher' in h and b'r427-staff-preview-style' in h
               assert b'r427-unified-invoices' in h and b'pos173DraftAccess' in h and b'r427StaffInvoice' not in h and b'r427InvoiceEntry' not in h
               Path('output').mkdir(exist_ok=True)
-              Path('output/POS7_Tab2_Tools42_Purchase_Edit.html').write_bytes(h)
+              Path('output/POS7_Tab2_V42.1_Final.html').write_bytes(h)
           PY
-          cp "$apk" output/POS7_Tab2_Tools42_Purchase_Edit.apk
+          cp "$apk" output/POS7_Tab2_V42.1_Final.apk
           cp /tmp/tools21-comparison.json output/Tools20-Tools21-lab-comparison.json
           cp /tmp/tools22-verification.json output/Tools22-verification.json
           cp /tmp/tools23-verification.json output/Tools23-verification.json
@@ -1859,7 +1882,7 @@ jobs:
           printf 'Offline test only; separate application; restore a test copy locally, no cloud sync.\n' > output/README.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: POS7-Tab2-Tools42-Purchase-Edit
+          name: POS7-Tab2-V42.1-Final
           path: output/
           if-no-files-found: error
       - name: Delete temporary signing material
