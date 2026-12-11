@@ -1669,6 +1669,14 @@ jobs:
           assert digest=='568e6cc7de3c11603f95a8a1d5f7bfce0efae49203eacff2949ddf66e7b233e5'
           Path('/tmp/unified1-tools39.sha').write_text(digest)
           PY
+      - name: Apply verified return search speed and sales invoice scope
+        run: |
+          set -euo pipefail
+          app=r305-android/tab2/POS7_Tablet/app
+          python3 pos7-release-audit/unified1-tools42/apply_return_speed_scope.py "$app/src/main/assets/index.html"
+          actual=$(sha256sum "$app/src/main/assets/index.html" | awk '{print $1}')
+          test "$actual" = '7a8218e7cd5f757b50bf728d8fba897f68b085bca1a4df7de9a1240cfb41c887'
+          printf '%s' "$actual" > /tmp/unified1-tools39.sha
       - name: Set upgrade versionCode
         env:
           INSTALLED_CODE: ${{ inputs.installed_version_code }}
