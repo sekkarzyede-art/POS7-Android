@@ -1757,6 +1757,14 @@ jobs:
           actual=$(sha256sum "$app/src/main/assets/index.html" | awk '{print $1}')
           test "$actual" = 'fa67772f824f83622a87582baff7c6c149f2b6500a52dea827589b65f131afb1'
           printf '%s' "$actual" > /tmp/unified1-tools39.sha
+      - name: Add dormant stock quantity and recent ledger shortcuts
+        run: |
+          set -euo pipefail
+          app=r305-android/tab2/POS7_Tablet/app
+          python3 pos7-release-audit/unified1-tools42/apply_dormant_routes.py "$app/src/main/assets/index.html"
+          actual=$(sha256sum "$app/src/main/assets/index.html" | awk '{print $1}')
+          test "$actual" = '6a7befd00d4b3970caebff29da8806fa8126276c88ee574cb4c2aa4cf2ddb09c'
+          printf '%s' "$actual" > /tmp/unified1-tools39.sha
       - name: Set upgrade versionCode
         env:
           INSTALLED_CODE: ${{ inputs.installed_version_code }}
