@@ -1,9 +1,9 @@
 
-name: Build isolated Tab2 Tools40 Urgent Hotfix
+name: Build isolated Tab2 Tools41 Performance
 on:
   push:
-    branches: [feat/tab2-tools40-urgent-hotfix]
-    paths: ['POS7-Tab2-Tools40-Combined-Hotfix.html']
+    branches: [feat/tab2-tools41-performance]
+    paths: ['.github/workflows/tab2-tools40-hotfix.yml']
   workflow_dispatch:
     inputs:
       installed_version_code:
@@ -1589,6 +1589,57 @@ jobs:
           Path('/tmp/unified1-tools39.sha').write_text(sha(result))
           print('Exact Tools40 hotfix verified, scripts:',len(q.s))
           PY
+      - name: Apply Tools41 event-driven gesture reconciliation
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,subprocess,re
+          app=Path('r305-android/tab2/POS7_Tablet/app')
+          p=app/'src/main/assets/index.html'
+          raw=Path('POS7-Tab2-Tools40-Combined-Hotfix.html').read_bytes()
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          assert sha(raw)=='7e6df657293c2a76d86acbe00a13859a3a4aa3f903ae891a5a9043876ef159a9'
+          assert sha(p.read_bytes())=='facd11eed6f3d2f5dca9100a528b9f29a95b69b5bfb05657430695b5b736d1cb'
+          s=raw.decode()
+          def replace(a,b):
+              global s
+              assert s.count(a)==1,(a[:100],s.count(a))
+              s=s.replace(a,b,1)
+          replace('let activeUntil=0;\nwindow.pos38TapGate=Object.freeze({cooldown,interacting:()=>performance.now()<activeUntil,','''let active=false,idleTimer=0;
+          const idleWaiters=new Set();
+          function finishInteraction(){clearTimeout(idleTimer);idleTimer=0;active=false;const pending=[...idleWaiters];idleWaiters.clear();for(const fn of pending)fn();}
+          function holdInteraction(ms){active=true;clearTimeout(idleTimer);idleTimer=setTimeout(finishInteraction,ms);}
+          function whenIdle(fn){if(active)idleWaiters.add(fn);else fn();}
+          window.pos38TapGate=Object.freeze({cooldown,interacting:()=>active,whenIdle,''')
+          replace('if(e.isPrimary===false){cancel();return;}\n   clear();gesture=null;','if(e.isPrimary===false){cancel();finishInteraction();return;}\n   clear();gesture=null;finishInteraction();')
+          replace('activeUntil=performance.now()+2000;pressed=b;b.classList.add(\'r413-pressed\');','holdInteraction(2000);pressed=b;b.classList.add(\'r413-pressed\');')
+          replace('if(gesture&&gesture.id===e.pointerId&&!gesture.ended&&!gesture.cancelled&&moved(e))cancel();','if(gesture&&gesture.id===e.pointerId&&!gesture.ended&&!gesture.cancelled&&moved(e)){cancel();finishInteraction();}')
+          replace("const hit=document.elementFromPoint(e.clientX,e.clientY)?.closest?.('button[data-command]');\n   if(moved(e)||hit!==gesture.button||!inside(gesture.button)||gesture.button.disabled)cancel();\n   gesture.ended=true;activeUntil=performance.now()+100;clear();", "if(!gesture.cancelled){const hit=document.elementFromPoint(e.clientX,e.clientY)?.closest?.('button[data-command]');if(moved(e)||hit!==gesture.button||!inside(gesture.button)||gesture.button.disabled)cancel();}\n   gesture.ended=true;if(gesture.cancelled)finishInteraction();else holdInteraction(100);clear();")
+          replace("document.addEventListener('pointercancel',e=>{if(gesture?.id===e.pointerId){cancel();gesture=null;activeUntil=0;}},{capture:true,passive:true});", "document.addEventListener('pointercancel',e=>{if(gesture?.id===e.pointerId){cancel();gesture.ended=true;finishInteraction();}},{capture:true,passive:true});")
+          replace("document.addEventListener('scroll',()=>{if(gesture&&!gesture.ended){cancel();gesture=null;activeUntil=0;}},{capture:true,passive:true});", "document.addEventListener('scroll',()=>{if(gesture&&!gesture.ended&&!gesture.cancelled){cancel();gesture.ended=true;finishInteraction();}},{capture:true,passive:true});")
+          replace("document.addEventListener('contextmenu',e=>{if(inside(target(e)))cancel();},{passive:true});", "document.addEventListener('contextmenu',e=>{if(inside(target(e))){cancel();finishInteraction();}},{passive:true});")
+          assert s.count('cancel();gesture=null;activeUntil=0;lastButton=null;lastAt=-Infinity;')==3
+          s=s.replace('cancel();gesture=null;activeUntil=0;lastButton=null;lastAt=-Infinity;','cancel();gesture=null;finishInteraction();lastButton=null;lastAt=-Infinity;')
+          replace('gesture=null;activeUntil=0;clear();','gesture=null;finishInteraction();clear();')
+          replace('function reconcile(){queued=false;if(root.pos38TapGate?.interacting()){queued=true;setTimeout(reconcile,100);return;}','function reconcile(){queued=false;if(root.pos38TapGate?.interacting()){root.pos38TapGate.whenIdle(schedule);return;}')
+          replace('root.r427Groups=Object.freeze({mount:()=>{watch();if(root.pos38TapGate?.interacting()){dirty=true;schedule();return false;}','root.r427Groups=Object.freeze({mount:()=>{if(root.pos38TapGate?.interacting()){dirty=true;root.pos38TapGate.whenIdle(schedule);return false;}watch();')
+          assert sha(s.encode())=='927634107cae692e02d33ce67f4104151ab48f68765850fafde74149db68c1f8',sha(s.encode())
+          for id in ('pos7-r413-command-interaction','r427-group-script'):
+              match=re.search(r'<script id="'+id+r'">(.*?)</script>',s,re.S)
+              assert match
+              subprocess.run(['node','--check'],input=match[1],text=True,check=True)
+          assert 'setTimeout(reconcile,100)' not in s
+          old=b'-tools37-tools38-tools39'
+          new=old+b'-tools40-hotfix-tools41-performance'
+          assert s.encode().count(old)==4
+          result=s.encode().replace(old,new)
+          g=app/'build.gradle';v=g.read_text()
+          assert v.count('-tools40-hotfix')==1
+          g.write_text(v.replace('-tools40-hotfix','-tools40-hotfix-tools41-performance'))
+          p.write_bytes(result)
+          Path('/tmp/unified1-tools39.sha').write_text(sha(result))
+          print('Tools41 locally verified candidate installed:',sha(result))
+          PY
       - name: Set upgrade versionCode
         env:
           INSTALLED_CODE: ${{ inputs.installed_version_code }}
@@ -1597,7 +1648,7 @@ jobs:
           import os
           raw=os.getenv('INSTALLED_CODE','').strip()
           if raw and (not raw.isascii() or not raw.isdecimal()):raise SystemExit('Invalid installed code')
-          code=max(2001900000+int(os.environ['GITHUB_RUN_NUMBER']),int(raw)+1 if raw else 0)
+          code=max(2001900002,2001900000+int(os.environ['GITHUB_RUN_NUMBER']),int(raw)+1 if raw else 0)
           if code>2100000000:raise SystemExit('versionCode exceeds Android limit')
           with open(os.environ['GITHUB_ENV'],'a') as f:f.write(f'POS7_VERSION_CODE={code}\n')
           print('New tablet versionCode:',code)
@@ -1647,7 +1698,7 @@ jobs:
           "$sdk/apksigner" verify --verbose "$apk"
           actual=$("$sdk/apksigner" verify --print-certs "$apk" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print $2}' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')
           test "$actual" = "$POS7_SIGNING_CERT_SHA256"
-          "$sdk/aapt" dump badging "$apk" | grep -F "package: name='com.sokkarzeyedeh.pos7.permissionslab427' versionCode='$POS7_VERSION_CODE' versionName='485.7.229-r427-permissions-lab-unified1-themes1-tools1-layout1-art1-tools2-tools3-tools4-purchase1-tools5-tools6-tools7-tools8-tools9-tools10-tools11-tools12-tools13-tools14-tools15-tools16-tools17-tools18-tools19-tools20-tools21-tools22-tools23-tools24-tools26-tools27-tools28-tools29-tools30-tools31-tools32-tools33-tools34-tools35-tools36-tools37-tools38-tools39-tools40-hotfix'"
+          "$sdk/aapt" dump badging "$apk" | grep -F "package: name='com.sokkarzeyedeh.pos7.permissionslab427' versionCode='$POS7_VERSION_CODE' versionName='485.7.229-r427-permissions-lab-unified1-themes1-tools1-layout1-art1-tools2-tools3-tools4-purchase1-tools5-tools6-tools7-tools8-tools9-tools10-tools11-tools12-tools13-tools14-tools15-tools16-tools17-tools18-tools19-tools20-tools21-tools22-tools23-tools24-tools26-tools27-tools28-tools29-tools30-tools31-tools32-tools33-tools34-tools35-tools36-tools37-tools38-tools39-tools40-hotfix-tools41-performance'"
           "$sdk/aapt" dump badging "$apk" > /tmp/bt1-badging.txt
           grep -Fx "application-label:'سكر زيادة'" /tmp/bt1-badging.txt
           if grep -E '^(application-label|launchable-activity:).*تجربة' /tmp/bt1-badging.txt; then echo 'Unexpected trial launcher label'; exit 1; fi
@@ -1680,7 +1731,7 @@ jobs:
                   assert len(data)==v['bytes'] and hashlib.sha256(data).hexdigest()==v['sha256'],key
               assert h.count(b'id="pos7-r429-themes"')==1 and h.count(b'id="pos7-r429-theme-style"')==1
               assert b'function batchCommit(ctx)' in h and b'r427StockMinimum' in h and b'r427StockZero' in h
-              assert b"badge.textContent='485.7.229-r427-permissions-lab-unified1-themes1-tools1-layout1-art1-tools2-tools3-tools4-purchase1-tools5-tools6-tools7-tools8-tools9-tools10-tools11-tools12-tools13-tools14-tools15-tools16-tools17-tools18-tools19-tools20-tools21-tools22-tools23-tools24-tools26-tools27-tools28-tools29-tools30-tools31-tools32-tools33-tools34-tools35-tools36-tools37-tools38-tools39-tools40-hotfix'" in h
+              assert b"badge.textContent='485.7.229-r427-permissions-lab-unified1-themes1-tools1-layout1-art1-tools2-tools3-tools4-purchase1-tools5-tools6-tools7-tools8-tools9-tools10-tools11-tools12-tools13-tools14-tools15-tools16-tools17-tools18-tools19-tools20-tools21-tools22-tools23-tools24-tools26-tools27-tools28-tools29-tools30-tools31-tools32-tools33-tools34-tools35-tools36-tools37-tools38-tools39-tools40-hotfix-tools41-performance'" in h
               for n in ('restore_transfer.js','local_restore_r323.js','same_device_r324.js','r331_storage_settings.js','r333_storage_dashboard.js'):
                   assert 'assets/'+n in z.namelist(),n
               assert any(n.startswith('assets/r425-art/') for n in z.namelist())
@@ -1695,9 +1746,9 @@ jobs:
               assert b'r427-shortcut-policy' in h and b'r427PrintStaffReceipt' in h and b'r427PrintStaffVoucher' in h and b'r427-staff-preview-style' in h
               assert b'r427-unified-invoices' in h and b'pos173DraftAccess' in h and b'r427StaffInvoice' not in h and b'r427InvoiceEntry' not in h
               Path('output').mkdir(exist_ok=True)
-              Path('output/POS7_Tab2_Tools40_Combined_Hotfix.html').write_bytes(h)
+              Path('output/POS7_Tab2_Tools41_Performance.html').write_bytes(h)
           PY
-          cp "$apk" output/POS7_Tab2_Tools40_Combined_Hotfix.apk
+          cp "$apk" output/POS7_Tab2_Tools41_Performance.apk
           cp /tmp/tools21-comparison.json output/Tools20-Tools21-lab-comparison.json
           cp /tmp/tools22-verification.json output/Tools22-verification.json
           cp /tmp/tools23-verification.json output/Tools23-verification.json
@@ -1722,7 +1773,7 @@ jobs:
           printf 'Offline test only; separate application; restore a test copy locally, no cloud sync.\n' > output/README.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: POS7-Tab2-Tools40-Combined-Hotfix
+          name: POS7-Tab2-Tools41-Performance
           path: output/
           if-no-files-found: error
       - name: Delete temporary signing material
