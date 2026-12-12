@@ -1798,6 +1798,15 @@ jobs:
           actual=$(sha256sum "$app/src/main/assets/index.html" | awk '{print $1}')
           test "$actual" = '6a12a9aff15da96f4ececc4f28dac025d8862d8249139b65722af7dc31af51a6'
           printf '%s' "$actual" > /tmp/unified1-tools39.sha
+      - name: Move manager tools into reports and reuse existing profit password
+        run: |
+          set -euo pipefail
+          app=r305-android/tab2/POS7_Tablet/app
+          before=$(sha256sum "$app/src/main/assets/index.html" | awk '{print $1}')
+          test "$before" = "$(cat /tmp/unified1-tools39.sha)"
+          python3 pos7-release-audit/unified1-tools42/apply_manager_access.py "$app/src/main/assets/index.html"
+          actual=$(sha256sum "$app/src/main/assets/index.html" | awk '{print $1}')
+          printf '%s' "$actual" > /tmp/unified1-tools39.sha
       - name: Set upgrade versionCode
         env:
           INSTALLED_CODE: ${{ inputs.installed_version_code }}
