@@ -1,0 +1,42 @@
+const fs=require('node:fs'),A=require('node:assert/strict'),{chromium}=require('playwright');
+(async()=>{
+ const h=fs.readFileSync(process.argv[2],'utf8'),a=h.indexOf('const partnershipCore='),b=h.indexOf('function open(){const a=actor()',a);A(a>=0&&b>a);
+ const k=JSON.stringify(['1','111']),p={id:'p',name:'Test partner',created:'2026-10-01T00:00:00+03:00',capital:1000000,rules:[{at:'2026-10-01T00:00:00+03:00',keys:[k],bps:5000}],movements:[]};
+ const sale=(id,date)=>({id,number:'S'+id,date,currency:'USD',totalUSD:200,profitUSD:100,items:[{productId:'1',barcode:'111',qty:1,cost:100,sell:200}]});
+ const d={fxRate:90000,pos43Partnerships:{openingVersion:1,partners:[p]},products:[{id:'1',barcode:'111',name:'Test product',category:'Test category',stock:2,cost:100,sell:200}],sales:[sale('1','2026-10-31T21:59:59.999Z'),sale('2','2026-10-31T22:00:00.000Z')],salesReturns:[],expenses:[],mcLedger:[{account:'main_usd',amount:1000}],doubleEntryJournal:[],accountingJournal:[]};
+ const browser=await chromium.launch({headless:true,args:['--no-sandbox']});try{
+ const page=await browser.newPage({viewport:{width:800,height:1280}});const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',x=>x.dismiss());
+ await page.clock.install({time:new Date('2026-12-13T18:00:00Z')});
+ await page.setContent('<div id="o" style="position:fixed;inset:0"><div class="pos39bar"><strong>Manager</strong></div></div>');
+ await page.evaluate(({d,src})=>{window.r427Profit5={ask:async()=>true};window.pos423SalesStats=()=>({gross:200,expense:0});let state=d,overlay=document.querySelector('#o'),session='s';const active=()=>true,actor=()=>({userId:'test',sessionId:'s'}),toast=()=>{},mcBalance=a=>1000,MC_ACCOUNTS={main_usd:'USD'},KEY='test';return eval(src+'\nwindow.__test={C:partnershipCore,state};partnershipPanel()')},{d,src:h.slice(a,b)});
+ await page.locator('[data-p43id="p"]').click();
+ A.equal(await page.locator('[data-p46screen="home"]').isVisible(),true);
+ A.equal(await page.locator('#p43saveRate').count(),0);
+ await page.locator('#p43month').fill('2026-10');
+ await page.locator('[data-p46go="cycle"]').click();
+ A.equal(await page.locator('[data-p46screen="home"]').isVisible(),false);
+ A.equal(await page.locator('#p44full').isDisabled(),true);
+ await page.locator('#p46monthEnd').click();
+ A.equal(await page.locator('#p45date').innerText(),'31/10/2026');
+ A.equal(await page.locator('#p44end').inputValue(),'2026-10-31');
+ await page.locator('#p44rate').fill('30');
+ await page.locator('#p44preview').click();
+ A.equal(await page.locator('#p44full').isDisabled(),false);
+ A.match(await page.locator('#p44out').innerText(),/\$30\.00/);
+ await page.locator('#p45amount').fill('10');
+ await page.locator('#p45advance').click();
+ A.equal(await page.locator('[data-p46screen="finance"]').isVisible(),true);
+ A.equal(await page.locator('#p43amount').inputValue(),'10');
+ A.equal(await page.locator('#p43kind').inputValue(),'profit_withdrawal');
+ await page.locator('#p43back').click();
+ await page.locator('[data-p46go="stock"]').click();
+ A.equal(await page.locator('#p43products input').count(),1);
+ await page.locator('#p43back').click();
+ await page.locator('[data-p46go="statement"]').click();
+ await page.locator('#p44statement').click();
+ A.match(await page.locator('#p44statementout').innerText(),/Test partner/);
+ const core=await page.evaluate(()=>{const {C,state:d}=window.__test,p=d.pos43Partnerships.partners[0],to=new Date(C.dayEnd('2026-10-31')).toISOString(),r=C.settleCycle(d,{partnerId:p.id,to,bps:3000,items:{},amount:0}, {},'2026-12-13T18:00:00Z','test');return {earned:r.cycle.earned,from:C.cycleStart(r.next.partners[0]),cash:C.accountBalance(d,'main_usd')}});
+ A.deepEqual(core,{earned:3000,from:'2026-10-31T22:00:00.000Z',cash:1000});A.deepEqual(errors,[]);
+ console.log('PASS actual partner panel navigation, month boundary, preview, draft transfer, stock and statement with simulated host');
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exit(1)});
