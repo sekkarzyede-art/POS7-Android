@@ -19,7 +19,7 @@ function dailyOpen(){return new Promise((resolve,reject)=>{if(!window.indexedDB)
 function dailyRead(db,lineage){return new Promise((resolve,reject)=>{const q=db.transaction('days').objectStore('days').getAll(IDBKeyRange.bound([lineage,''],[lineage,'9999']));q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error)})}
 function dailyPoint(){
  const c=capital(),ids=new Set(),items=[];let invalid=0,flagged=0,negative=0,positive=0;
- for(const p of products()){const id=String(p.id??''),qty=Number(p.stock),cost=Number(p.cost);if(!id||ids.has(id)||p.stock==null||p.cost==null||!Number.isFinite(qty)||!Number.isFinite(cost)||cost<0){invalid++;continue}ids.add(id);if(qty<0)negative++;if(p.stock_revision_untrusted===true)flagged++;if(qty>0)positive+=qty*cost;items.push([id,qty,cost,String(p.category??''),p.stock_revision_untrusted===true?1:0])}
+ for(const p of products()){const id=String(p.id??''),qty=Number(p.stock),cost=Number(p.cost);if(!id||ids.has(id)||p.stock==null||p.cost==null||p.stock===''||p.cost===''||!Number.isFinite(qty)||!Number.isFinite(cost)||cost<0){invalid++;continue}ids.add(id);if(qty<0)negative++;if(p.stock_revision_untrusted===true)flagged++;if(qty>0)positive+=qty*cost;items.push([id,qty,cost,String(p.category??''),p.stock_revision_untrusted===true?1:0])}
  for(const k of ['stock','cash','customerDue','customerCredit','supplierDue','supplierCredit','ownerLoan','ownerDeposit','net','fx'])if(!Number.isFinite(c[k]))throw Error('قيمة غير صالحة: '+k);
  return {items,point:{at:new Date().toISOString(),seq:Number(state.globalRecordSeq)||0,stock:c.stock,positive,cash:c.cash,cashRows:c.cashRows,customerDue:c.customerDue,customerCredit:c.customerCredit,supplierDue:c.supplierDue,supplierCredit:c.supplierCredit,ownerLoan:c.ownerLoan,ownerDeposit:c.ownerDeposit,net:c.net,fx:c.fx,count:items.length,negative,flagged,invalid}}
 }
@@ -34,6 +34,7 @@ async function dailyCapture(final=false){
  }finally{db?.close();dailyBusy=false}
 }
 function dailyMetrics(rows){
+ if(rows.length&&!rows.at(-1).final)rows=rows.slice(0,-1);
  const first=rows[0]?.first,last=rows.at(-1)?.final;if(!first||!last||rows.length<2)return null;
  for(let i=0;i<rows.length;i++){if(!rows[i].final)return null;if(i&&Math.round((Date.parse(rows[i].day)-Date.parse(rows[i-1].day))/86400000)!==1)return null}
  const samples=[first,...rows.map(x=>x.final)],elapsed=(Date.parse(last.at)-Date.parse(first.at))/86400000;
@@ -63,5 +64,5 @@ async function dailyShow(){
 window.pos43DailyArchive=Object.freeze({show:dailyShow});
 '''
 edit('pos7-r423-manager-kpis',lambda s:once(s,'function stockCard(){',daily+'\nfunction stockCard(){'))
-edit('pos39-manager-readonly',lambda s:once(s,'bar.append(back,title,status);','const daily=document.createElement("button");daily.type="button";daily.textContent="السجل اليومي";daily.onclick=()=>{if(active())window.pos43DailyArchive?.show().catch(e=>toast(e.message));};bar.append(back,title,status,daily);'))
+edit('pos39-manager-readonly',lambda s:once(once(s,'function close(){clearInterval(watch);','function close(){document.getElementById("pos43DailyDialog")?.close();clearInterval(watch);'),'bar.append(back,title,status);','const daily=document.createElement("button");daily.type="button";daily.textContent="السجل اليومي";daily.onclick=()=>{if(active())window.pos43DailyArchive?.show().catch(e=>toast(e.message));};bar.append(back,title,status,daily);'))
 p.write_text(h,encoding='utf-8');print('Daily archive:',hashlib.sha256(p.read_bytes()).hexdigest())
