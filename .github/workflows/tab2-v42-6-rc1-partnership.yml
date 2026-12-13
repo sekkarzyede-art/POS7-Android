@@ -1884,7 +1884,7 @@ jobs:
           out='\n'.join(lines).encode('utf-8')
           assert hashlib.sha256(out).hexdigest()=='a456e742e46ecf3a58e92e87f965cf96ae009fef7b0a4ec5f2e4074e5e030b19'
           assert out.count(b'42.6')==4 and out.count(b'42.5')==0
-          for marker in (b'id="p44full"',b'id="p46day"',b'id="p46monthEnd"',b'function settleCycle(data,request',b'function statement(data,p,until)'):
+          for marker in (b'id="p44full"',b'id="p46day"',b"button('p46monthEnd',",b'function settleCycle(data,request',b'function statement(data,p,until)'):
               assert out.count(marker)==1,marker
           assert b'p43saveRate' not in out and b'p43scopeRate' not in out
           scripts=re.findall(r'<script\b[^>]*>(.*?)</script\s*>',out.decode('utf-8'),flags=re.S|re.I)
