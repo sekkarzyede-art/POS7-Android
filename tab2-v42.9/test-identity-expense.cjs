@@ -1,0 +1,16 @@
+const fs=require('fs'),vm=require('vm'),a=require('assert/strict');
+const h=fs.readFileSync(process.argv[2],'utf8'),old=fs.readFileSync(process.argv[3],'utf8');
+const cut=(s,x,y)=>{const i=s.indexOf(x),j=s.indexOf(y,i);a(i>=0&&j>i,x);return s.slice(i,j)};
+const get=s=>vm.runInNewContext(cut(s,'const partnershipCore=(()=>{','async function partnershipPanel()')+'\npartnershipCore');
+const C=get(h),O=get(old),p={id:'P',rules:[{at:'2026-10-05T00:00:00+03:00',bps:5000,keys:[C.key({id:1,barcode:'NEW'})]}]},date='2026-11-20T12:00:00+02:00',start='2026-10-05T00:00:00+03:00',end='2026-11-30T23:59:59+02:00';
+const d={products:[{id:1,barcode:'NEW',name:'X',stock:1,cost:4,sell:5}],sales:[{id:'A',number:'SAL-000001',date,total:5,profit:1,items:[{id:1,barcode:'OLD',name:'X',qty:1,cost:4,sell:5}]}],salesReturns:[],pos43Partnerships:{partners:[p]}};
+a(O.review(d,p,start,end).issues.length>0);let r=C.review(d,p,start,end);a.equal(r.issues.length,0);a.equal(r.total,50);a.equal(r.rows[0].key,p.rules[0].keys[0]);
+const d2=structuredClone(d);d2.products.push({id:2,barcode:'OLD'});a(C.review(d2,p,start,end).issues[0].reason.includes('SAL-000001'));
+const d3=structuredClone(d);d3.products.push({id:1,barcode:'DUP'});a(C.review(d3,p,start,end).issues.length>0);
+const d4=structuredClone(d);d4.pos43Partnerships.partners.push({id:'Q',rules:[{at:start,bps:5000,keys:[C.key({id:1,barcode:'OLD'})]}]});a(C.review(d4,p,start,end).issues.length>0);
+const d5=structuredClone(d);d5.sales[0].items[0].barcode='NEW';a.equal(C.review(d5,p,start,end).total,O.review(d5,p,start,end).total);
+const d6=structuredClone(d);d6.products[0].barcode='FUTURE';a.equal(C.review(d6,p,start,end).total,50);a.equal(C.inventoryReview(d6,p).issues.length,0);
+let close=0,show=[],save=0;const els={pos751QuickAmount:{value:'50'},pos751QuickAccount:{value:'main_usd'},pos751QuickNote:{value:'repair'},expenseCurrency:{},expenseCategory:{},expenseAmount:{},expenseAccount:{},expenseNote:{}};const ctx={state:{expenses:[]},category:'repair',isOther:true,el:id=>els[id],nv:Number,toast:()=>false};ctx.window=ctx;ctx.saveExpense=()=>{save++;ctx.state.expenses.push({id:99,ref:'EXP-000001'})};ctx.pos751CloseQuickExpense=()=>close++;ctx.pos418ShowVoucher=(...x)=>show.push(x);vm.createContext(ctx);vm.runInContext(cut(h,'window.pos751SaveQuickExpense=function','document.addEventListener(\'keydown\',function(e){var m=el(\'pos751ExpenseDialog\')'),ctx);
+ctx.pos751SaveQuickExpense();a.equal(save,1);a.equal(close,1);a.deepEqual(show,[['expense',99]]);ctx.saveExpense=()=>false;ctx.pos751SaveQuickExpense();a.equal(close,1);a.equal(show.length,1);
+for(const [x,y] of [['function escPosBytes(canvas)','async function writeBLE'],['function pos7SendNativeBluetooth(','function canvasReceipt('],['window.pos408PrintVoucher=async function','</script>']])a.equal(cut(h,x,y),cut(old,x,y));
+console.log('PASS historical barcode identity, collision guards, existing expense save-to-voucher and unchanged printer transport');
