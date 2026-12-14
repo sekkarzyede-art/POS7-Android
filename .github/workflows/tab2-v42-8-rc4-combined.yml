@@ -1,5 +1,5 @@
 
-name: Build isolated Tab2 V42.8 RC4 combined partnership and printing
+name: Build isolated Tab2 V42.8 RC5 combined original printer transport
 on:
   push:
     branches: [build/tab2-v42.8-rc4-combined]
@@ -2017,6 +2017,22 @@ jobs:
           out=h.encode('utf-8')
           digest=hashlib.sha256(out).hexdigest()
           assert digest=='c117a0e1d385c773aab98e9b8b779cbd4a57ffa71ce8204be65b2ccc85ca026f',digest
+          old=Path('/tmp/tab2-rc1-before-print.html').read_text()
+          def once(a,b):
+              global h
+              assert h.count(a)==1,(a,h.count(a))
+              h=h.replace(a,b)
+          once("  if(report.kind==='r428-customer-balance'){\n   const canvas=r428BalanceCanvas(report),bytes=escPosBytes(canvas);if(!authorized())return false;\n   const ok=await pos7SendNativeBluetooth(bytes,'balance-report:'+report.title,true);toast(ok?'أُرسل رصيد العميل إلى طابعة Bluetooth':'تعذرت الطباعة؛ تحقّق من الطابعة قبل إعادة المحاولة');return ok;\n  }\n","")
+          once("   const first=start===0,last=start+80>=report.rows.length,canvas=document.createElement('canvas');canvas.width=width;","   const first=start===0,last=start+80>=report.rows.length;let canvas;\n   if(report.kind==='r428-customer-balance'){canvas=r428BalanceCanvas(report)}else{\n   canvas=document.createElement('canvas');canvas.width=width;")
+          once("   const bytes=escPosBytes(canvas);parts.push(bytes.subarray(first?0:2,last?bytes.length:bytes.length-6));canvas.width=1;canvas.height=1;","   }\n   const bytes=escPosBytes(canvas);parts.push(bytes.subarray(first?0:2,last?bytes.length:bytes.length-6));canvas.width=1;canvas.height=1;")
+          def cut(s,a,b):
+              i=s.index(a);return s[i:s.index(b,i)]
+          for a,b in [('function escPosBytes(canvas)','async function writeBLE'),('function pos7SendNativeBluetooth(','function canvasReceipt('),('   const bytes=escPosBytes(canvas);parts.push','// Read-only stock valuation reports.')]:
+              assert cut(old,a,b)==cut(h,a,b),a
+          out=h.encode('utf-8')
+          digest=hashlib.sha256(out).hexdigest()
+          assert digest=='f066534492b320698e0fbd1661aac08dfaafda72468d9a7bc750c2c30ee6a38a',digest
+          print('Original raster encoder, native send and report byte assembly are byte-identical.')
           with tempfile.TemporaryDirectory() as t:
               q=Path(t)/'check.js'
               for script in re.findall(r'<script\b[^>]*>(.*?)</script\s*>',h,flags=re.S|re.I):
@@ -2036,7 +2052,7 @@ jobs:
           import os
           raw=os.getenv('INSTALLED_CODE','').strip()
           if raw and (not raw.isascii() or not raw.isdecimal()):raise SystemExit('Invalid installed code')
-          code=max(2001900014,2001900000+int(os.environ['GITHUB_RUN_NUMBER']),int(raw)+1 if raw else 0)
+          code=max(2001900015,2001900000+int(os.environ['GITHUB_RUN_NUMBER']),int(raw)+1 if raw else 0)
           if code>2100000000:raise SystemExit('versionCode exceeds Android limit')
           with open(os.environ['GITHUB_ENV'],'a') as f:f.write(f'POS7_VERSION_CODE={code}\n')
           print('New tablet versionCode:',code)
@@ -2135,9 +2151,9 @@ jobs:
               assert b'r427-shortcut-policy' in h and b'r427PrintStaffReceipt' in h and b'r427PrintStaffVoucher' in h and b'r427-staff-preview-style' in h
               assert b'r427-unified-invoices' in h and b'pos173DraftAccess' in h and b'r427StaffInvoice' not in h and b'r427InvoiceEntry' not in h
               Path('output').mkdir(exist_ok=True)
-              Path('output/POS7_Tab2_V42.8_Combined_RC4.html').write_bytes(h)
+              Path('output/POS7_Tab2_V42.8_Combined_RC5.html').write_bytes(h)
           PY
-          cp "$apk" output/POS7_Tab2_V42.8_Combined_RC4.apk
+          cp "$apk" output/POS7_Tab2_V42.8_Combined_RC5.apk
           cp /tmp/tools21-comparison.json output/Tools20-Tools21-lab-comparison.json
           cp /tmp/tools22-verification.json output/Tools22-verification.json
           cp /tmp/tools23-verification.json output/Tools23-verification.json
@@ -2159,10 +2175,10 @@ jobs:
           cp /tmp/tools39-verification.json output/Tools39-verification.json
           cp /tmp/tools39-hardened.patch.html output/Tools39-manager.patch.html
           sha256sum output/*.apk output/*.html output/*.json output/*.py > output/SHA256SUMS.txt
-          printf 'Offline V42.8 RC4 combined test only; use a test backup; Android financial posting and printing not yet device-tested; no cloud sync.\n' > output/README.txt
+          printf 'Offline V42.8 RC5 combined test only; use a test backup; Android financial posting and printing not yet device-tested; no cloud sync.\n' > output/README.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: POS7-Tab2-V42.8-Combined-RC4
+          name: POS7-Tab2-V42.8-Combined-RC5
           path: output/
           if-no-files-found: error
       - name: Delete temporary signing material
