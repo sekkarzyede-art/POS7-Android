@@ -10,7 +10,7 @@ with tempfile.TemporaryDirectory() as tmp:
     a=h.index('<script id="pos7-r368-return-receipts">'); b=h.index('</script>',a)
     s=h[a:b]
     marker="button('إغلاق',()=>d.close());button('طباعة Bluetooth'"
-    replacement="button('إغلاق',()=>d.close());if(window.v250CurrentActor?.()?.userId==='USR-SUPER-1'&&window.POS7R365.active(r))button('تعديل التسوية',()=>window.pos7EditReturnSettlement(sale,r.id,()=>{d.close();window.pos368OpenReturns(sale,ids,index)}));button('طباعة Bluetooth'"
+    replacement="button('إغلاق',()=>d.close());if(window.v250CurrentActor?.()?.userId==='USR-SUPER-1'&&window.POS7R365.active(r)){button('تعديل التسوية',()=>window.pos7EditReturnSettlement(sale,r.id,()=>{d.close();window.pos368OpenReturns(sale,ids,index)}));button('إرجاع المرتجع',()=>{try{if(window.POS7R365.reverseOpenReturn(sale,r.id)){d.close();toast('تم عكس المرتجع')}}catch(e){toast(e.message)}});}button('طباعة Bluetooth'"
     assert s.count(marker)==1
     s=s.replace(marker,replacement,1)
     hook='window.pos368OpenReturns=function'
