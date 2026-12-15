@@ -1,5 +1,5 @@
 
-name: Build isolated Tab2 V42.9 RC5 purchase gift LAB
+name: Build isolated Tab2 V42.9 RC6 payment cancellation LAB
 on:
   push:
     branches: [fix/tab2-rc5-purchase-gifts]
@@ -2181,6 +2181,38 @@ jobs:
                       c.set(a+'label',label)
           tree.write(p,encoding='utf-8',xml_declaration=True)
           PY
+      - name: Fix quick full-payment cancellation and print persisted reversal receipts
+        run: |
+          set -euo pipefail
+          app=r305-android/tab2/POS7_Tablet/app
+          python3 tab2-v42.9/apply_rc6_payment.py "$app/src/main/assets/index.html"
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,xml.etree.ElementTree as ET
+          app=Path('r305-android/tab2/POS7_Tablet/app')
+          h=app/'src/main/assets/index.html'
+          Path('/tmp/unified1-tools39.sha').write_text(hashlib.sha256(h.read_bytes()).hexdigest())
+          g=app/'build.gradle'
+          v=g.read_text()
+          assert v.count("versionName '42.9-RC5-GIFT-LAB'")==1
+          g.write_text(v.replace("versionName '42.9-RC5-GIFT-LAB'","versionName '42.9-RC6-PAYMENT-LAB'"))
+          p=app/'src/main/AndroidManifest.xml'
+          android='http://schemas.android.com/apk/res/android'
+          tools='http://schemas.android.com/tools'
+          ET.register_namespace('android',android)
+          ET.register_namespace('tools',tools)
+          a='{'+android+'}'
+          tree=ET.parse(p)
+          m=tree.getroot().find('application')
+          assert m is not None and m.get(a+'allowBackup')=='false'
+          label='سكر زيادة RC6 اختبار'
+          m.set(a+'label',label)
+          for c in list(m.findall('activity'))+list(m.findall('activity-alias')):
+              for i in c.findall('intent-filter'):
+                  if any(x.get(a+'name')=='android.intent.category.LAUNCHER' for x in i.findall('category')):
+                      c.set(a+'label',label)
+          tree.write(p,encoding='utf-8',xml_declaration=True)
+          PY
       - name: Set upgrade versionCode
         env:
           INSTALLED_CODE: ${{ inputs.installed_version_code }}
@@ -2189,7 +2221,7 @@ jobs:
           import os
           raw=os.getenv('INSTALLED_CODE','').strip()
           if raw and (not raw.isascii() or not raw.isdecimal()):raise SystemExit('Invalid installed code')
-          code=max(2001900100,2001900100+int(os.environ['GITHUB_RUN_NUMBER']),int(raw)+1 if raw else 0)
+          code=max(2001900200,2001900200+int(os.environ['GITHUB_RUN_NUMBER']),int(raw)+1 if raw else 0)
           if code>2100000000:raise SystemExit('versionCode exceeds Android limit')
           with open(os.environ['GITHUB_ENV'],'a') as f:f.write(f'POS7_VERSION_CODE={code}\n')
           print('New tablet versionCode:',code)
@@ -2239,10 +2271,10 @@ jobs:
           "$sdk/apksigner" verify --verbose "$apk"
           actual=$("$sdk/apksigner" verify --print-certs "$apk" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print $2}' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')
           test "$actual" = "$POS7_SIGNING_CERT_SHA256"
-          "$sdk/aapt" dump badging "$apk" | grep -F "package: name='com.sokkarzeyedeh.pos7.permissionslab427.rc4accountinglab' versionCode='$POS7_VERSION_CODE' versionName='42.9-RC5-GIFT-LAB'"
+          "$sdk/aapt" dump badging "$apk" | grep -F "package: name='com.sokkarzeyedeh.pos7.permissionslab427.rc4accountinglab' versionCode='$POS7_VERSION_CODE' versionName='42.9-RC6-PAYMENT-LAB'"
           "$sdk/aapt" dump badging "$apk" > /tmp/bt1-badging.txt
-          grep -Fx "application-label:'سكر زيادة RC5 اختبار'" /tmp/bt1-badging.txt
-          grep -F 'RC5 اختبار' /tmp/bt1-badging.txt
+          grep -Fx "application-label:'سكر زيادة RC6 اختبار'" /tmp/bt1-badging.txt
+          grep -F 'RC6 اختبار' /tmp/bt1-badging.txt
           "$sdk/aapt" dump permissions "$apk" > /tmp/lab-permissions.txt
           if grep -F 'android.permission.INTERNET' /tmp/lab-permissions.txt; then echo 'Unsafe internet permission'; exit 1; fi
           python3 - <<'PY'
@@ -2272,7 +2304,7 @@ jobs:
                   assert len(data)==v['bytes'] and hashlib.sha256(data).hexdigest()==v['sha256'],key
               assert h.count(b'id="pos7-r429-themes"')==1 and h.count(b'id="pos7-r429-theme-style"')==1
               assert b'function batchCommit(ctx)' in h and b'r427StockMinimum' in h and b'r427StockZero' in h
-              assert b"badge.textContent='42.9'" in h and b'window.RC3_RETURN_LAB_WRITE=true;' in h and b'rc3DatedCancellation' in h and b'rc5PurchaseGift' in h and b'42.9-RC5-GIFT-LAB' in h
+              assert b"badge.textContent='42.9'" in h and b'window.RC3_RETURN_LAB_WRITE=true;' in h and b'rc3DatedCancellation' in h and b'rc5PurchaseGift' in h and b'42.9-RC6-PAYMENT-LAB' in h and b'rc6-payment-cancellation-ui' in h and b'if(full)input.value=String(p.amount);' not in h
               assert b'function withdrawalPlan(data,partners' in h and b'function voucherCandidate(data,partners' in h
               for n in ('restore_transfer.js','local_restore_r323.js','same_device_r324.js','r331_storage_settings.js','r333_storage_dashboard.js'):
                   assert 'assets/'+n in z.namelist(),n
@@ -2288,9 +2320,9 @@ jobs:
               assert b'r427-shortcut-policy' in h and b'r427PrintStaffReceipt' in h and b'r427PrintStaffVoucher' in h and b'r427-staff-preview-style' in h
               assert b'r427-unified-invoices' in h and b'pos173DraftAccess' in h and b'r427StaffInvoice' not in h and b'r427InvoiceEntry' not in h
               Path('output').mkdir(exist_ok=True)
-              Path('output/POS7_Tab2_V42.9_RC5_Purchase_Gift_LAB.html').write_bytes(h)
+              Path('output/POS7_Tab2_V42.9_RC6_Payment_LAB.html').write_bytes(h)
           PY
-          cp "$apk" output/POS7_Tab2_V42.9_RC5_Purchase_Gift_LAB.apk
+          cp "$apk" output/POS7_Tab2_V42.9_RC6_Payment_LAB.apk
           cp /tmp/tools21-comparison.json output/Tools20-Tools21-lab-comparison.json
           cp /tmp/tools22-verification.json output/Tools22-verification.json
           cp /tmp/tools23-verification.json output/Tools23-verification.json
@@ -2312,10 +2344,10 @@ jobs:
           cp /tmp/tools39-verification.json output/Tools39-verification.json
           cp /tmp/tools39-hardened.patch.html output/Tools39-manager.patch.html
           sha256sum output/*.apk output/*.html output/*.json output/*.py > output/SHA256SUMS.txt
-          printf 'OFFLINE RC5 PURCHASE GIFT LAB ONLY - upgrades isolated RC4 LAB; never install over production. Test synthetic data only. Gifted purchase lines require a positive paid quantity and USD total, with no invoice discount; partial return of a gifted line is blocked until paid/free return accounting is implemented. Android UI and Bluetooth not device-tested. No cloud sync.\n' > output/README.txt
+          printf 'OFFLINE RC6 PAYMENT AND GIFT LAB ONLY - upgrades isolated RC4 LAB; never install over production. Full payment preview no longer mutates the entry. After a committed cancellation, print the dated reversal slip automatically via Bluetooth and allow explicit reprint; printer failure cannot repeat accounting. Test synthetic data only. Gifted purchase lines require a positive paid quantity and USD total, with no invoice discount; partial return of a gifted line is blocked until paid/free return accounting is implemented. Android UI and Bluetooth not device-tested. No cloud sync.\n' > output/README.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: POS7-Tab2-V42.9-RC5-Purchase-Gift-LAB
+          name: POS7-Tab2-V42.9-RC6-Payment-LAB
           path: output/
           if-no-files-found: error
       - name: Delete temporary signing material
