@@ -2444,7 +2444,8 @@ jobs:
           root=tree.getroot()
           m=root.find('application')
           assert m is not None and m.get(a+'allowBackup')=='false' and not root.get(a+'sharedUserId')
-          assert not any(x.get(a+'name')=='android.permission.INTERNET' for x in root.findall('uses-permission'))
+          internet=[x for x in root if x.tag.startswith('uses-permission') and x.get(a+'name')=='android.permission.INTERNET']
+          assert len(internet)==1 and internet[0].get('{http://schemas.android.com/tools}node')=='remove', 'Offline manifest must explicitly remove INTERNET permission'
           label='سكر زيادة Stage4 اختبار'
           m.set(a+'label',label)
           for c in list(m.findall('activity'))+list(m.findall('activity-alias')):
