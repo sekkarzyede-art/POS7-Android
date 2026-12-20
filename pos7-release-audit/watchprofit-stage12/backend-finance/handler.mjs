@@ -60,7 +60,7 @@ function fields(net,monthNet,metrics){
   sales_today_short:numberOnly(today),sales_month_short:numberOnly(month),
   cashier_short:numberOnly(cashier),main_cash_short:numberOnly(main),cash_total_short:numberOnly(total),
   cash_three_short:[numberOnly(cashier),numberOnly(main),numberOnly(total)].join('/'),
-  prft_tody_display:dailyRows.join('\n'),prft_month_display:monthRows.join('\n'),sales_display:numberOnly(today),sales_both_display:salesRows.join('\n'),cash_display:cashRows.join('\n'),
+  prft_tody_display:numberOnly(net),prft_tody_with_inv_display:dailyRows.join('\n'),prft_month_display:monthRows.join('\n'),sales_display:numberOnly(today),sales_both_display:salesRows.join('\n'),cash_display:cashRows.join('\n'),
   prft_tody_inline:dailyRows.join(' · '),prft_month_inline:monthRows.join(' · '),sales_inline:salesRows.join(' · '),cash_inline:cashRows.join(' · ')
  };
 }
