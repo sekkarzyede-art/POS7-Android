@@ -1,0 +1,56 @@
+package com.sokkarzeyedeh.pos7.watchrelay;
+
+import android.app.job.JobParameters;
+import android.app.job.JobService;
+import android.content.SharedPreferences;
+import java.net.URL;
+import javax.net.ssl.HttpsURLConnection;
+import java.nio.charset.StandardCharsets;
+import org.json.JSONObject;
+import java.io.OutputStream;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+/** Only fixed HTTPS POST; no redirects, no arbitrary URL, no accounting state or reads. */
+public final class PublishJob extends JobService {
+    private static final class Task {final AtomicBoolean stopped=new AtomicBoolean();volatile HttpsURLConnection conn;}
+    private volatile Task active;
+    @Override public boolean onStartJob(JobParameters params){
+        Task task=new Task();active=task;
+        new Thread(()->send(params,task),"watch-profit-upload").start();
+        return true;
+    }
+    @Override public boolean onStopJob(JobParameters params){
+        Task task=active;if(task!=null){task.stopped.set(true);if(task.conn!=null)task.conn.disconnect();}
+        return true;
+    }
+    private void send(JobParameters params,Task task){
+        boolean retry=false; HttpsURLConnection con=null;
+        try {
+            SharedPreferences p=Relay.prefs(this);
+            String token=p.getString("token",""),date=p.getString("date","");
+            long cents=p.getLong("net_cents",Long.MIN_VALUE),at=p.getLong("observed_at",0);
+            if(!token.matches("[0-9a-f]{64}")||!Relay.valid(date,cents,at,System.currentTimeMillis()))return;
+            if(task.stopped.get())return;
+            JSONObject body=new JSONObject();body.put("date",date);body.put("net_cents",cents);body.put("observed_at",at);
+            byte[] bytes=body.toString().getBytes(StandardCharsets.UTF_8);
+            con=(HttpsURLConnection)new URL(Relay.URL).openConnection();task.conn=con;
+            con.setInstanceFollowRedirects(false);con.setConnectTimeout(7000);con.setReadTimeout(7000);
+            con.setRequestMethod("POST");con.setDoOutput(true);
+            con.setRequestProperty("Content-Type","application/json");
+            con.setRequestProperty("X-POS7-Watch-Write-Token",token);
+            con.setFixedLengthStreamingMode(bytes.length);
+            try(OutputStream out=con.getOutputStream()){out.write(bytes);}
+            int status=con.getResponseCode();
+            if(status>=200&&status<300){
+                p.edit().putLong("sent_at",System.currentTimeMillis()).putString("status","تم إرسال آخر ربح للساعة").apply();
+            }else if(status==401||status==403){Relay.status(this,"مفتاح الإرسال غير صحيح");}
+            else if(status==400||status==409){Relay.status(this,"القيمة قديمة؛ انتظر تحديث Tab2");}
+            else {Relay.status(this,"تعذر الاتصال؛ ستعاد المحاولة");retry=true;}
+        }catch(Exception ignored){Relay.status(this,"تعذر الاتصال؛ ستعاد المحاولة");retry=true;}
+        finally{
+            if(con!=null)con.disconnect();
+            if(!task.stopped.get())jobFinished(params,retry);
+            if(active==task)active=null;
+        }
+    }
+}

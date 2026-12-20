@@ -1,0 +1,23 @@
+plugins { id 'com.android.application' }
+def ok = ['POS7_KEYSTORE_PATH','POS7_KEYSTORE_PASSWORD','POS7_KEY_ALIAS','POS7_KEY_PASSWORD'].every { System.getenv(it)?.trim() }
+if (!ok) throw new GradleException('Original signing secrets are required')
+android {
+    namespace 'com.sokkarzeyedeh.pos7.watchrelay'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.sokkarzeyedeh.pos7.watchrelay'
+        minSdk 23
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+    }
+    signingConfigs {
+        release {
+           storeFile file(System.getenv('POS7_KEYSTORE_PATH'))
+           storePassword System.getenv('POS7_KEYSTORE_PASSWORD')
+           keyAlias System.getenv('POS7_KEY_ALIAS')
+           keyPassword System.getenv('POS7_KEY_PASSWORD')
+        }
+    }
+    buildTypes { release { signingConfig signingConfigs.release; minifyEnabled false } }
+}
