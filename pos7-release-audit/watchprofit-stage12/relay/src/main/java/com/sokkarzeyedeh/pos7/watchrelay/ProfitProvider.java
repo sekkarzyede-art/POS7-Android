@@ -28,8 +28,11 @@ public final class ProfitProvider extends ContentProvider {
         if(at<p.getLong("observed_at",0))return Bundle.EMPTY;
         final long month=extras.getLong("month_net_cents",Long.MIN_VALUE);
         if(extras.containsKey("month_net_cents")&&(month < -Relay.MAX_CENTS || month > Relay.MAX_CENTS))return Bundle.EMPTY;
+        final org.json.JSONObject dashboard=extras.containsKey("dashboard")?Dashboard.parse(extras.getString("dashboard")):null;
+        if(extras.containsKey("dashboard")&&dashboard==null)return Bundle.EMPTY;
         SharedPreferences.Editor editor=p.edit().putString("date",date).putLong("net_cents",cents).putLong("observed_at",at);
         if(month!=Long.MIN_VALUE)editor.putLong("month_net_cents",month);else editor.remove("month_net_cents");
+        if(dashboard!=null)editor.putString("dashboard",dashboard.toString());else editor.remove("dashboard");
         editor.apply();
         long identity=Binder.clearCallingIdentity();
         try{Relay.queue(c);}finally{Binder.restoreCallingIdentity(identity);}

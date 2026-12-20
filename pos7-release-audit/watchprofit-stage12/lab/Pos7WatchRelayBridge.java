@@ -15,12 +15,16 @@ public final class Pos7WatchRelayBridge {
     private final AtomicBoolean busy=new AtomicBoolean(false);
     public Pos7WatchRelayBridge(Context context){app=context.getApplicationContext();}
     @JavascriptInterface public void publish(String day,String cents,String observedAt) {
-        enqueue(day,cents,null,observedAt);
+        enqueue(day,cents,null,observedAt,null);
     }
     @JavascriptInterface public void publishMonth(String day,String cents,String monthCents,String observedAt) {
-        enqueue(day,cents,monthCents,observedAt);
+        enqueue(day,cents,monthCents,observedAt,null);
     }
-    private void enqueue(String day,String cents,String monthCents,String observedAt) {
+    @JavascriptInterface public void publishDashboard(String day,String cents,String monthCents,String observedAt,String metrics) {
+        if(metrics==null||metrics.length()>512)return;
+        enqueue(day,cents,monthCents==null||monthCents.isEmpty()?null:monthCents,observedAt,metrics);
+    }
+    private void enqueue(String day,String cents,String monthCents,String observedAt,String metrics) {
         if(day==null||!day.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}")||
            cents==null||!cents.matches("-?[0-9]{1,13}")||
            observedAt==null||!observedAt.matches("[0-9]{13}"))return;
@@ -35,6 +39,7 @@ public final class Pos7WatchRelayBridge {
             try{
                 Bundle b=new Bundle();b.putString("date",day);b.putLong("net_cents",c);b.putLong("observed_at",t);
                 if(m!=null)b.putLong("month_net_cents",m);
+                if(metrics!=null)b.putString("dashboard",metrics);
                 app.getContentResolver().call(TARGET,"publish",null,b);
             }catch(Exception ignored){}finally{busy.set(false);}
         });}catch(Exception ignored){busy.set(false);}

@@ -23,7 +23,7 @@ shutil.copyfile(HERE/'lab/Pos7WatchRelayBridge.java',source/'Pos7WatchRelayBridg
 g=APP/'build.gradle'
 v=g.read_text()
 assert v.count("versionName '42.9-STAGE12-LAB'")==1
-g.write_text(v.replace("versionName '42.9-STAGE12-LAB'","versionName '42.9-STAGE12-WATCH-MONTH-LAB'"))
+g.write_text(v.replace("versionName '42.9-STAGE12-LAB'","versionName '42.9-STAGE12-WATCH-FINAL-LAB'"))
 p=APP/'src/main/AndroidManifest.xml'
 a='{http://schemas.android.com/apk/res/android}';t='{http://schemas.android.com/tools}'
 ET.register_namespace('android','http://schemas.android.com/apk/res/android')
