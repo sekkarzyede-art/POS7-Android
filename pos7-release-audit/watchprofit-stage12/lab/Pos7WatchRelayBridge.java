@@ -21,7 +21,7 @@ public final class Pos7WatchRelayBridge {
         enqueue(day,cents,monthCents,observedAt,null);
     }
     @JavascriptInterface public void publishDashboard(String day,String cents,String monthCents,String observedAt,String metrics) {
-        if(metrics==null||metrics.length()>512)return;
+        if(metrics==null||metrics.length()>1024)return;
         enqueue(day,cents,monthCents==null||monthCents.isEmpty()?null:monthCents,observedAt,metrics);
     }
     private void enqueue(String day,String cents,String monthCents,String observedAt,String metrics) {

@@ -33,6 +33,12 @@ public final class PublishJob extends JobService {
             long at=sample.get("observed_at") instanceof Long?(Long)sample.get("observed_at"):0L;
             Long month=sample.get("month_net_cents") instanceof Long?(Long)sample.get("month_net_cents"):null;
             org.json.JSONObject dashboard=sample.get("dashboard") instanceof String?Dashboard.parse((String)sample.get("dashboard")):null;
+            if(dashboard!=null&&dashboard.has("finance_observed_at")){
+                long financeAt=dashboard.optLong("finance_observed_at",0);
+                if(financeAt>at||financeAt<System.currentTimeMillis()-Relay.MAX_AGE||!Relay.day(financeAt).equals(date)){
+                    for(String k:new String[]{"stock_sale_cents","customer_due_cents","supplier_due_cents","capital_net_cents","purchases_month_cents","expenses_month_cents","finance_observed_at"})dashboard.remove(k);
+                }
+            }
             if(token==null)return;
             if(!token.matches("[0-9a-f]{64}")||!Relay.valid(date,cents,at,System.currentTimeMillis()))return;
             if(task.stopped.get())return;

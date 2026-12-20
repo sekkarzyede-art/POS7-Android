@@ -1,4 +1,4 @@
-// Watch dashboard: only the nine requested aggregate metrics; no network or accounting writes.
+// Watch dashboard: only the requested aggregate metrics; no network or accounting writes.
 (function(){
  'use strict';
  if(window.POS7WatchPublisherInstalled)return;
@@ -31,6 +31,55 @@
    set(metrics,'main_cents',cents(converted[2]+converted[3]));
    set(metrics,'cash_total_cents',cents(converted.reduce((a,b)=>a+b,0)));
  }
+ // Monthly net purchases uses the current growth report's definition:
+ // invoices minus returns plus dated return reversals, historical exchange rates.
+ function monthlyPurchases(from,to){
+   const num=v=>{if(v==null||v===''||!Number.isFinite(+v))throw Error('invalid purchase value');return +v;};
+   let buy=0;
+   for(const key of ['purchases','purchaseReturns','returnAccountingReversals']){
+     if(state[key]!=null&&!Array.isArray(state[key]))throw Error('invalid purchase records');
+     const seen=new Set(),refs=new Set();
+     for(const x of state[key]||[]){
+       if(x?.status==='draft')throw Error('draft record');
+       if(!x||x.cancelled||x.canceled||x.voided||x.reversed||/^(cancelled|canceled|voided|draft)$/i.test(x.status||''))continue;
+       const t=Date.parse(x.date);if(!Number.isFinite(t))throw Error('invalid date');
+       if(t<+from||t>+to)continue;
+       if(x.id==null||seen.has(String(x.id))||x.number&&refs.has(x.number))throw Error('duplicate record');
+       seen.add(String(x.id));if(x.number)refs.add(x.number);
+       const lb=x.currency==='LBP'&&!x.multiCurrency;
+       if(lb&&!(+(x.fxRate||x.exchangeRate)>0))throw Error('missing exchange rate');
+       if(key==='returnAccountingReversals'){
+         if(x.kind==='return'&&x.sale===false)buy+=num(x.partyDeltaUSD);
+       }else buy+=(key==='purchases'?1:-1)*(x.totalUSD!=null?num(x.totalUSD):key==='purchaseReturns'&&x.amountUSD!=null?num(x.amountUSD):num(x.total)/(lb?num(x.fxRate||x.exchangeRate):1));
+     }
+   }
+   return Math.round(buy*1e6)/1e6;
+ }
+ // Restrict fresh readings to the owner session; retain the last approved
+ // snapshot separately in the cloud. Never bypass existing permissions.
+ let financeCache=null,lastFinanceAttempt=0;
+ function finance(now,first,to,m){
+   const actor=window.v250CurrentActor?.();
+   if(actor?.userId==='USR-SUPER-1'&&actor.sessionId&&window.v250Can?.('customers')===true&&window.v250Can?.('suppliers')===true&&window.v250Can?.('stock')===true&&Date.now()-lastFinanceAttempt>=300000&&!window.pos38TapGate?.interacting?.()){
+     lastFinanceAttempt=Date.now();
+     try{
+       const cap=window.POS7R423.capital(); // existing permission gate
+       const out={
+         stock_sale_cents:cents(window.POS7R423.inventory().sale),
+         customer_due_cents:window.pos404DebtNameSnapshot('customer').totalCents,
+         supplier_due_cents:window.pos404DebtNameSnapshot('supplier').totalCents,
+         capital_net_cents:cents(cap.net),
+         purchases_month_cents:cents(monthlyPurchases(first,to)),
+         expenses_month_cents:cents(m.expense)
+       };
+       if(Object.values(out).every(v=>Number.isSafeInteger(v)&&Math.abs(v)<=MAX)&&out.customer_due_cents>=0&&out.supplier_due_cents>=0
+          &&window.v250CurrentActor?.()?.sessionId===actor.sessionId)
+         financeCache={...out,finance_observed_at:+now};
+     }catch(_){}
+   }
+   // Resend genuinely observed snapshot until uploaded, without changing its timestamp.
+   return financeCache&&day(financeCache.finance_observed_at)===day(now)&&+now-financeCache.finance_observed_at<=600000?financeCache:null;
+ }
  function calculate(now){
    const from=new Date(now.getFullYear(),now.getMonth(),now.getDate()),next=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1),to=new Date(next.getTime()-1),date=day(now);
    if(day(from)!==date||day(to)!==date||day(new Date(+from-1))===date||day(next)===date)return null;
@@ -47,6 +96,7 @@
        set(metrics,'sales_month_cents',cents(m.sales));
        // Report's weighted gross margin: gross profit / net sales; unavailable for nonpositive sales.
        if(m.sales>0&&Number.isFinite(m.margin))set(metrics,'margin_bps',cents(m.margin));
+       const f=finance(now,first,to,m);if(f)Object.assign(metrics,f);
      }
    }catch(_){}
    try{cash(metrics);}catch(_){}
