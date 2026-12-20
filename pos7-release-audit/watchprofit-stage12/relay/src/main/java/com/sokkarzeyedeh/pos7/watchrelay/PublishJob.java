@@ -27,11 +27,16 @@ public final class PublishJob extends JobService {
         boolean retry=false; HttpsURLConnection con=null;
         try {
             SharedPreferences p=Relay.prefs(this);
-            String token=p.getString("token",""),date=p.getString("date","");
-            long cents=p.getLong("net_cents",Long.MIN_VALUE),at=p.getLong("observed_at",0);
+            java.util.Map<String,?> sample=p.getAll();
+            String token=(String)sample.get("token"),date=(String)sample.get("date");
+            long cents=sample.get("net_cents") instanceof Long?(Long)sample.get("net_cents"):Long.MIN_VALUE;
+            long at=sample.get("observed_at") instanceof Long?(Long)sample.get("observed_at"):0L;
+            Long month=sample.get("month_net_cents") instanceof Long?(Long)sample.get("month_net_cents"):null;
+            if(token==null)return;
             if(!token.matches("[0-9a-f]{64}")||!Relay.valid(date,cents,at,System.currentTimeMillis()))return;
             if(task.stopped.get())return;
             JSONObject body=new JSONObject();body.put("date",date);body.put("net_cents",cents);body.put("observed_at",at);
+            if(month!=null&&month>=-Relay.MAX_CENTS&&month<=Relay.MAX_CENTS)body.put("month_net_cents",month);
             byte[] bytes=body.toString().getBytes(StandardCharsets.UTF_8);
             con=(HttpsURLConnection)new URL(Relay.URL).openConnection();task.conn=con;
             con.setInstanceFollowRedirects(false);con.setConnectTimeout(7000);con.setReadTimeout(7000);
@@ -42,7 +47,7 @@ public final class PublishJob extends JobService {
             try(OutputStream out=con.getOutputStream()){out.write(bytes);}
             int status=con.getResponseCode();
             if(status>=200&&status<300){
-                p.edit().putLong("sent_at",System.currentTimeMillis()).putString("status","تم إرسال آخر ربح للساعة").apply();
+                p.edit().putLong("sent_at",System.currentTimeMillis()).putString("status",month==null?"تم إرسال ربح اليوم للساعة":"تم إرسال ربح اليوم والشهر للساعة").apply();
             }else if(status==401||status==403){Relay.status(this,"مفتاح الإرسال غير صحيح");}
             else if(status==400||status==409){Relay.status(this,"القيمة قديمة؛ انتظر تحديث Tab2");}
             else {Relay.status(this,"تعذر الاتصال؛ ستعاد المحاولة");retry=true;}

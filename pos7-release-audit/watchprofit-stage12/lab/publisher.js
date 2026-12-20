@@ -6,15 +6,23 @@
  window.POS7WatchPublisherInstalled=true;
  const fmt=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Beirut',year:'numeric',month:'2-digit',day:'2-digit'});
  function day(d){const a=Object.fromEntries(fmt.formatToParts(d).map(x=>[x.type,x.value]));return a.year+'-'+a.month+'-'+a.day;}
- function calculate(now){
-   const from=new Date(now.getFullYear(),now.getMonth(),now.getDate()),next=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1),to=new Date(next.getTime()-1),date=day(now);
-   if(day(from)!==date||day(to)!==date||day(new Date(+from-1))===date||day(next)===date)return null;
+ function centsFor(from,to){
    const v=window.pos423SalesStats({from,to}).net;
    if(typeof v!=='number'||!Number.isFinite(v)||Math.abs(v)>1e10)return null;
    const formatted=Math.abs(v).toLocaleString('en-US',{useGrouping:false,minimumFractionDigits:2,maximumFractionDigits:2});
-   const netCents=Number(formatted.replace('.',''))*Math.sign(v);
-   if(!Number.isSafeInteger(netCents))return null;
-   return {date,cents:netCents===0?0:netCents,observedAt:+now};
+   const n=Number(formatted.replace('.',''))*Math.sign(v);
+   return Number.isSafeInteger(n)?(n===0?0:n):null;
+ }
+ function calculate(now){
+   const from=new Date(now.getFullYear(),now.getMonth(),now.getDate()),next=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1),to=new Date(next.getTime()-1),date=day(now);
+   if(day(from)!==date||day(to)!==date||day(new Date(+from-1))===date||day(next)===date)return null;
+   const cents=centsFor(from,to);if(cents===null)return null;
+   let monthCents=null;
+   try {
+     const first=new Date(now.getFullYear(),now.getMonth(),1),monthStart=date.slice(0,7)+'-01';
+     if(day(first)===monthStart&&day(new Date(+first-1))!==monthStart)monthCents=centsFor(first,to);
+   }catch(_){/* Daily remains available if monthly data cannot be calculated. */}
+   return {date,cents,monthCents,observedAt:+now};
  }
  function ready(){
    return !document.hidden && document.readyState==='complete'
@@ -38,7 +46,11 @@
        if(!ready())return;
        lastAttempt=Date.now();
        const sample=calculate(new Date());
-       if(sample)window.Pos7WatchRelay.publish(sample.date,String(sample.cents),String(sample.observedAt));
+       if(sample){
+         if(sample.monthCents!==null&&typeof window.Pos7WatchRelay.publishMonth==='function')
+           window.Pos7WatchRelay.publishMonth(sample.date,String(sample.cents),String(sample.monthCents),String(sample.observedAt));
+         else window.Pos7WatchRelay.publish(sample.date,String(sample.cents),String(sample.observedAt));
+       }
      }catch(_){/* The optional watch path can never interrupt the cashier. */}
    };
    if(typeof requestIdleCallback==='function')requestIdleCallback(run);

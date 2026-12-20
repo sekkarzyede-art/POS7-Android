@@ -10,7 +10,7 @@ import android.os.Binder;
 import android.os.Bundle;
 import android.os.Process;
 
-/** Accepts only three fields from the exact signed offline Stage12 package. */
+/** Accepts only bounded day/month totals and timestamps from the exact signed offline Stage12 package. */
 public final class ProfitProvider extends ContentProvider {
     @Override public boolean onCreate(){return true;}
     @Override public synchronized Bundle call(String method,String arg,Bundle extras){
@@ -26,7 +26,11 @@ public final class ProfitProvider extends ContentProvider {
         if(!Relay.valid(date,cents,at,System.currentTimeMillis()))return Bundle.EMPTY;
         SharedPreferences p=Relay.prefs(c);
         if(at<p.getLong("observed_at",0))return Bundle.EMPTY;
-        p.edit().putString("date",date).putLong("net_cents",cents).putLong("observed_at",at).apply();
+        final long month=extras.getLong("month_net_cents",Long.MIN_VALUE);
+        if(extras.containsKey("month_net_cents")&&(month < -Relay.MAX_CENTS || month > Relay.MAX_CENTS))return Bundle.EMPTY;
+        SharedPreferences.Editor editor=p.edit().putString("date",date).putLong("net_cents",cents).putLong("observed_at",at);
+        if(month!=Long.MIN_VALUE)editor.putLong("month_net_cents",month);else editor.remove("month_net_cents");
+        editor.apply();
         long identity=Binder.clearCallingIdentity();
         try{Relay.queue(c);}finally{Binder.restoreCallingIdentity(identity);}
         Bundle ok=new Bundle();ok.putBoolean("accepted",true);return ok;
