@@ -1,8 +1,8 @@
 
-name: Build isolated Tab2 Stage12 Watch Relay
+name: Build isolated Tab2 Stage12 Zakat Final
 on:
   push:
-    branches: [fix/tab2-stage12-watch-relay]
+    branches: [fix/tab2-stage12-zakat-final]
     paths: ['.github/workflows/tab2-v42-9-stage12-watch.yml']
   workflow_dispatch:
     inputs:
@@ -2738,6 +2738,44 @@ jobs:
           TZ=Asia/Beirut node pos7-release-audit/watchprofit-stage12/tests/finance_test.mjs r305-android/tab2/POS7_Tablet/app/src/main/assets/index.html
           node --check pos7-release-audit/watchprofit-stage12/lab/publisher.js
           python3 pos7-release-audit/watchprofit-stage12/patch.py
+      - name: Apply complete pending fixes and Zakat module to verified Watch Finance base
+        run: |
+          set -euo pipefail
+          app=r305-android/tab2/POS7_Tablet/app
+          patch=pos7-release-audit/stage12-zakat-final
+          echo '8f6ebd0c68a10180e26bf6086e7b314e0d74a77d3eedb99b77162c14870a8970  '"$app/src/main/assets/index.html" | sha256sum -c -
+          cp "$app/src/main/assets/index.html" "$patch/installed_index.html"
+          python3 "$patch/prepare.py"
+          TZ=Asia/Beirut node "$patch/test.cjs"
+          python3 "$patch/apply_zakat.py" "$patch/index.html"
+          TZ=Asia/Beirut node "$patch/test_zakat.cjs"
+          echo '0f6302e5eceb6a887d7861a2c72eb768d6eee8cae2c1237ae0533a23711cfb71  '"$patch/index.html" | sha256sum -c -
+          cp "$patch/index.html" "$app/src/main/assets/index.html"
+          python3 - <<'PY'
+          from pathlib import Path
+          from html.parser import HTMLParser
+          import hashlib,subprocess
+          app=Path('r305-android/tab2/POS7_Tablet/app')
+          p=app/'src/main/assets/index.html'
+          g=app/'build.gradle'; s=g.read_text()
+          assert s.count("versionName '42.9-STAGE12-WATCH-FINANCE-LAB'")==1
+          g.write_text(s.replace("versionName '42.9-STAGE12-WATCH-FINANCE-LAB'","versionName '42.10-STAGE12-ZAKAT-LAB'"))
+          class P(HTMLParser):
+              def __init__(self): super().__init__(); self.active=False; self.s=[]
+              def handle_starttag(self,t,a):
+                  if t=='script': self.active=True; self.s.append('')
+              def handle_endtag(self,t):
+                  if t=='script': self.active=False
+              def handle_data(self,d):
+                  if self.active: self.s[-1]+=d
+          parser=P(); parser.feed(p.read_text())
+          for i,s in enumerate(parser.s):
+              if s.strip():
+                  r=subprocess.run(['node','--check'],input=s,text=True,capture_output=True)
+                  if r.returncode: raise SystemExit(f'Script {i}: {r.stderr}')
+          Path('/tmp/unified1-tools39.sha').write_text(hashlib.sha256(p.read_bytes()).hexdigest())
+          print('Verified complete HTML and all scripts:',len(parser.s))
+          PY
       - name: Set upgrade versionCode
         env:
           INSTALLED_CODE: ${{ inputs.installed_version_code }}
@@ -2746,7 +2784,7 @@ jobs:
           import os
           raw=os.getenv('INSTALLED_CODE','').strip()
           if raw and (not raw.isascii() or not raw.isdecimal()):raise SystemExit('Invalid installed code')
-          code=max(2001901603,2001901600+int(os.environ['GITHUB_RUN_NUMBER']),int(raw)+1 if raw else 0)
+          code=max(2001901605,2001901600+int(os.environ['GITHUB_RUN_NUMBER']),int(raw)+1 if raw else 0)
           if code>2100000000:raise SystemExit('versionCode exceeds Android limit')
           with open(os.environ['GITHUB_ENV'],'a') as f:f.write(f'POS7_VERSION_CODE={code}\n')
           print('New tablet versionCode:',code)
@@ -2774,7 +2812,7 @@ jobs:
           POS7_KEY_ALIAS: ${{ secrets.POS7_KEY_ALIAS }}
           POS7_KEY_PASSWORD: ${{ secrets.POS7_KEY_PASSWORD }}
         run: |
-          if ! gradle --no-daemon clean assembleRelease > "$RUNNER_TEMP/tab2-gradle.log" 2>&1; then
+          if ! gradle --no-daemon clean :app:assembleRelease > "$RUNNER_TEMP/tab2-gradle.log" 2>&1; then
             cat "$RUNNER_TEMP/tab2-gradle.log"
             grep -Eq 'status code 429|Could not find org\.jetbrains\.(kotlin|kotlinx):' "$RUNNER_TEMP/tab2-gradle.log" || exit 1
             python3 - <<'PY'
@@ -2784,7 +2822,7 @@ jobs:
           assert 'mavenCentral()' in s
           p.write_text(s.replace('mavenCentral()', "maven { url 'https://maven-central.storage-download.googleapis.com/maven2' }"))
           PY
-            gradle --no-daemon clean assembleRelease
+            gradle --no-daemon clean :app:assembleRelease
           else
             cat "$RUNNER_TEMP/tab2-gradle.log"
           fi
@@ -2796,7 +2834,7 @@ jobs:
           "$sdk/apksigner" verify --verbose "$apk"
           actual=$("$sdk/apksigner" verify --print-certs "$apk" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print $2}' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')
           test "$actual" = "$POS7_SIGNING_CERT_SHA256"
-          "$sdk/aapt" dump badging "$apk" | grep -F "package: name='com.sokkarzeyedeh.pos7.permissionslab427.rc4accountinglab.stage4perf' versionCode='$POS7_VERSION_CODE' versionName='42.9-STAGE12-WATCH-FINANCE-LAB'"
+          "$sdk/aapt" dump badging "$apk" | grep -F "package: name='com.sokkarzeyedeh.pos7.permissionslab427.rc4accountinglab.stage4perf' versionCode='$POS7_VERSION_CODE' versionName='42.10-STAGE12-ZAKAT-LAB'"
           "$sdk/aapt" dump badging "$apk" > /tmp/bt1-badging.txt
           grep -Fx "application-label:'سكر زيادة Stage12 اختبار'" /tmp/bt1-badging.txt
           grep -F 'Stage12 اختبار' /tmp/bt1-badging.txt
@@ -2829,7 +2867,7 @@ jobs:
                   assert len(data)==v['bytes'] and hashlib.sha256(data).hexdigest()==v['sha256'],key
               assert h.count(b'id="pos7-r429-themes"')==1 and h.count(b'id="pos7-r429-theme-style"')==1
               assert b'function batchCommit(ctx)' in h and b'r427StockMinimum' in h and b'r427StockZero' in h
-              assert b"badge.textContent='42.9'" in h and b'window.RC3_RETURN_LAB_WRITE=true;' in h and b'rc3DatedCancellation' in h and b'rc5PurchaseGift' in h and b'42.9-RC10-ACCOUNTING-LAB' in h and b'rc6-payment-cancellation-ui' in h and b'rc9ReturnBalances' in h and b'rc9CostDisplay' in h and b'rc9SessionField' in h and b'editReason' in h and b'rc8-unified-statement-actions' in h and b'rc8LastActionColumn' in h and b'rc7ReturnRegister' in h and b'rc7BalanceBeforeUSD' in h and b'allSaleReturnsToday' in h and b'allPurchaseReturnsToday' in h and b'if(full)input.value=String(p.amount);' not in h
+              assert b"badge.textContent='42.10'" in h and b'window.RC3_RETURN_LAB_WRITE=true;' in h and b'rc3DatedCancellation' in h and b'rc5PurchaseGift' in h and b'42.10-STAGE12-ZAKAT-LAB' in h and b'rc6-payment-cancellation-ui' in h and b'rc9ReturnBalances' in h and b'rc9CostDisplay' in h and b'rc9SessionField' in h and b'editReason' in h and b'rc8-unified-statement-actions' in h and b'rc8LastActionColumn' in h and b'rc7ReturnRegister' in h and b'rc7BalanceBeforeUSD' in h and b'allSaleReturnsToday' in h and b'allPurchaseReturnsToday' in h and b'if(full)input.value=String(p.amount);' not in h
               assert b'function withdrawalPlan(data,partners' in h and b'function voucherCandidate(data,partners' in h
               for n in ('restore_transfer.js','local_restore_r323.js','same_device_r324.js','r331_storage_settings.js','r333_storage_dashboard.js'):
                   assert 'assets/'+n in z.namelist(),n
@@ -2845,9 +2883,9 @@ jobs:
               assert b'r427-shortcut-policy' in h and b'r427PrintStaffReceipt' in h and b'r427PrintStaffVoucher' in h and b'r427-staff-preview-style' in h
               assert b'r427-unified-invoices' in h and b'pos173DraftAccess' in h and b'r427StaffInvoice' not in h and b'r427InvoiceEntry' not in h
               Path('output').mkdir(exist_ok=True)
-              Path('output/POS7_Tab2_Stage12_Watch_Finance_LAB.html').write_bytes(h)
+              Path('output/POS7_Tab2_Stage12_Zakat_Final_LAB.html').write_bytes(h)
           PY
-          cp "$apk" output/POS7_Tab2_Stage12_Watch_Finance_LAB.apk
+          cp "$apk" output/POS7_Tab2_Stage12_Zakat_Final_LAB.apk
           cp /tmp/tools21-comparison.json output/Tools20-Tools21-lab-comparison.json
           cp /tmp/tools22-verification.json output/Tools22-verification.json
           cp /tmp/tools23-verification.json output/Tools23-verification.json
@@ -2874,25 +2912,10 @@ jobs:
           cp /tmp/stage5b-verification.json output/Stage5B-verification.json
           cp /tmp/stage6d-verification.json output/Stage6D-verification.json
           sha256sum output/*.apk output/*.html output/*.json output/*.py > output/SHA256SUMS.txt
-          printf 'Stage12 LAB exact base plus local watch IPC. Same isolated package and signing certificate. Lab retains NO internet. Only separate Watch Relay has internet, for aggregate profit only. Runtime validation required.\n' > output/README.txt
-      - name: Verify separate Watch Relay APK and original signature
-        run: |
-          set -euo pipefail
-          apk=r305-android/tab2/POS7_Tablet/watchrelay/build/outputs/apk/release/watchrelay-release.apk
-          sdk="$ANDROID_HOME/build-tools/35.0.0"
-          "$sdk/apksigner" verify --verbose "$apk"
-          actual=$("$sdk/apksigner" verify --print-certs "$apk" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print $2}' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')
-          test "$actual" = "$POS7_SIGNING_CERT_SHA256"
-          "$sdk/aapt" dump badging "$apk" | grep -F "package: name='com.sokkarzeyedeh.pos7.watchrelay' versionCode='4' versionName='4.0'"
-          "$sdk/aapt" dump permissions "$apk" | grep -F 'android.permission.INTERNET'
-          "$sdk/aapt" dump permissions output/POS7_Tab2_Stage12_Watch_Finance_LAB.apk > /tmp/watchlab-permissions.txt
-          ! grep -F 'android.permission.INTERNET' /tmp/watchlab-permissions.txt
-          grep -F 'com.sokkarzeyedeh.pos7.watchrelay.PUBLISH' /tmp/watchlab-permissions.txt
-          cp "$apk" output/POS7_Tab2_Watch_Finance_Relay.apk
-          sha256sum output/*.apk output/*.html output/*.json output/*.py > output/SHA256SUMS.txt
+          printf 'Stage12 Zakat LAB: all pending fixes plus local zakat cycles and vouchers. Same isolated package and signing certificate. Existing Watch Relay unchanged; Lab retains NO internet. Runtime validation required.\n' > output/README.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: POS7-Tab2-Stage12-Watch-Finance-Relay
+          name: POS7-Tab2-Stage12-Zakat-Final
           path: output/
           if-no-files-found: error
       - name: Delete temporary signing material
