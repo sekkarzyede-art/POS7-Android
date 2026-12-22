@@ -1,0 +1,16 @@
+#pos7ZakatDialog{width:min(94vw,880px);max-height:90vh;overflow:auto;box-sizing:border-box;border:1px solid #c7d7e1;background:white;color:#153b66;border-radius:15px;padding:16px}
+#pos7ZakatDialog::backdrop{background:#152f4ccc}
+#pos7ZakatDialog header{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:white;z-index:1}
+#pos7ZakatDialog section{border:1px solid #dce6ef;border-radius:9px;padding:12px;margin:12px 0}
+#pos7ZakatDialog .zakat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:8px 0}
+#pos7ZakatDialog label{display:flex;flex-direction:column;gap:4px;font-weight:bold}
+#pos7ZakatDialog input,#pos7ZakatDialog select{width:100%;box-sizing:border-box;min-height:42px;margin:0;font-size:17px}
+#pos7ZakatDialog .zakat-row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #e6ebf2}
+#pos7ZakatDialog .zakat-row strong{color:#15803d;direction:ltr;white-space:nowrap}
+#pos7ZakatDialog table{width:100%;border-collapse:collapse;word-break:break-word;font-size:13px}
+#pos7ZakatDialog td,#pos7ZakatDialog th{padding:7px;border-bottom:1px solid #dfe6ef}
+#pos7ZakatDialog button{min-height:42px;width:auto;padding:8px 12px;font-weight:bold}
+#pos7ZakatDialog .zakat-actions{display:flex;flex-wrap:wrap;gap:8px}
+.pos7-zakat-preview{position:fixed;top:5%;left:50%;transform:translateX(-50%);z-index:2147483640;background:#166534;color:white;box-shadow:0 5px 20px #0005;border-radius:14px;padding:10px 22px;display:flex;align-items:center;flex-direction:column;gap:4px;text-align:center;pointer-events:none;min-width:210px}
+.pos7-zakat-preview strong{font-size:28px}
+#r407Commands [data-command="r423Zakat"] .r407-circle{background:#dcfce7!important;color:#166534!important}
