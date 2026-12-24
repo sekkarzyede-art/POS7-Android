@@ -1,8 +1,8 @@
 
-name: Build isolated Tab2 Stage12 Icons Backup
+name: Build isolated Tab2 42.13 Performance
 on:
   push:
-    branches: [fix/tab2-stage12-icons-backup]
+    branches: [fix/tab2-stage12-perf-version]
     paths: ['.github/workflows/tab2-v42-9-stage12-watch.yml']
   workflow_dispatch:
     inputs:
@@ -2852,6 +2852,40 @@ jobs:
           print('Verified complete scripts:',len(parser.s))
           Path('/tmp/unified1-tools39.sha').write_text(hashlib.sha256(p.read_bytes()).hexdigest())
           PY
+      - name: Apply 42.13 confirmed-sale performance and release identity
+        run: |
+          set -euo pipefail
+          app=r305-android/tab2/POS7_Tablet/app
+          patch=pos7-release-audit/stage12-perf-version
+          base64 --decode "$patch/patch_bundle.b64" > "$patch/patch.zip"
+          unzip -q "$patch/patch.zip" -d "$patch"
+          python3 "$patch/patch.py" "$app/src/main/assets"
+          node "$patch/test.cjs" "$app/src/main/assets/index.html"
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,subprocess
+          from html.parser import HTMLParser
+          app=Path('r305-android/tab2/POS7_Tablet/app')
+          g=app/'build.gradle';s=g.read_text()
+          assert s.count("versionName '42.12-STAGE12-ICONS-BACKUP-LAB'")==1
+          g.write_text(s.replace("versionName '42.12-STAGE12-ICONS-BACKUP-LAB'","versionName '42.13-STAGE12-PERF-LAB'"))
+          p=app/'src/main/assets/index.html'
+          class Parser(HTMLParser):
+              def __init__(self):super().__init__();self.active=False;self.s=[]
+              def handle_starttag(self,t,a):
+                  if t=='script':self.active=True;self.s.append('')
+              def handle_endtag(self,t):
+                  if t=='script':self.active=False
+              def handle_data(self,d):
+                  if self.active:self.s[-1]+=d
+          parser=Parser();parser.feed(p.read_text())
+          for i,s in enumerate(parser.s):
+              if s.strip():
+                  r=subprocess.run(['node','--check'],input=s,text=True,capture_output=True)
+                  if r.returncode:raise SystemExit(f'Script {i}: {r.stderr}')
+          Path('/tmp/unified1-tools39.sha').write_text(hashlib.sha256(p.read_bytes()).hexdigest())
+          print('All inline scripts syntax verified:',len(parser.s))
+          PY
       - name: Set upgrade versionCode
         env:
           INSTALLED_CODE: ${{ inputs.installed_version_code }}
@@ -2860,7 +2894,7 @@ jobs:
           import os
           raw=os.getenv('INSTALLED_CODE','').strip()
           if raw and (not raw.isascii() or not raw.isdecimal()):raise SystemExit('Invalid installed code')
-          code=max(2001901607,2001901600+int(os.environ['GITHUB_RUN_NUMBER']),int(raw)+1 if raw else 0)
+          code=max(2001901608,2001901600+int(os.environ['GITHUB_RUN_NUMBER']),int(raw)+1 if raw else 0)
           if code>2100000000:raise SystemExit('versionCode exceeds Android limit')
           with open(os.environ['GITHUB_ENV'],'a') as f:f.write(f'POS7_VERSION_CODE={code}\n')
           print('New tablet versionCode:',code)
@@ -2910,7 +2944,7 @@ jobs:
           "$sdk/apksigner" verify --verbose "$apk"
           actual=$("$sdk/apksigner" verify --print-certs "$apk" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print $2}' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')
           test "$actual" = "$POS7_SIGNING_CERT_SHA256"
-          "$sdk/aapt" dump badging "$apk" | grep -F "package: name='com.sokkarzeyedeh.pos7.permissionslab427.rc4accountinglab.stage4perf' versionCode='$POS7_VERSION_CODE' versionName='42.12-STAGE12-ICONS-BACKUP-LAB'"
+          "$sdk/aapt" dump badging "$apk" | grep -F "package: name='com.sokkarzeyedeh.pos7.permissionslab427.rc4accountinglab.stage4perf' versionCode='$POS7_VERSION_CODE' versionName='42.13-STAGE12-PERF-LAB'"
           "$sdk/aapt" dump badging "$apk" > /tmp/bt1-badging.txt
           grep -Fx "application-label:'سكر زيادة Stage12 اختبار'" /tmp/bt1-badging.txt
           grep -F 'Stage12 اختبار' /tmp/bt1-badging.txt
@@ -2943,7 +2977,7 @@ jobs:
                   assert len(data)==v['bytes'] and hashlib.sha256(data).hexdigest()==v['sha256'],key
               assert h.count(b'id="pos7-r429-themes"')==1 and h.count(b'id="pos7-r429-theme-style"')==1
               assert b'function batchCommit(ctx)' in h and b'r427StockMinimum' in h and b'r427StockZero' in h
-              assert b"badge.textContent='42.12'" in h and b'window.RC3_RETURN_LAB_WRITE=true;' in h and b'rc3DatedCancellation' in h and b'rc5PurchaseGift' in h and b'42.12-STAGE12-ICONS-BACKUP-LAB' in h and b'rc6-payment-cancellation-ui' in h and b'rc9ReturnBalances' in h and b'rc9CostDisplay' in h and b'rc9SessionField' in h and b'editReason' in h and b'rc8-unified-statement-actions' in h and b'rc8LastActionColumn' in h and b'rc7ReturnRegister' in h and b'rc7BalanceBeforeUSD' in h and b'allSaleReturnsToday' in h and b'allPurchaseReturnsToday' in h and b'if(full)input.value=String(p.amount);' not in h
+              assert b"badge.textContent='42.13'" in h and b'window.RC3_RETURN_LAB_WRITE=true;' in h and b'rc3DatedCancellation' in h and b'rc5PurchaseGift' in h and b'42.13-STAGE12-PERF-LAB' in h and b'rc6-payment-cancellation-ui' in h and b'rc9ReturnBalances' in h and b'rc9CostDisplay' in h and b'rc9SessionField' in h and b'editReason' in h and b'rc8-unified-statement-actions' in h and b'rc8LastActionColumn' in h and b'rc7ReturnRegister' in h and b'rc7BalanceBeforeUSD' in h and b'allSaleReturnsToday' in h and b'allPurchaseReturnsToday' in h and b'if(full)input.value=String(p.amount);' not in h
               assert b'function withdrawalPlan(data,partners' in h and b'function voucherCandidate(data,partners' in h
               for n in ('restore_transfer.js','local_restore_r323.js','same_device_r324.js','r331_storage_settings.js','r333_storage_dashboard.js'):
                   assert 'assets/'+n in z.namelist(),n
@@ -2962,9 +2996,9 @@ jobs:
               for key in ('managerTools','r423Zakat','packPieces','quickWallet','wallpaperReset','wallpaper'):
                   assert z.read('assets/r428-icons/'+key+'.webp') == Path('pos7-release-audit/stage12-icons-backup/r428-icons/'+key+'.webp').read_bytes(),key
               Path('output').mkdir(exist_ok=True)
-              Path('output/POS7_Tab2_Stage12_Icons_Backup_LAB.html').write_bytes(h)
+              Path('output/POS7_Tab2_42.13_Performance_LAB.html').write_bytes(h)
           PY
-          cp "$apk" output/POS7_Tab2_Stage12_Icons_Backup_LAB.apk
+          cp "$apk" output/POS7_Tab2_42.13_Performance_LAB.apk
           cp /tmp/tools21-comparison.json output/Tools20-Tools21-lab-comparison.json
           cp /tmp/tools22-verification.json output/Tools22-verification.json
           cp /tmp/tools23-verification.json output/Tools23-verification.json
@@ -2991,10 +3025,10 @@ jobs:
           cp /tmp/stage5b-verification.json output/Stage5B-verification.json
           cp /tmp/stage6d-verification.json output/Stage6D-verification.json
           sha256sum output/*.apk output/*.html output/*.json output/*.py > output/SHA256SUMS.txt
-          printf 'Stage12 42.12 LAB: manager quick command, six illustrated icons, command icon repair, manager-configured WhatsApp Business backup recipient hint and manual fallback; recipient confirmation in WhatsApp required. Same isolated package and signing certificate. Existing Watch Relay unchanged; Lab retains NO internet. Runtime validation required.\n' > output/README.txt
+          printf '42.13 LAB: confirmed sale non-blocking acknowledgement, consistent asset version, existing accounting, icons, manager tools and backup paths retained. Same isolated package and certificate. Runtime performance validation required.\n' > output/README.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: POS7-Tab2-Stage12-Icons-Backup
+          name: POS7-Tab2-42.13-Performance-LAB
           path: output/
           if-no-files-found: error
       - name: Delete temporary signing material
