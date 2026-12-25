@@ -15,6 +15,8 @@ header=re.search(r'<header class="top homeTop">[\s\S]*?</header>',src).group()
 body='''<body><div class="app">'''+header+'''<main><section id="home" class="page active home-page" data-r415-view="commands"><div id="r407Commands"></div><div id="r427SectionNav6"></div></section><section id="sales" class="page"><input id="draft" value="12"></section><section id="saleSettingsPage" class="page"><details id="pos4216WaSettings" hidden><input type="checkbox" id="pos4216WaEnabled"><span id="pos4216WaStatus"></span><button id="pos4216WaPermission"></button><button id="pos4216WaRefresh"></button><div id="pos4216WaDiag"></div></details></section></main></div>'''
 init='''<script>
 let admin=true, calls=[];
+// Virtual-time fixture only: deliver scheduled frame callbacks, not actual device latency.
+window.requestAnimationFrame=cb=>setTimeout(()=>cb(performance.now()),16);
 window.v250CurrentActor=()=>admin?{userId:'USR-SUPER-1',sessionId:'test-session'}:{userId:'STAFF',sessionId:'staff'};
 window.v250Can=()=>true;
 window.Pos7WABell=new Proxy({}, {get:(_,k)=>(...a)=>calls.push([k,...a])});

@@ -30,11 +30,11 @@ header#r425Header.homeTop.top.r425-header>#pos4216WaBell[hidden]{display:none!im
 once('<style id="pos4216-wa-style">','<style id="pos4216-wa-style">'+new_css)
 # Version labels, keeping all internal IDs and the native bridge protocol intact.
 assert s.count('42.16')==6
-s=s.replace('42.16-STAGE12-WA-FOLLOWUP-LAB','42.17-STAGE12-WA-BELL-VISIBILITY-LAB').replace('42.16','42.17')
+s=s.replace('42.16-STAGE12-WA-FOLLOWUP-LAB','42.17-STAGE12-WA-BELL-FIX-LAB').replace('42.16','42.17')
 p.write_bytes(s.encode())
 print('42.17 HTML SHA256:',hashlib.sha256(p.read_bytes()).hexdigest())
 if base.is_dir():
  g=base/'build.gradle'
  t=g.read_text();old="versionName '42.16-STAGE12-WA-FOLLOWUP-LAB'"
  assert t.count(old)==1
- g.write_text(t.replace(old,"versionName '42.17-STAGE12-WA-BELL-VISIBILITY-LAB'"))
+ g.write_text(t.replace(old,"versionName '42.17-STAGE12-WA-BELL-FIX-LAB'"))
