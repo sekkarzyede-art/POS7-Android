@@ -1,7 +1,7 @@
-name: Build signed isolated Tab2 42.21 Vouchers Purchase Search Returns
+name: Build signed isolated Tab2 42.22 Navigation Favorites
 on:
   push:
-    branches: [fix/tab2-stage12-voucher-day-4221]
+    branches: [fix/tab2-stage12-nav-favorites-4222]
     paths: ['.github/workflows/tab2-v42-9-stage12-watch.yml']
   workflow_dispatch:
 permissions:
@@ -15,68 +15,67 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Download exact previously verified isolated 42.20 APK
+      - name: Download exact previously verified isolated 42.21 APK
         uses: actions/download-artifact@v4
         with:
-          name: POS7-Tab2-42.20-WhatsApp-Settlement-LAB
-          run-id: 52159099418
+          name: POS7-Tab2-42.21-Vouchers-Search-Returns-LAB
+          run-id: 52336709707
           github-token: ${{ github.token }}
           path: base-apk
-      - name: Apply and test four targeted changes on the exact 42.20 asset
+      - name: Verify exact 42.21 base, apply navigation only, test actual browser
         run: |
           set -euo pipefail
-          apk=base-apk/POS7_Tab2_42.20_WhatsApp_Settlement_LAB.apk
-          echo "a21dc13fdfb4ddc275a09867d50ede694c0b8772a904d2c24804530fca074372  $apk" | sha256sum -c -
-          mkdir -p output
-          unzip -p "$apk" assets/index.html > /tmp/index.html
-          echo "1440e44022817809f87558a976b95c677c97757b27967150478d31708e42da74  /tmp/index.html" | sha256sum -c -
-          voucher=pos7-release-audit/stage12-voucher-day-4221
-          purchase=pos7-release-audit/stage12-purchase-search-4221
-          returns=pos7-release-audit/stage12-sales-return-layout-4221
-          python3 "$voucher/patch.py" /tmp/index.html
-          echo "9a0fd7aaddb1b9ca6135250176fa6ce0d4dd858c2e8da829045ef819c89ec0f3  /tmp/index.html" | sha256sum -c -
-          python3 "$purchase/patch.py" /tmp/index.html
-          python3 "$returns/patch.py" /tmp/index.html
-          echo "f4ca408249a5862e9b0ad203bd5ec169d9d9938fe1451bc2abc7b7ecdf11b41e  /tmp/index.html" | sha256sum -c -
-          TZ=Asia/Beirut node "$voucher/test_logic.cjs" /tmp/index.html
-          TZ=Asia/Beirut node "$returns/test_logic.cjs" /tmp/index.html
-          python3 "$purchase/browser_fixture.py" /tmp/index.html /tmp/purchase-search.html
-          python3 "$returns/browser_fixture.py" /tmp/index.html /tmp/sales-return.html
+          apk=base-apk/POS7_Tab2_42.21_Vouchers_Search_Returns_LAB.apk
+          echo "b9eaea6745ff7a42640e38d63faf6c7d88e7154aa0d96f71c1f6638d7c7cc7cc  $apk" | sha256sum -c -
+          mkdir -p output /tmp/navfixture
+          unzip -p "$apk" assets/index.html > /tmp/base.html
+          echo "9c96e5a2a38a931dc6d37c651a84c117ce1c81cea640286893bd24ac9a92c200  /tmp/base.html" | sha256sum -c -
+          patch=pos7-release-audit/stage12-nav-favorites-4222
+          python3 "$patch/patch.py" /tmp/base.html --output /tmp/index.html
+          echo "db91110f0e88e06d9573bd10eba3100f6af8ae3e5723ee80633296389ca5d73d  /tmp/index.html" | sha256sum -c -
+          unzip -q "$apk" 'assets/r427-large-icons/*' 'assets/r413-icons/usersPermissions.webp' -d /tmp/navfixture
+          python3 "$patch/browser_fixture.py" /tmp/index.html /tmp/navfixture/assets/fixture.html
           browser=$(command -v google-chrome || command -v chromium || command -v chromium-browser)
-          for size in 800,1280 533,850 800,600; do
-            for page in /tmp/purchase-search.html /tmp/sales-return.html; do
-              "$browser" --headless --no-sandbox --disable-dev-shm-usage --disable-gpu --no-first-run --no-default-browser-check --window-size="$size" --virtual-time-budget=5000 --dump-dom "file://$page" > /tmp/layout-result.html
-              grep -q '<body data-test-result="pass"' /tmp/layout-result.html || { grep -o 'data-test-result="[^"]*"\|data-error="[^"]*"' /tmp/layout-result.html || true; exit 1; }
-              echo "PASS real browser layout: $size $page"
-            done
+          for size in 800,1280 533,850 800,480; do
+            "$browser" --headless --no-sandbox --disable-dev-shm-usage --disable-gpu --no-first-run --no-default-browser-check --window-size="$size" --virtual-time-budget=20000 --dump-dom file:///tmp/navfixture/assets/fixture.html > /tmp/nav-result.html
+            SIZE="$size" python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          import os
+          class P(HTMLParser):
+              def __init__(self):super().__init__();self.body={}
+              def handle_starttag(self,t,a):
+                  if t=='body':self.body=dict(a)
+          p=P();p.feed(Path('/tmp/nav-result.html').read_text())
+          assert p.body.get('data-test-result')=='pass',(os.environ['SIZE'],p.body.get('data-test-result'),p.body.get('data-error'))
+          print('PASS actual navigation, five zoom levels, routing, preservation and permissions',os.environ['SIZE'],p.body.get('data-widths'))
+          PY
           done
           python3 - <<'PY'
           from pathlib import Path
-          import hashlib,subprocess
           from html.parser import HTMLParser
-          p=Path('/tmp/index.html')
-          b=p.read_bytes()
-          assert b.count(b'42.20-STAGE12-WA-SETTLEMENT-LAB')==3
-          assert b.count(b'42.20')==6
-          b=b.replace(b'42.20-STAGE12-WA-SETTLEMENT-LAB',b'42.21-STAGE12-VOUCH-RETURNS-LAB').replace(b'42.20',b'42.21')
-          assert hashlib.sha256(b).hexdigest()=='9c96e5a2a38a931dc6d37c651a84c117ce1c81cea640286893bd24ac9a92c200'
-          p.write_bytes(b)
+          import subprocess
           class P(HTMLParser):
-              def __init__(self):super().__init__();self.active=False;self.s=[]
+              def __init__(self):super().__init__();self.current=None;self.s=[]
               def handle_starttag(self,t,a):
-                  if t=='script':self.active=True;self.s.append('')
-              def handle_endtag(self,t):
-                  if t=='script':self.active=False
+                  if t=='script':self.current=[dict(a).get('id',''),''];self.s.append(self.current)
               def handle_data(self,d):
-                  if self.active:self.s[-1]+=d
-          q=P();q.feed(b.decode())
-          for i,s in enumerate(q.s):
-              if s.strip():
-                  r=subprocess.run(['node','--check'],input=s,text=True,capture_output=True)
-                  if r.returncode:raise SystemExit(f'Script {i}: {r.stderr}')
-          print('PASS all inline script syntax, exact version and candidate hash:',len(q.s))
+                  if self.current:self.current[1]+=d
+              def handle_endtag(self,t):
+                  if t=='script':self.current=None
+          a=P();a.feed(Path('/tmp/base.html').read_text())
+          b=P();b.feed(Path('/tmp/index.html').read_text())
+          assert len(a.s)==len(b.s)
+          for (i,x),(j,y) in zip(a.s,b.s):
+              assert i==j
+              if i!='r427-tools6-favorites':
+                  assert x.replace('42.21-STAGE12-VOUCH-RETURNS-LAB','42.22-STAGE12-NAV-FAVORITES-LAB').replace('42.21','42.22')==y,i
+              if y.strip():
+                  r=subprocess.run(['node','--check'],input=y,text=True,capture_output=True)
+                  assert r.returncode==0,(i,r.stderr)
+          print('PASS all',len(b.s),'scripts; all business logic scripts identical except version strings')
           PY
-          python3 "$returns/repack.py" "$apk" /tmp/index.html /tmp/unsigned.apk 2001901618
+          python3 "$patch/repack.py" "$apk" /tmp/index.html /tmp/unsigned.apk 2001901619
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -92,8 +91,8 @@ jobs:
         run: |
           set -euo pipefail
           sdk="$ANDROID_HOME/build-tools/35.0.0"
-          old=base-apk/POS7_Tab2_42.20_WhatsApp_Settlement_LAB.apk
-          new=output/POS7_Tab2_42.21_Vouchers_Search_Returns_LAB.apk
+          old=base-apk/POS7_Tab2_42.21_Vouchers_Search_Returns_LAB.apk
+          new=output/POS7_Tab2_42.22_Nav_Favorites_LAB.apk
           expected='843ed618b18ec7a0cbb50f38984374540da016c41a8df8042bb8db19964d4495'
           for k in POS7_KEYSTORE_BASE64 POS7_KEYSTORE_PASSWORD POS7_KEY_ALIAS POS7_KEY_PASSWORD; do test -n "${!k:-}"; done
           umask 077
@@ -108,7 +107,7 @@ jobs:
           actual=$("$sdk/apksigner" verify --print-certs "$new" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print $2}' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')
           test "$actual" = "$expected"
           "$sdk/zipalign" -c -P 16 4 "$new"
-          "$sdk/aapt" dump badging "$new" | grep -F "package: name='com.sokkarzeyedeh.pos7.permissionslab427.rc4accountinglab.stage4perf' versionCode='2001901618' versionName='42.21-STAGE12-VOUCH-RETURNS-LAB'"
+          "$sdk/aapt" dump badging "$new" | grep -F "package: name='com.sokkarzeyedeh.pos7.permissionslab427.rc4accountinglab.stage4perf' versionCode='2001901619' versionName='42.22-STAGE12-NAV-FAVORITES-LAB'"
           "$sdk/aapt" dump permissions "$old" > /tmp/old-permissions
           "$sdk/aapt" dump permissions "$new" > /tmp/new-permissions
           cmp /tmp/old-permissions /tmp/new-permissions
@@ -116,8 +115,8 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           import zipfile,hashlib,re
-          old=Path('base-apk/POS7_Tab2_42.20_WhatsApp_Settlement_LAB.apk')
-          new=Path('output/POS7_Tab2_42.21_Vouchers_Search_Returns_LAB.apk')
+          old=Path('base-apk/POS7_Tab2_42.21_Vouchers_Search_Returns_LAB.apk')
+          new=Path('output/POS7_Tab2_42.22_Nav_Favorites_LAB.apk')
           def payload(z):
               return {n for n in z.namelist() if not re.fullmatch(r'META-INF/(MANIFEST\.MF|[^/]+\.(SF|RSA|DSA|EC))',n,re.I)}
           with zipfile.ZipFile(old) as a,zipfile.ZipFile(new) as b,zipfile.ZipFile('/tmp/unsigned.apk') as u:
@@ -129,12 +128,12 @@ jobs:
               assert any(n.endswith('.dex') for n in payload(b))
           print('PASS same native dex, all unchanged payload assets, permissions and signing certificate; isolated package and upgraded version verified')
           PY
-          cp /tmp/index.html output/POS7_Tab2_42.21_Vouchers_Search_Returns_LAB.html
-          printf '42.21-STAGE12-VOUCH-RETURNS-LAB\nversionCode=2001901618\nTab2 only; voucher date/view, purchase search and sales return UI. Native APK payload unchanged. Device test required.\n' > output/README.txt
+          cp /tmp/index.html output/POS7_Tab2_42.22_Nav_Favorites_LAB.html
+          printf '42.22-STAGE12-NAV-FAVORITES-LAB\nversionCode=2001901619\nTab2 only; two rows of five section shortcuts and five favorite icon zoom levels. Same native payload and accounting. Device test required.\n' > output/README.txt
           sha256sum output/* > output/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: POS7-Tab2-42.21-Vouchers-Search-Returns-LAB
+          name: POS7-Tab2-42.22-Nav-Favorites-LAB
           path: output/
           if-no-files-found: error
       - name: Remove temporary signing key
