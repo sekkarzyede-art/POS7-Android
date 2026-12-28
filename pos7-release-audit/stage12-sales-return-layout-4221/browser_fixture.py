@@ -27,7 +27,7 @@ const assert=(ok,msg)=>{if(!ok)throw Error(msg)};
 function verifyGeometry(){
  const input=q('.r4221-return-search input'),list=pick(),picker=q('.r4221-return-picker'),cart=q('.r4221-return-invoice');
  const a=input.getBoundingClientRect(),b=list.getBoundingClientRect(),l=picker.getBoundingClientRect(),r=cart.getBoundingClientRect();
- assert(a.height>=40&&b.top>=a.bottom&&b.height>0,'search field is overlapped or clipped');
+ assert(a.height>=40&&b.top>=a.bottom&&b.height>0,'search field is overlapped or clipped: '+JSON.stringify({input:a.toJSON(),list:b.toJSON(),picker:l.toJSON(),cart:r.toJSON(),dialog:q('#r364Dialog').getBoundingClientRect().toJSON(),grid:q('.r4221-return-grid').getBoundingClientRect().toJSON()}));
  assert(l.right<=r.left+1,'picker/cart are not beside each other');
  assert(list.scrollHeight>list.clientHeight,'results should scroll independently');
  const value=input.value;list.scrollTop=80;assert(list.scrollTop>0&&input.value===value&&Math.abs(input.getBoundingClientRect().top-a.top)<1,'scroll moved the query');
