@@ -101,8 +101,8 @@ async function setZoom(v){
  favs()[0].click();assert(clicks.at(-1)==='stock','favorite route changed');
  for(const name of ['stock','sales','reports','quick']){document.body.dataset.stage='section '+name;const b=buttons().find(b=>b.dataset.section===name);b.click();await delay();const h=$('r427Group-'+name).querySelector('h2');assert(b.getAttribute('aria-current')==='location','section highlight failed: '+name+' active='+buttons().find(x=>x.getAttribute('aria-current')==='location')?.dataset.section+' y='+scrollY+' target='+rect(h).top+' bar='+rect(bar()).bottom+' doc='+document.scrollingElement?.scrollHeight+' body='+rect(document.body).height);assert(Math.abs(rect(h).top-rect(bar()).bottom)<=20,'section anchor under navigation: '+name+' '+rect(h).top+' '+rect(bar()).bottom);}
  // Restricted staff still receives only allowed source sections and own default size.
- document.body.dataset.stage='staff';act={userId:'staff',sessionId:'staff-1'};$('r407Commands').hidden=true;$('r420StaffActions').hidden=false;r427Favorites6.refresh();r427SectionNav6.refresh();await delay();
- assert(buttons().length===6&&buttons().every(b=>IDS.slice(0,6).includes(b.dataset.section)),'staff permission leak');
+ document.body.dataset.stage='staff';act={userId:'staff',sessionId:'staff-1'};document.documentElement.classList.add('r420-staff-restricted');$('r407Commands').hidden=true;$('r420StaffActions').hidden=false;r427Favorites6.refresh();r427SectionNav6.refresh();await delay();
+ assert(buttons().length===6&&buttons().every(b=>IDS.slice(0,6).includes(b.dataset.section)),'staff permission mismatch: '+buttons().map(b=>b.dataset.section).join(','));
  assert(rail().dataset.zoom==='1'&&favs().every(b=>CMDS.slice(0,6).includes(b.dataset.favId)),'staff inherited another user or denied commands');
  $('home').classList.remove('active');await delay();assert(bar().hidden&&rail().hidden&&!document.documentElement.classList.contains('r427-fav-active'),'navigation shown outside home');
  document.body.dataset.testResult='pass';document.body.dataset.widths=widths.join(',');
