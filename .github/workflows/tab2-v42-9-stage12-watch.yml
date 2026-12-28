@@ -37,7 +37,7 @@ jobs:
           echo "9a0fd7aaddb1b9ca6135250176fa6ce0d4dd858c2e8da829045ef819c89ec0f3  /tmp/index.html" | sha256sum -c -
           python3 "$purchase/patch.py" /tmp/index.html
           python3 "$returns/patch.py" /tmp/index.html
-          echo "cea2acf58ce8febdf8ec2ab761a474e2daaecc71e61cbb56093405761a1324fb  /tmp/index.html" | sha256sum -c -
+          echo "f4ca408249a5862e9b0ad203bd5ec169d9d9938fe1451bc2abc7b7ecdf11b41e  /tmp/index.html" | sha256sum -c -
           TZ=Asia/Beirut node "$voucher/test_logic.cjs" /tmp/index.html
           TZ=Asia/Beirut node "$returns/test_logic.cjs" /tmp/index.html
           python3 "$purchase/browser_fixture.py" /tmp/index.html /tmp/purchase-search.html
@@ -45,7 +45,7 @@ jobs:
           browser=$(command -v google-chrome || command -v chromium || command -v chromium-browser)
           for size in 800,1280 533,850 800,600; do
             for page in /tmp/purchase-search.html /tmp/sales-return.html; do
-              "$browser" --headless --no-sandbox --disable-dev-shm-usage --disable-gpu --no-first-run --no-default-browser-check --window-size="$size" --virtual-time-budget=20000 --dump-dom "file://$page" > /tmp/layout-result.html
+              "$browser" --headless --no-sandbox --disable-dev-shm-usage --disable-gpu --no-first-run --no-default-browser-check --window-size="$size" --virtual-time-budget=5000 --dump-dom "file://$page" > /tmp/layout-result.html
               grep -q '<body data-test-result="pass"' /tmp/layout-result.html || { grep -o 'data-test-result="[^"]*"\|data-error="[^"]*"' /tmp/layout-result.html || true; exit 1; }
               echo "PASS real browser layout: $size $page"
             done
@@ -59,7 +59,7 @@ jobs:
           assert b.count(b'42.20-STAGE12-WA-SETTLEMENT-LAB')==3
           assert b.count(b'42.20')==6
           b=b.replace(b'42.20-STAGE12-WA-SETTLEMENT-LAB',b'42.21-STAGE12-VOUCH-RETURNS-LAB').replace(b'42.20',b'42.21')
-          assert hashlib.sha256(b).hexdigest()=='54237e9f134ae801fae401d4c4e9ba5fa7e699bcb8ac5ced465f9f424994a5dd'
+          assert hashlib.sha256(b).hexdigest()=='9c96e5a2a38a931dc6d37c651a84c117ce1c81cea640286893bd24ac9a92c200'
           p.write_bytes(b)
           class P(HTMLParser):
               def __init__(self):super().__init__();self.active=False;self.s=[]
