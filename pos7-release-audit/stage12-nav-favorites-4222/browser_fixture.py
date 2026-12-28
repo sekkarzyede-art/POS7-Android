@@ -62,7 +62,7 @@ create($('r407Commands'),false);create($('r420StaffActions'),true);
 <script>
 const wait=ms=>new Promise(r=>setTimeout(r,ms)),assert=(x,m)=>{if(!x)throw Error(m)},rect=e=>e.getBoundingClientRect(),approx=(x,y)=>Math.abs(x-y)<2;
 const rail=()=>$('r427Favorites6'),bar=()=>$('r427SectionNav6'),buttons=()=>[...bar().querySelectorAll('button[data-section]')],favs=()=>[...rail().querySelectorAll('[data-fav-id]')],list=()=>rail().querySelector('.r427FavList');
-const delay=async()=>{await wait(350);await new Promise(requestAnimationFrame)};
+const delay=()=>wait(350);
 function verifyGrid(){
  const bs=buttons();assert(bs.length===10,'wrong nav count: '+bs.length);
  const a=bs.map(rect);assert(a.slice(0,5).every(r=>approx(r.top,a[0].top))&&a.slice(5).every(r=>approx(r.top,a[5].top))&&a[5].top>a[0].bottom-1,'not 5 + 5: '+a.map(r=>Math.round(r.top)).join(','));
@@ -88,19 +88,19 @@ async function setZoom(v){
  assert(document.documentElement.dataset.r4222FavZoom===String(v),'zoom did not apply');verifyRail();
 }
 (async()=>{try{
- await delay();verifyGrid();verifyRail();
+ document.body.dataset.stage='initial';await delay();verifyGrid();verifyRail();
  assert(document.documentElement.dataset.r4222FavZoom==='1','old profile must be level 1');
  const widths=[],heights=[],fontSizes=[],rebuilds=window.r427Favorites6.stats().rebuilds;
- for(let v=1;v<=5;v++){await setZoom(v);widths.push(rect(rail()).width);heights.push(rect(favs()[0].querySelector('.r427FavArt')).height);fontSizes.push(parseFloat(getComputedStyle(favs()[0].querySelector('.r427FavLabel')).fontSize));}
+ for(let v=1;v<=5;v++){document.body.dataset.stage='zoom '+v;await setZoom(v);widths.push(rect(rail()).width);heights.push(rect(favs()[0].querySelector('.r427FavArt')).height);fontSizes.push(parseFloat(getComputedStyle(favs()[0].querySelector('.r427FavLabel')).fontSize));}
  assert(widths.every((v,i)=>!i||v>widths[i-1]+1)&&heights.every((v,i)=>!i||v>heights[i-1]+1)&&fontSizes.every((v,i)=>!i||v>=fontSizes[i-1]),'non-increasing dimensions '+widths.join(',')+' '+heights.join(','));
  assert(window.r427Favorites6.stats().rebuilds===rebuilds,'zoom unnecessarily rebuilt favorite commands');
- const saved=storage.get(key);act={...act,sessionId:'reopened'};r427Favorites6.refresh();r427SectionNav6.refresh();await delay();assert(rail().dataset.zoom==='5'&&storage.get(key)===saved,'reload lost zoom');
+ document.body.dataset.stage='reopen';const saved=storage.get(key);act={...act,sessionId:'reopened'};r427Favorites6.refresh();r427SectionNav6.refresh();await delay();assert(rail().dataset.zoom==='5'&&storage.get(key)===saved,'reload lost zoom');
  // Actual action routing stays unchanged and independent rail scroll cannot move document.
- const y=scrollY;list().scrollTop=200;await delay();assert(list().scrollTop>0&&Math.abs(scrollY-y)<1,'favorite scroll moved page');
+ document.body.dataset.stage='scroll';const y=scrollY;list().scrollTop=200;await delay();assert(list().scrollTop>0&&Math.abs(scrollY-y)<1,'favorite scroll moved page');
  favs()[0].click();assert(clicks.at(-1)==='stock','favorite route changed');
- for(const name of ['stock','sales','reports','quick']){const b=buttons().find(b=>b.dataset.section===name);b.click();await delay();assert(b.getAttribute('aria-current')==='location','section highlight failed: '+name);const h=$('r427Group-'+name).querySelector('h2');assert(Math.abs(rect(h).top-rect(bar()).bottom)<=20,'section anchor under navigation: '+name+' '+rect(h).top+' '+rect(bar()).bottom);}
+ for(const name of ['stock','sales','reports','quick']){document.body.dataset.stage='section '+name;const b=buttons().find(b=>b.dataset.section===name);b.click();await delay();assert(b.getAttribute('aria-current')==='location','section highlight failed: '+name);const h=$('r427Group-'+name).querySelector('h2');assert(Math.abs(rect(h).top-rect(bar()).bottom)<=20,'section anchor under navigation: '+name+' '+rect(h).top+' '+rect(bar()).bottom);}
  // Restricted staff still receives only allowed source sections and own default size.
- act={userId:'staff',sessionId:'staff-1'};$('r407Commands').hidden=true;$('r420StaffActions').hidden=false;r427Favorites6.refresh();r427SectionNav6.refresh();await delay();
+ document.body.dataset.stage='staff';act={userId:'staff',sessionId:'staff-1'};$('r407Commands').hidden=true;$('r420StaffActions').hidden=false;r427Favorites6.refresh();r427SectionNav6.refresh();await delay();
  assert(buttons().length===6&&buttons().every(b=>IDS.slice(0,6).includes(b.dataset.section)),'staff permission leak');
  assert(rail().dataset.zoom==='1'&&favs().every(b=>CMDS.slice(0,6).includes(b.dataset.favId)),'staff inherited another user or denied commands');
  $('home').classList.remove('active');await delay();assert(bar().hidden&&rail().hidden&&!document.documentElement.classList.contains('r427-fav-active'),'navigation shown outside home');
