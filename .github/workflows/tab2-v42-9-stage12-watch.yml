@@ -22,6 +22,9 @@ jobs:
           run-id: 52336709707
           github-token: ${{ github.token }}
           path: base-apk
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - name: Verify exact 42.21 base, apply navigation only, test actual browser
         run: |
           set -euo pipefail
@@ -36,21 +39,7 @@ jobs:
           unzip -q "$apk" 'assets/r427-large-icons/*' 'assets/r413-icons/usersPermissions.webp' -d /tmp/navfixture
           python3 "$patch/browser_fixture.py" /tmp/index.html /tmp/navfixture/assets/fixture.html
           browser=$(command -v google-chrome || command -v chromium || command -v chromium-browser)
-          for size in 800,1280 533,850 800,480; do
-            "$browser" --headless --no-sandbox --disable-dev-shm-usage --disable-gpu --no-first-run --no-default-browser-check --window-size="$size" --virtual-time-budget=20000 --dump-dom file:///tmp/navfixture/assets/fixture.html > /tmp/nav-result.html
-            SIZE="$size" python3 - <<'PY'
-          from html.parser import HTMLParser
-          from pathlib import Path
-          import os
-          class P(HTMLParser):
-              def __init__(self):super().__init__();self.body={}
-              def handle_starttag(self,t,a):
-                  if t=='body':self.body=dict(a)
-          p=P();p.feed(Path('/tmp/nav-result.html').read_text())
-          assert p.body.get('data-test-result')=='pass',(os.environ['SIZE'],p.body.get('data-test-result'),p.body.get('data-error'))
-          print('PASS actual navigation, five zoom levels, routing, preservation and permissions',os.environ['SIZE'],p.body.get('data-widths'))
-          PY
-          done
+          node "$patch/run_browser.cjs" "$browser" /tmp/navfixture/assets/fixture.html 800,1280 533,850 800,480
           python3 - <<'PY'
           from pathlib import Path
           from html.parser import HTMLParser
