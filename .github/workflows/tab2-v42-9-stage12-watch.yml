@@ -2,7 +2,7 @@ name: Build signed isolated Tab2 42.22 Navigation Favorites
 on:
   push:
     branches: [fix/tab2-stage12-nav-favorites-4222]
-    paths: ['.github/workflows/tab2-v42-9-stage12-watch.yml']
+    paths: ['.github/workflows/tab2-v42-9-stage12-watch.yml', 'pos7-release-audit/stage12-nav-favorites-4222/**']
   workflow_dispatch:
 permissions:
   contents: read
