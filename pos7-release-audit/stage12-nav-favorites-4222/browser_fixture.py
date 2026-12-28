@@ -24,7 +24,8 @@ js='\n'.join('<script>'+p.scripts[x]+'</script>' for x in ('r427-tools6-favorite
 # Production CSS is preserved; fixture-specific geometry only represents the header, page and sample section content.
 fixture="""<!doctype html><html dir="rtl" data-r429-theme="navtest"><head><meta charset="utf-8">"""+css+"""
 <style>
-html,body{margin:0!important;overflow-x:hidden!important;overflow-y:auto!important;height:auto!important;max-height:none!important}
+html{margin:0!important;overflow-x:hidden!important;overflow-y:auto!important;height:auto!important;max-height:none!important;scroll-behavior:auto!important}
+body{margin:0!important;overflow:visible!important;height:auto!important;max-height:none!important;scroll-behavior:auto!important}
 html{--r429-bg:#e7eff6;--r429-panel:#eff5fa;--r429-tile:#fff;--r429-text:#16283d;--r429-line:#cdd8e3;--r429-head:#234e79;--r429-accent:#3f75ac;--r429-on:#fff}
 body>header.top{position:sticky!important;display:flex!important;inset:0 0 auto!important;height:65px!important;min-height:65px!important;max-height:65px!important;background:#fff!important;z-index:1100!important;box-sizing:border-box!important}
 #home.home-page.active{display:block!important;position:static!important;width:100%!important;max-width:none!important;min-height:0!important;overflow:visible!important;padding-top:8px!important;padding-right:12px!important}
@@ -98,7 +99,7 @@ async function setZoom(v){
  // Actual action routing stays unchanged and independent rail scroll cannot move document.
  document.body.dataset.stage='scroll';const y=scrollY;list().scrollTop=200;await delay();assert(list().scrollTop>0&&Math.abs(scrollY-y)<1,'favorite scroll moved page');
  favs()[0].click();assert(clicks.at(-1)==='stock','favorite route changed');
- for(const name of ['stock','sales','reports','quick']){document.body.dataset.stage='section '+name;const b=buttons().find(b=>b.dataset.section===name);b.click();await delay();assert(b.getAttribute('aria-current')==='location','section highlight failed: '+name);const h=$('r427Group-'+name).querySelector('h2');assert(Math.abs(rect(h).top-rect(bar()).bottom)<=20,'section anchor under navigation: '+name+' '+rect(h).top+' '+rect(bar()).bottom);}
+ for(const name of ['stock','sales','reports','quick']){document.body.dataset.stage='section '+name;const b=buttons().find(b=>b.dataset.section===name);b.click();await delay();const h=$('r427Group-'+name).querySelector('h2');assert(b.getAttribute('aria-current')==='location','section highlight failed: '+name+' active='+buttons().find(x=>x.getAttribute('aria-current')==='location')?.dataset.section+' y='+scrollY+' target='+rect(h).top+' bar='+rect(bar()).bottom+' doc='+document.scrollingElement?.scrollHeight+' body='+rect(document.body).height);assert(Math.abs(rect(h).top-rect(bar()).bottom)<=20,'section anchor under navigation: '+name+' '+rect(h).top+' '+rect(bar()).bottom);}
  // Restricted staff still receives only allowed source sections and own default size.
  document.body.dataset.stage='staff';act={userId:'staff',sessionId:'staff-1'};$('r407Commands').hidden=true;$('r420StaffActions').hidden=false;r427Favorites6.refresh();r427SectionNav6.refresh();await delay();
  assert(buttons().length===6&&buttons().every(b=>IDS.slice(0,6).includes(b.dataset.section)),'staff permission leak');
