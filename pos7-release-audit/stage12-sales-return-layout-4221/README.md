@@ -1,0 +1,11 @@
+# Pending next Tab2 LAB build — sales-style return layout
+
+The previous 42.20 return card already had an exact customer search and scope (last 1, 2, 3, or all active customer invoices). Preserve default last invoice and exact historical price, availability, invoice-line identity, damaged flag, settlement choice, and existing atomic commit/printing. The new sales-only presentation rearranges those same nodes/functions: customer and scope above, permanent left item search and independent result scroll, compact right-side sales-like basket, original invoice/source, original unit price and purchased/returned/available quantities, quantity +/- and validated editable quantity, remove / clear all (only draft), total and "حاسب" to show the original settlement controls, and return to cart. The existing purchase-return layout and accounting engine remain untouched. When the same product appears on different invoices, results retain separate invoice choices/prices; never guess an original price. Direct invoice entry remains locked to that invoice.
+
+Apply after the voucher-day and purchase-search pending patches, before changing release identity:
+  python3 pos7-release-audit/stage12-sales-return-layout-4221/patch.py "$app/src/main/assets/index.html"
+  TZ=Asia/Beirut node pos7-release-audit/stage12-sales-return-layout-4221/test_logic.cjs "$app/src/main/assets/index.html"
+  python3 pos7-release-audit/stage12-sales-return-layout-4221/browser_fixture.py "$app/src/main/assets/index.html" /tmp/sales-return.html
+
+Expected combined HTML SHA256 (before version bump): cea2acf58ce8febdf8ec2ab761a474e2daaecc71e61cbb56093405761a1324fb.
+Local syntax, DOM-mock logic and regression checks passed; exact accounting engine and other scripts unchanged. Browser fixture not run locally (Chromium executable unavailable). Run fixture on CI actual browser at 800x1280 and 533x850 (and reduced-height keyboard scenario where practical), require body data-test-result="pass". Device test: choose customer, scope, name and barcode, same product different invoice prices, over-return prevention, damaged checkbox, credit/cash settlement, print, existing purchase return. No new APK yet. Tab2 LAB only, no Tab1 or business-data changes.
