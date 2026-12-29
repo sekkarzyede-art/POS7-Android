@@ -1,8 +1,8 @@
-name: Build signed isolated Tab2 42.24 Returns Grid
+name: Build signed isolated Tab2 42.25 Packs and Gifts
 on:
   push:
-    branches: [fix/tab2-stage12-returns-grid-4224]
-    paths: ['.github/workflows/tab2-v42-9-stage12-watch.yml', 'pos7-release-audit/stage12-returns-grid-4224/**']
+    branches: [fix/tab2-stage12-packs-gifts-4225]
+    paths: ['.github/workflows/tab2-v42-9-stage12-watch.yml', 'pos7-release-audit/stage12-packs-gifts-4225/**']
   workflow_dispatch:
 permissions:
   contents: read
@@ -15,36 +15,33 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Download exact previously verified isolated 42.23 APK
+      - name: Download exact previously verified isolated 42.24 APK
         uses: actions/download-artifact@v4
         with:
-          name: POS7-Tab2-42.23-Report-CostUI-LAB
-          run-id: 52395671572
+          name: POS7-Tab2-42.24-Returns-Grid-LAB
+          run-id: 52406407995
           github-token: ${{ github.token }}
           path: base-apk
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Verify 42.23 base, apply scoped UI fixes, test actual Chromium
+      - name: Verify 42.24 base, apply packs and gifts changes, execute fixture
         run: |
           set -euo pipefail
-          apk=base-apk/POS7_Tab2_42.23_Report_CostUI_LAB.apk
-          echo "d9215ccc91592b627c0cf78acc5ecf8949f02113cbd3c853385d7ff9b99efd58  $apk" | sha256sum -c -
+          apk=base-apk/POS7_Tab2_42.24_Returns_Grid_LAB.apk
+          echo "560de3ee603e6456fb5ef8d6ba2e7401bc9352fe8eae32c0a3ec1dcaf0446ccd  $apk" | sha256sum -c -
           mkdir -p output /tmp/navfixture
           unzip -p "$apk" assets/index.html > /tmp/base.html
-          echo "e3216a7a74dad261ed2666e2ece72b1395371778eb2249d3b93db3fe4ab3918b  /tmp/base.html" | sha256sum -c -
-          patch=pos7-release-audit/stage12-returns-grid-4224
+          echo "6b3a269001df075de6489ba8b8de3972b39adaf1dbed32c4fecf5424198e5692  /tmp/base.html" | sha256sum -c -
+          patch=pos7-release-audit/stage12-packs-gifts-4225
           python3 "$patch/bundle.py"
           python3 "$patch/patch.py" /tmp/base.html --output /tmp/index.html
-          echo "6b3a269001df075de6489ba8b8de3972b39adaf1dbed32c4fecf5424198e5692  /tmp/index.html" | sha256sum -c -
-          unzip -q "$apk" 'assets/r427-large-icons/*' 'assets/r413-icons/usersPermissions.webp' -d /tmp/navfixture
-          python3 "$patch/browser_fixture.py" /tmp/index.html /tmp/navfixture/assets/fixture.html
+          echo "0129f392cff7c8aa82d339910c666169d0bb528a23542f8e2c42c15abcfcc215  /tmp/index.html" | sha256sum -c -
+          python3 "$patch/fixture.py" /tmp/index.html /tmp/navfixture/packs.html
           browser=$(command -v google-chrome || command -v chromium || command -v chromium-browser)
-          node "$patch/run_browser.cjs" "$browser" /tmp/navfixture/assets/fixture.html 800,1280 533,850 800,480
-          python3 "$patch/return_fixture.py" /tmp/index.html /tmp/navfixture/assets/return.html
-          node "$patch/run_browser.cjs" "$browser" /tmp/navfixture/assets/return.html 800,1280 533,850 800,480
+          node "$patch/run_browser.cjs" "$browser" /tmp/navfixture/packs.html 800,1280 533,850
           python3 "$patch/verify.py" /tmp/base.html /tmp/index.html
-          python3 "$patch/repack.py" "$apk" /tmp/index.html /tmp/unsigned.apk 2001901621
+          python3 "$patch/repack.py" "$apk" /tmp/index.html /tmp/unsigned.apk 2001901622
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -60,8 +57,8 @@ jobs:
         run: |
           set -euo pipefail
           sdk="$ANDROID_HOME/build-tools/35.0.0"
-          old=base-apk/POS7_Tab2_42.23_Report_CostUI_LAB.apk
-          new=output/POS7_Tab2_42.24_Returns_Grid_LAB.apk
+          old=base-apk/POS7_Tab2_42.24_Returns_Grid_LAB.apk
+          new=output/POS7_Tab2_42.25_Packs_Gifts_LAB.apk
           expected='843ed618b18ec7a0cbb50f38984374540da016c41a8df8042bb8db19964d4495'
           for k in POS7_KEYSTORE_BASE64 POS7_KEYSTORE_PASSWORD POS7_KEY_ALIAS POS7_KEY_PASSWORD; do test -n "${!k:-}"; done
           umask 077
@@ -76,7 +73,7 @@ jobs:
           actual=$("$sdk/apksigner" verify --print-certs "$new" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print $2}' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')
           test "$actual" = "$expected"
           "$sdk/zipalign" -c -P 16 4 "$new"
-          "$sdk/aapt" dump badging "$new" | grep -F "package: name='com.sokkarzeyedeh.pos7.permissionslab427.rc4accountinglab.stage4perf' versionCode='2001901621' versionName='42.24-STAGE12-RETURNS-GRIDX-LAB'"
+          "$sdk/aapt" dump badging "$new" | grep -F "package: name='com.sokkarzeyedeh.pos7.permissionslab427.rc4accountinglab.stage4perf' versionCode='2001901622' versionName='42.25-STAGE12-PACKS-GIFTSXX-LAB'"
           "$sdk/aapt" dump permissions "$old" > /tmp/old-permissions
           "$sdk/aapt" dump permissions "$new" > /tmp/new-permissions
           cmp /tmp/old-permissions /tmp/new-permissions
@@ -84,8 +81,8 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           import zipfile,hashlib,re
-          old=Path('base-apk/POS7_Tab2_42.23_Report_CostUI_LAB.apk')
-          new=Path('output/POS7_Tab2_42.24_Returns_Grid_LAB.apk')
+          old=Path('base-apk/POS7_Tab2_42.24_Returns_Grid_LAB.apk')
+          new=Path('output/POS7_Tab2_42.25_Packs_Gifts_LAB.apk')
           def payload(z):
               return {n for n in z.namelist() if not re.fullmatch(r'META-INF/(MANIFEST\.MF|[^/]+\.(SF|RSA|DSA|EC))',n,re.I)}
           with zipfile.ZipFile(old) as a,zipfile.ZipFile(new) as b,zipfile.ZipFile('/tmp/unsigned.apk') as u:
@@ -97,12 +94,12 @@ jobs:
               assert any(n.endswith('.dex') for n in payload(b))
           print('PASS same native dex, all unchanged payload assets, permissions and signing certificate; isolated package and upgraded version verified')
           PY
-          cp /tmp/index.html output/POS7_Tab2_42.24_Returns_Grid_LAB.html
-          printf '42.24-STAGE12-RETURNS-GRIDX-LAB\nversionCode=2001901621\nTab2 LAB package for active Tab3; uniform dense layout, matching nav backgrounds, purchase return layout, manual frozen list, corrected dormant dates, native movement image sharing. Native payload, permissions and accounting retained. Device test required.\n' > output/README.txt
+          cp /tmp/index.html output/POS7_Tab2_42.25_Packs_Gifts_LAB.html
+          printf '42.25-STAGE12-PACKS-GIFTSXX-LAB\nversionCode=2001901622\nTab2 LAB package for active Tab3; purchase pack sizes and discounts, independent gift lines, explicit WhatsApp card mapping. Native payload and permissions unchanged. Device and real accounting verification required.\n' > output/README.txt
           sha256sum output/* > output/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: POS7-Tab2-42.24-Returns-Grid-LAB
+          name: POS7-Tab2-42.25-Packs-Gifts-LAB
           path: output/
           if-no-files-found: error
       - name: Remove temporary signing key
