@@ -95,11 +95,28 @@ jobs:
               assert any(n.endswith('.dex') for n in payload(b))
           print('PASS same native dex, all unchanged payload assets, permissions and signing certificate; isolated package and upgraded version verified')
           PY
-          cp /tmp/index.html output/POS7_Tab2_42.27_VAT_WhatsApp_LAB.html
-          printf '42.27-STAGE12-VAT-WABELLXXX-LAB\nversionCode=2001901624\nFull LAB. Line or invoice VAT 11%, alternate purchase rows, explicit WhatsApp notification access disclosure and missing-route contact linking. Same native payload and permissions as 42.25. Play Protect acceptance not verified. Real device and accounting verification required.\n' > output/README.txt
-          (cd output && sha256sum POS7_Tab2_42.27_VAT_WhatsApp_LAB.apk POS7_Tab2_42.27_VAT_WhatsApp_LAB.html README.txt > SHA256SUMS.txt)
-          ls -lh output/
-          (cd output && sha256sum -c SHA256SUMS.txt)
+      - name: Prepare and verify downloadable release files
+        run: |
+          set -eu
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,zipfile
+          out=Path('output')
+          apk=out/'POS7_Tab2_42.27_VAT_WhatsApp_LAB.apk'
+          html=out/'POS7_Tab2_42.27_VAT_WhatsApp_LAB.html'
+          html.write_bytes(Path('/tmp/index.html').read_bytes())
+          with zipfile.ZipFile(apk) as z:
+              assert z.read('assets/index.html') == html.read_bytes()
+          readme=out/'README.txt'
+          readme.write_text('42.27 LAB - VAT and WhatsApp. Real device verification required. Play Protect acceptance not verified.\n',encoding='utf-8')
+          files=[apk,html,readme]
+          (out/'SHA256SUMS.txt').write_text(''.join(hashlib.sha256(p.read_bytes()).hexdigest()+'  '+p.name+'\n' for p in files))
+          for p in files:
+              assert p.stat().st_size>0
+              print(p.name,p.stat().st_size)
+          PY
+          cd output
+          sha256sum -c SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
           name: POS7-Tab2-42.27-VAT-WhatsApp-LAB
