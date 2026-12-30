@@ -1,8 +1,8 @@
-name: Build signed isolated Tab2 42.29 Purchase Pack Choices
+name: Build signed isolated Tab2 42.30 Purchase Gifts and Returns
 on:
   push:
-    branches: [fix/tab2-stage12-pack-choices-4229]
-    paths: ['.github/workflows/tab2-v42-9-stage12-watch.yml', 'pos7-release-audit/stage12-pack-choices-4229/**']
+    branches: [fix/tab2-stage12-gifts-returns-4230]
+    paths: ['.github/workflows/tab2-v42-9-stage12-watch.yml', 'pos7-release-audit/stage12-gifts-returns-4230/**']
   workflow_dispatch:
 permissions:
   contents: read
@@ -15,11 +15,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Download exact previously verified isolated 42.28 APK
+      - name: Download exact previously verified isolated 42.29 APK
         uses: actions/download-artifact@v4
         with:
-          name: POS7-Tab2-42.28-Purchase-Fold-LAB
-          run-id: 52625325641
+          name: POS7-Tab2-42.29-Pack-Choices-LAB
+          run-id: 52632276620
           github-token: ${{ github.token }}
           path: base-apk
       - uses: actions/setup-node@v4
@@ -28,20 +28,19 @@ jobs:
       - name: Verify base, apply pack choice and transactional preference, test
         run: |
           set -euo pipefail
-          apk=base-apk/POS7_Tab2_42.28_Purchase_Fold_LAB.apk
-          echo "581cc7c78a636f045cf29547957bb414cbfdee25ce2d1676e03e1d7c0978a59e  $apk" | sha256sum -c -
+          apk=base-apk/POS7_Tab2_42.29_Pack_Choices_LAB.apk
+          echo "834693fb81749be101c49f568bd98caee125aeadc9128162a8d77ad7d574e3cf  $apk" | sha256sum -c -
           mkdir -p output /tmp/navfixture
           unzip -p "$apk" assets/index.html > /tmp/base.html
-          echo "f1cf814d47a13be583f1597fb92932eb09201956a6b349a7da3bb1310de5b671  /tmp/base.html" | sha256sum -c -
-          patch=pos7-release-audit/stage12-pack-choices-4229
-          python3 "$patch/bundle.py"
+          echo "7261dd8b6cf345e170ee8d6ba392eec59d655ea96f13994fe27a2e6a172900b3  /tmp/base.html" | sha256sum -c -
+          patch=pos7-release-audit/stage12-gifts-returns-4230
           python3 "$patch/patch.py" /tmp/base.html /tmp/index.html
-          echo "7261dd8b6cf345e170ee8d6ba392eec59d655ea96f13994fe27a2e6a172900b3  /tmp/index.html" | sha256sum -c -
+          echo "200b9af94614c420820bc9ab72a7b644035f3d5c3d6983abab1a5befc3a46a37  /tmp/index.html" | sha256sum -c -
           python3 "$patch/fixture.py" /tmp/index.html /tmp/navfixture/packs.html
           browser=$(command -v google-chrome || command -v chromium || command -v chromium-browser)
           node "$patch/run_browser.cjs" "$browser" /tmp/navfixture/packs.html 800,1280 533,850
           python3 "$patch/verify.py" /tmp/base.html /tmp/index.html
-          python3 "$patch/repack.py" "$apk" /tmp/index.html /tmp/unsigned.apk 2001901626
+          python3 "$patch/repack.py" "$apk" /tmp/index.html /tmp/unsigned.apk 2001901627
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -57,8 +56,8 @@ jobs:
         run: |
           set -euo pipefail
           sdk="$ANDROID_HOME/build-tools/35.0.0"
-          old=base-apk/POS7_Tab2_42.28_Purchase_Fold_LAB.apk
-          new=output/POS7_Tab2_42.29_Pack_Choices_LAB.apk
+          old=base-apk/POS7_Tab2_42.29_Pack_Choices_LAB.apk
+          new=output/POS7_Tab2_42.30_Gifts_Returns_LAB.apk
           expected='843ed618b18ec7a0cbb50f38984374540da016c41a8df8042bb8db19964d4495'
           for k in POS7_KEYSTORE_BASE64 POS7_KEYSTORE_PASSWORD POS7_KEY_ALIAS POS7_KEY_PASSWORD; do test -n "${!k:-}"; done
           umask 077
@@ -73,7 +72,7 @@ jobs:
           actual=$("$sdk/apksigner" verify --print-certs "$new" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print $2}' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')
           test "$actual" = "$expected"
           "$sdk/zipalign" -c -P 16 4 "$new"
-          "$sdk/aapt" dump badging "$new" | grep -F "package: name='com.sokkarzeyedeh.pos7.permissionslab427.rc4accountinglab.stage4perf' versionCode='2001901626' versionName='42.29-STAGE12-PACK-SIZESXXX-LAB'"
+          "$sdk/aapt" dump badging "$new" | grep -F "package: name='com.sokkarzeyedeh.pos7.permissionslab427.rc4accountinglab.stage4perf' versionCode='2001901627' versionName='42.30-STAGE12-GIFTS-RETURNS-LAB'"
           "$sdk/aapt" dump permissions "$old" > /tmp/old-permissions
           "$sdk/aapt" dump permissions "$new" > /tmp/new-permissions
           cmp /tmp/old-permissions /tmp/new-permissions
@@ -81,8 +80,8 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           import zipfile,hashlib,re
-          old=Path('base-apk/POS7_Tab2_42.28_Purchase_Fold_LAB.apk')
-          new=Path('output/POS7_Tab2_42.29_Pack_Choices_LAB.apk')
+          old=Path('base-apk/POS7_Tab2_42.29_Pack_Choices_LAB.apk')
+          new=Path('output/POS7_Tab2_42.30_Gifts_Returns_LAB.apk')
           def payload(z):
               return {n for n in z.namelist() if not re.fullmatch(r'META-INF/(MANIFEST\.MF|[^/]+\.(SF|RSA|DSA|EC))',n,re.I)}
           with zipfile.ZipFile(old) as a,zipfile.ZipFile(new) as b,zipfile.ZipFile('/tmp/unsigned.apk') as u:
@@ -101,13 +100,13 @@ jobs:
           from pathlib import Path
           import hashlib,zipfile
           out=Path('output')
-          apk=out/'POS7_Tab2_42.29_Pack_Choices_LAB.apk'
-          html=out/'POS7_Tab2_42.29_Pack_Choices_LAB.html'
+          apk=out/'POS7_Tab2_42.30_Gifts_Returns_LAB.apk'
+          html=out/'POS7_Tab2_42.30_Gifts_Returns_LAB.html'
           html.write_bytes(Path('/tmp/index.html').read_bytes())
           with zipfile.ZipFile(apk) as z:
               assert z.read('assets/index.html') == html.read_bytes()
           readme=out/'README.txt'
-          readme.write_text('42.29 LAB - purchase pack choices and saved default on successful purchase transaction; same native permissions and WhatsApp. Real device verification required. Play Protect acceptance not verified.\n',encoding='utf-8')
+          readme.write_text('42.30 LAB - paid/free purchase split, abbreviated pack selector, five print sizes and original discount/VAT returns; same native permissions and WhatsApp. Real device verification required. Play Protect acceptance not verified.\n',encoding='utf-8')
           files=[apk,html,readme]
           (out/'SHA256SUMS.txt').write_text(''.join(hashlib.sha256(p.read_bytes()).hexdigest()+'  '+p.name+'\n' for p in files))
           for p in files:
@@ -118,7 +117,7 @@ jobs:
           sha256sum -c SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: POS7-Tab2-42.29-Pack-Choices-LAB
+          name: POS7-Tab2-42.30-Gifts-Returns-LAB
           path: output/
           if-no-files-found: error
       - name: Remove temporary signing key
