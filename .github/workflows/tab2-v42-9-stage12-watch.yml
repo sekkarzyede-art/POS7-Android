@@ -1,8 +1,8 @@
-name: Build signed isolated Tab2 42.31 Effective Gift Cost and Sales Gifts
+name: Build signed isolated Tab2 42.32 Moving Average Inventory Cost & Performance
 on:
   push:
-    branches: [fix/tab2-stage12-gift-cost-sale-4231]
-    paths: ['.github/workflows/tab2-v42-9-stage12-watch.yml', 'pos7-release-audit/stage12-gift-cost-sale-4231/**']
+    branches: [fix/tab2-stage12-avg-cost-perf-4232]
+    paths: ['.github/workflows/tab2-v42-9-stage12-watch.yml', 'pos7-release-audit/stage12-avg-cost-perf-4232/**']
   workflow_dispatch:
 permissions:
   contents: read
@@ -15,32 +15,30 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Download exact previously verified isolated 42.30 APK
+      - name: Download exact previously verified isolated 42.31 APK
         uses: actions/download-artifact@v4
         with:
-          name: POS7-Tab2-42.30-Gifts-Returns-LAB
-          run-id: 52782303933
+          name: POS7-Tab2-42.31-Gift-Cost-Sale-LAB
+          run-id: 52786268296
           github-token: ${{ github.token }}
           path: base-apk
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Verify base, apply effective cost and same-SKU sale gifts, test
+      - name: Verify base, apply scoped weighted cost and stock-only returns, test
         run: |
           set -euo pipefail
-          apk=base-apk/POS7_Tab2_42.30_Gifts_Returns_LAB.apk
-          echo "ebaec7b2ad2209ccb9c053ac5beaa2f0f912651cfb64e4732cae22234dab7b51  $apk" | sha256sum -c -
+          apk=base-apk/POS7_Tab2_42.31_Gift_Cost_Sale_LAB.apk
+          echo "d5550c768edfabc648f559e334658cdc01a901f7a53d7aa13f6f3b03e1c5b392  $apk" | sha256sum -c -
           mkdir -p output /tmp/navfixture
           unzip -p "$apk" assets/index.html > /tmp/base.html
-          echo "200b9af94614c420820bc9ab72a7b644035f3d5c3d6983abab1a5befc3a46a37  /tmp/base.html" | sha256sum -c -
-          patch=pos7-release-audit/stage12-gift-cost-sale-4231
+          echo "c05b358deb12c917dd8de44fd6cb8c2a9ec2de0b78a0633bf6c1d87a28ced8f4  /tmp/base.html" | sha256sum -c -
+          patch=pos7-release-audit/stage12-avg-cost-perf-4232
           python3 "$patch/patch.py" /tmp/base.html /tmp/index.html
-          echo "c05b358deb12c917dd8de44fd6cb8c2a9ec2de0b78a0633bf6c1d87a28ced8f4  /tmp/index.html" | sha256sum -c -
-          python3 "$patch/fixture.py" /tmp/index.html /tmp/navfixture/packs.html
-          browser=$(command -v google-chrome || command -v chromium || command -v chromium-browser)
-          node "$patch/run_browser.cjs" "$browser" /tmp/navfixture/packs.html 800,1280 533,850
+          echo "26a89773d8d0a94f4fdffb7df6d51316aa37196ffb44805a4f6d601c20a89866  /tmp/index.html" | sha256sum -c -
+          node "$patch/test.cjs" /tmp/index.html
           python3 "$patch/verify.py" /tmp/base.html /tmp/index.html
-          python3 "$patch/repack.py" "$apk" /tmp/index.html /tmp/unsigned.apk 2001901628
+          python3 "$patch/repack.py" "$apk" /tmp/index.html /tmp/unsigned.apk 2001901629
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -56,8 +54,8 @@ jobs:
         run: |
           set -euo pipefail
           sdk="$ANDROID_HOME/build-tools/35.0.0"
-          old=base-apk/POS7_Tab2_42.30_Gifts_Returns_LAB.apk
-          new=output/POS7_Tab2_42.31_Gift_Cost_Sale_LAB.apk
+          old=base-apk/POS7_Tab2_42.31_Gift_Cost_Sale_LAB.apk
+          new=output/POS7_Tab2_42.32_Avg_Cost_Perf_LAB.apk
           expected='843ed618b18ec7a0cbb50f38984374540da016c41a8df8042bb8db19964d4495'
           for k in POS7_KEYSTORE_BASE64 POS7_KEYSTORE_PASSWORD POS7_KEY_ALIAS POS7_KEY_PASSWORD; do test -n "${!k:-}"; done
           umask 077
@@ -72,7 +70,7 @@ jobs:
           actual=$("$sdk/apksigner" verify --print-certs "$new" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print $2}' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')
           test "$actual" = "$expected"
           "$sdk/zipalign" -c -P 16 4 "$new"
-          "$sdk/aapt" dump badging "$new" | grep -F "package: name='com.sokkarzeyedeh.pos7.permissionslab427.rc4accountinglab.stage4perf' versionCode='2001901628' versionName='42.31-STAGE12-GIFT-COSTSALE-LAB'"
+          "$sdk/aapt" dump badging "$new" | grep -F "package: name='com.sokkarzeyedeh.pos7.permissionslab427.rc4accountinglab.stage4perf' versionCode='2001901629' versionName='42.32-STAGE12-AVG-COST-PERF-LAB'"
           "$sdk/aapt" dump permissions "$old" > /tmp/old-permissions
           "$sdk/aapt" dump permissions "$new" > /tmp/new-permissions
           cmp /tmp/old-permissions /tmp/new-permissions
@@ -80,8 +78,8 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           import zipfile,hashlib,re
-          old=Path('base-apk/POS7_Tab2_42.30_Gifts_Returns_LAB.apk')
-          new=Path('output/POS7_Tab2_42.31_Gift_Cost_Sale_LAB.apk')
+          old=Path('base-apk/POS7_Tab2_42.31_Gift_Cost_Sale_LAB.apk')
+          new=Path('output/POS7_Tab2_42.32_Avg_Cost_Perf_LAB.apk')
           def payload(z):
               return {n for n in z.namelist() if not re.fullmatch(r'META-INF/(MANIFEST\.MF|[^/]+\.(SF|RSA|DSA|EC))',n,re.I)}
           with zipfile.ZipFile(old) as a,zipfile.ZipFile(new) as b,zipfile.ZipFile('/tmp/unsigned.apk') as u:
@@ -100,13 +98,13 @@ jobs:
           from pathlib import Path
           import hashlib,zipfile
           out=Path('output')
-          apk=out/'POS7_Tab2_42.31_Gift_Cost_Sale_LAB.apk'
-          html=out/'POS7_Tab2_42.31_Gift_Cost_Sale_LAB.html'
+          apk=out/'POS7_Tab2_42.32_Avg_Cost_Perf_LAB.apk'
+          html=out/'POS7_Tab2_42.32_Avg_Cost_Perf_LAB.html'
           html.write_bytes(Path('/tmp/index.html').read_bytes())
           with zipfile.ZipFile(apk) as z:
               assert z.read('assets/index.html') == html.read_bytes()
           readme=out/'README.txt'
-          readme.write_text('42.31 LAB - same-SKU effective gift cost and independent sale gifts, preserving supplier invoice and original permissions. Real device verification required. Play Protect acceptance not verified.\n',encoding='utf-8')
+          readme.write_text('42.32 LAB - prospective weighted cost, zero-money gift returns, scoped cost updates and single durable purchase write. No historical changes. Real-device save timing and Play Protect not verified.\n',encoding='utf-8')
           files=[apk,html,readme]
           (out/'SHA256SUMS.txt').write_text(''.join(hashlib.sha256(p.read_bytes()).hexdigest()+'  '+p.name+'\n' for p in files))
           for p in files:
@@ -117,7 +115,7 @@ jobs:
           sha256sum -c SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: POS7-Tab2-42.31-Gift-Cost-Sale-LAB
+          name: POS7-Tab2-42.32-Avg-Cost-Perf-LAB
           path: output/
           if-no-files-found: error
       - name: Remove temporary signing key
